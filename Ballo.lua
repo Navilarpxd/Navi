@@ -408,7 +408,7 @@ local Config = setmetatable({
     save = function(self: any, file_name: any, config: any)
         local success_save, result = pcall(function()
             local flags = HttpService:JSONEncode(config)
-            writefile('Azure/'..file_name..'.json', flags)
+            writefile('Nexora/'..file_name..'.json', flags)
         end)
     
         if not success_save then
@@ -417,13 +417,13 @@ local Config = setmetatable({
     end,
     load = function(self: any, file_name: any, config: any)
         local success_load, result = pcall(function()
-            if not isfile('Azure/'..file_name..'.json') then
+            if not isfile('Nexora/'..file_name..'.json') then
                 self:save(file_name, config)
         
                 return
             end
         
-            local flags = readfile('Azure/'..file_name..'.json')
+            local flags = readfile('Nexora/'..file_name..'.json')
         
             if not flags then
                 self:save(file_name, config)
@@ -497,14 +497,14 @@ function Library:create_notification_root()
         return TweenService:Create(object, TweenInfo.new(duration, style or Enum.EasingStyle.Quint, direction or Enum.EasingDirection.Out), properties)
     end
 
-    local root = CoreGui:FindFirstChild('AzureNotificationRoot')
+    local root = CoreGui:FindFirstChild('NexoraNotificationRoot')
 
     if root then
         root:Destroy()
     end
 
     local notification_root = Instance.new('ScreenGui')
-    notification_root.Name = 'AzureNotificationRoot'
+    notification_root.Name = 'NexoraNotificationRoot'
     notification_root.ResetOnSpawn = false
     notification_root.IgnoreGuiInset = true
     notification_root.Parent = CoreGui
@@ -826,45 +826,70 @@ function Library:remove_table_value(__table: any, table_value: string)
 end
 
 function Library:create_ui()
-    local old_Azure = CoreGui:FindFirstChild('Azure')
+    local old_Nexora = CoreGui:FindFirstChild('Nexora')
 
-    if old_Azure then
-        Debris:AddItem(old_Azure, 0)
+    if old_Nexora then
+        Debris:AddItem(old_Nexora, 0)
     end
 
-    local AzureUI = Instance.new('ScreenGui')
-    AzureUI.ResetOnSpawn = false
-    AzureUI.Name = 'Azure'
-    AzureUI.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    AzureUI.Parent = CoreGui
+    local NexoraUI = Instance.new('ScreenGui')
+    NexoraUI.ResetOnSpawn = false
+    NexoraUI.Name = 'Nexora'
+    NexoraUI.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    NexoraUI.Parent = CoreGui
     
     local Container = Instance.new('Frame')
     Container.ClipsDescendants = true
     Container.BorderColor3 = Color3.fromRGB(255, 255, 255)
     Container.AnchorPoint = Vector2.new(0.5, 0.5)
     Container.Name = 'Container'
-    Container.BackgroundTransparency = 0
+    Container.BackgroundTransparency = 1
     Container.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
     Container.Position = UDim2.new(0.5, 0, 0.5, 0)
     Container.Size = UDim2.new(0, 0, 0, 0)
     Container.Active = true
     Container.BorderSizePixel = 0
     Container.ZIndex = 2
-    Container.Parent = AzureUI
+    Container.Parent = NexoraUI
 
 
     local function set_gui_visibility(state: boolean)
-        AzureUI.Enabled = state
+        NexoraUI.Enabled = state
         Container.Visible = state
     end
 
     
+    local NexoraBG = Instance.new('ImageLabel')
+    NexoraBG.Name = 'NexoraBackground'
+    NexoraBG.BackgroundTransparency = 1
+    NexoraBG.Size = UDim2.new(1, 0, 1, 0)
+    NexoraBG.Image = 'rbxassetid://72345588725135'
+    NexoraBG.ImageTransparency = 0
+    NexoraBG.ScaleType = Enum.ScaleType.Crop
+    NexoraBG.ZIndex = 0
+    NexoraBG.Parent = Container
+    local NexoraBGCorner = Instance.new('UICorner')
+    NexoraBGCorner.CornerRadius = UDim.new(0, 12)
+    NexoraBGCorner.Parent = NexoraBG
+
+    local NexoraScrim = Instance.new('Frame')
+    NexoraScrim.Name = 'NexoraScrim'
+    NexoraScrim.BackgroundColor3 = Color3.fromRGB(8, 6, 14)
+    NexoraScrim.BackgroundTransparency = 0.8
+    NexoraScrim.BorderSizePixel = 0
+    NexoraScrim.Size = UDim2.new(1, 0, 1, 0)
+    NexoraScrim.ZIndex = 0
+    NexoraScrim.Parent = Container
+    local NexoraScrimCorner = Instance.new('UICorner')
+    NexoraScrimCorner.CornerRadius = UDim.new(0, 12)
+    NexoraScrimCorner.Parent = NexoraScrim
+
     local ContainerGradient = Instance.new("UIGradient")
     ContainerGradient.Color = ColorSequence.new{
         ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 255, 255)),
         ColorSequenceKeypoint.new(0.10, Color3.fromRGB(255, 255, 255)),
-        ColorSequenceKeypoint.new(0.12, Color3.fromRGB(0, 0, 0)),
-        ColorSequenceKeypoint.new(1.00, Color3.fromRGB(0, 0, 0))
+        ColorSequenceKeypoint.new(0.12, Color3.fromRGB(255, 255, 255)),
+        ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 255, 255))
     }
     ContainerGradient.Rotation = 90
     ContainerGradient.Parent = Container
@@ -881,8 +906,8 @@ function Library:create_ui()
     local SideGradient = Instance.new("UIGradient")
     SideGradient.Color = ColorSequence.new{
         ColorSequenceKeypoint.new(0.00, Color3.fromRGB(30, 30, 34)),
-        ColorSequenceKeypoint.new(0.50, Color3.fromRGB(55, 110, 190)),
-        ColorSequenceKeypoint.new(1.00, Color3.fromRGB(110, 80, 200))
+        ColorSequenceKeypoint.new(0.50, Color3.fromRGB(235, 110, 190)),
+        ColorSequenceKeypoint.new(1.00, Color3.fromRGB(150, 100, 255))
     }
     SideGradient.Rotation = 90
     SideGradient.Parent = SideBar
@@ -892,7 +917,7 @@ function Library:create_ui()
     UICorner.Parent = Container
     
     local UIStroke = Instance.new('UIStroke')
-    UIStroke.Color = Color3.fromRGB(78, 92, 122)
+    UIStroke.Color = Color3.fromRGB(190, 150, 255)
     UIStroke.Thickness = 1
     UIStroke.Transparency = 0.28
     UIStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -927,23 +952,23 @@ function Library:create_ui()
     UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
     UIListLayout.Parent = Tabs
     
-    local AzureIcon = Instance.new('ImageLabel')
-    AzureIcon.Name = 'AzureIcon'
-    AzureIcon.BackgroundTransparency = 1
-    AzureIcon.Position = UDim2.new(0.02, 0, 0.049, 0)
-    AzureIcon.Size = UDim2.new(0, 25, 0, 25)
-    AzureIcon.AnchorPoint = Vector2.new(0, 0.5)
-    AzureIcon.Image = 'rbxassetid://86155014390461'
-    AzureIcon.ScaleType = Enum.ScaleType.Fit
-    AzureIcon.Parent = Handler
+    local NexoraIcon = Instance.new('ImageLabel')
+    NexoraIcon.Name = 'NexoraIcon'
+    NexoraIcon.BackgroundTransparency = 1
+    NexoraIcon.Position = UDim2.new(0.02, 0, 0.049, 0)
+    NexoraIcon.Size = UDim2.new(0, 25, 0, 25)
+    NexoraIcon.AnchorPoint = Vector2.new(0, 0.5)
+    NexoraIcon.Image = 'rbxassetid://86155014390461'
+    NexoraIcon.ScaleType = Enum.ScaleType.Fit
+    NexoraIcon.Parent = Handler
 
     local ClientName = Instance.new('TextLabel')
     ClientName.Font = Enum.Font.GothamBold
     ClientName.TextColor3 = Color3.fromRGB(255, 255, 255)
     ClientName.TextTransparency = 0
-    ClientName.Text = 'Raya hub'
+    ClientName.Text = 'Nexora HUB By Navi. ☾'
     ClientName.Name = 'ClientName'
-    ClientName.Size = UDim2.new(0, 31, 0, 13)
+    ClientName.Size = UDim2.new(0, 330, 0, 16)
     ClientName.AnchorPoint = Vector2.new(0, 0.5)
     ClientName.Position = UDim2.new(0.060, 0, 0.049, 1.5)
     ClientName.BackgroundTransparency = 1
@@ -1014,7 +1039,7 @@ function Library:create_ui()
     local UIScale = Instance.new('UIScale')
     UIScale.Parent = Container    
     
-    self._ui = AzureUI
+    self._ui = NexoraUI
 
     local function on_drag(input: InputObject, process: boolean)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then 
@@ -1071,7 +1096,7 @@ function Library:create_ui()
     end;
 
     function self:UIVisiblity()
-        AzureUI.Enabled = not AzureUI.Enabled;
+        NexoraUI.Enabled = not NexoraUI.Enabled;
     end;
 
     function self:change_visiblity(state: boolean)
@@ -1090,7 +1115,7 @@ function Library:create_ui()
     function self:load()
         local content = {}
     
-        for _, object in AzureUI:GetDescendants() do
+        for _, object in NexoraUI:GetDescendants() do
             if not object:IsA('ImageLabel') then
                 continue
             end
@@ -1367,7 +1392,7 @@ function TabManager:moduleparagraph(settings: any)
     local Module = Instance.new('Frame')
     Module.ClipsDescendants = true
     Module.BorderColor3 = Color3.fromRGB(255, 255, 255)
-    Module.BackgroundTransparency = 0.15
+    Module.BackgroundTransparency = 0.55
     Module.Position = UDim2.new(0.004115226212888956, 0, 0, -5)
     Module.Name = 'ModuleParagraph'
     Module.Size = UDim2.new(0, 241, 0, 70)
@@ -1406,7 +1431,7 @@ function TabManager:moduleparagraph(settings: any)
         ModuleName.Text = settings.title or "Paragraph Title"
     else
         ModuleName.RichText = true
-        ModuleName.Text = settings.richtext or "<font color='rgb(255,0,0)'>Azure</font> Info"
+        ModuleName.Text = settings.richtext or "<font color='rgb(190,150,255)'>Nexora HUB By Navi. ☾</font>"
     end
     ModuleName.Name = 'ModuleName'
     ModuleName.Size = UDim2.new(0, 205, 0, 13)
@@ -1453,7 +1478,7 @@ function TabManager:create_image(settings: any)
     local Module = Instance.new('Frame')
     Module.ClipsDescendants = true
     Module.BorderColor3 = Color3.fromRGB(0, 0, 0)
-    Module.BackgroundTransparency = 0.1
+    Module.BackgroundTransparency = 0.55
     Module.Position = UDim2.new(0.004, 0, 0, 0)
     Module.Name = 'ImageModule'
     Module.Size = UDim2.new(0, 241, 0, 140) 
@@ -1498,7 +1523,7 @@ function TabManager:create_playerinfo(settings: any)
     local Module = Instance.new('Frame')
     Module.ClipsDescendants = true
     Module.BorderColor3 = Color3.fromRGB(0, 0, 0)
-    Module.BackgroundTransparency = 0.5
+    Module.BackgroundTransparency = 0.7
     Module.Position = UDim2.new(0.004, 0, 0, 0)
     Module.Name = 'PlayerInfo'
     Module.Size = UDim2.new(0, 241, 0, 80)
@@ -1618,7 +1643,7 @@ end
             local Module = Instance.new('Frame')
             Module.ClipsDescendants = true
             Module.BorderColor3 = Color3.fromRGB(0, 0, 0)
-            Module.BackgroundTransparency = 0.02
+            Module.BackgroundTransparency = 0.5
             Module.Position = UDim2.new(0.004115226212888956, 0, 0, -5)
             Module.Name = 'Module'
             Module.Size = UDim2.new(0, 241, 0, 93)
@@ -1682,7 +1707,7 @@ end
                 ModuleName.Text = settings.title or "Skibidi"
             else
                 ModuleName.RichText = true
-                ModuleName.Text = settings.richtext or "<font color='rgb(255,0,0)'>Azure</font> user"
+                ModuleName.Text = settings.richtext or "<font color='rgb(190,150,255)'>Nexora HUB By Navi. ☾</font>"
             end;
             ModuleName.Name = 'ModuleName'
             ModuleName.Size = UDim2.new(0, 205, 0, 13)
@@ -2037,7 +2062,7 @@ end
                     Body.Text = settings.text or "Skibidi"
                 else
                     Body.RichText = true
-                    Body.Text = settings.richtext or "<font color='rgb(255,0,0)'>Azure</font> user"
+                    Body.Text = settings.richtext or "<font color='rgb(190,150,255)'>Nexora HUB By Navi. ☾</font>"
                 end
                 
                 Body.Size = UDim2.new(1, -10, 0, 20)
@@ -2104,7 +2129,7 @@ end
                     Body.Text = settings.text or "Skibidi" 
                 else
                     Body.RichText = true
-                    Body.Text = settings.richtext or "<font color='rgb(255,0,0)'>Azure</font> user" 
+                    Body.Text = settings.richtext or "<font color='rgb(190,150,255)'>Nexora HUB By Navi. ☾</font>" 
                 end
             
                 Body.Size = UDim2.new(1, -10, 1, 0)
@@ -2134,7 +2159,7 @@ end
                         Body.Text = new_settings.text or "Skibidi" 
                     else
                         Body.RichText = true
-                        Body.Text = new_settings.richtext or "<font color='rgb(255,0,0)'>Azure</font> user"
+                        Body.Text = new_settings.richtext or "<font color='rgb(190,150,255)'>Nexora HUB By Navi. ☾</font>"
                     end
                 end;
             
@@ -3521,7 +3546,135 @@ end
 end
 
 local library = Library.new()
-library:load()
+
+-- ===== NEXORA SPLASH (5s) =====
+task.spawn(function()
+    local TS = TweenService
+    local splash = Instance.new('ScreenGui')
+    splash.Name = 'NexoraSplash'
+    splash.IgnoreGuiInset = true
+    splash.ResetOnSpawn = false
+    splash.DisplayOrder = 999
+    splash.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    splash.Parent = CoreGui
+
+    local bg = Instance.new('ImageLabel')
+    bg.Size = UDim2.new(1, 0, 1, 0)
+    bg.BackgroundColor3 = Color3.fromRGB(8, 6, 14)
+    bg.Image = 'rbxassetid://72345588725135'
+    bg.ScaleType = Enum.ScaleType.Crop
+    bg.ZIndex = 1
+    bg.Parent = splash
+
+    local scrim = Instance.new('Frame')
+    scrim.Size = UDim2.new(1, 0, 1, 0)
+    scrim.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    scrim.BackgroundTransparency = 0.6
+    scrim.BorderSizePixel = 0
+    scrim.ZIndex = 2
+    scrim.Parent = splash
+
+    local card = Instance.new('Frame')
+    card.AnchorPoint = Vector2.new(0.5, 0.5)
+    card.Position = UDim2.new(0.5, 0, 0.5, 0)
+    card.Size = UDim2.new(0, 420, 0, 190)
+    card.BackgroundColor3 = Color3.fromRGB(20, 14, 32)
+    card.BackgroundTransparency = 0.35
+    card.BorderSizePixel = 0
+    card.ZIndex = 3
+    card.Parent = splash
+    Instance.new('UICorner', card).CornerRadius = UDim.new(0, 18)
+    local cs = Instance.new('UIStroke', card)
+    cs.Color = Color3.fromRGB(190, 150, 255)
+    cs.Thickness = 1.5
+    cs.Transparency = 0.2
+    local cscale = Instance.new('UIScale', card)
+    cscale.Scale = 0.8
+
+    local title = Instance.new('TextLabel')
+    title.BackgroundTransparency = 1
+    title.AnchorPoint = Vector2.new(0.5, 0)
+    title.Position = UDim2.new(0.5, 0, 0, 30)
+    title.Size = UDim2.new(1, -30, 0, 40)
+    title.Font = Enum.Font.GothamBold
+    title.Text = 'Nexora HUB By Navi. ☾'
+    title.TextColor3 = Color3.fromRGB(255, 255, 255)
+    title.TextSize = 28
+    title.ZIndex = 4
+    title.Parent = card
+    local tg = Instance.new('UIGradient', title)
+    tg.Color = ColorSequence.new{
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 150, 210)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(170, 130, 255))
+    }
+
+    local status = Instance.new('TextLabel')
+    status.BackgroundTransparency = 1
+    status.AnchorPoint = Vector2.new(0.5, 0)
+    status.Position = UDim2.new(0.5, 0, 0, 82)
+    status.Size = UDim2.new(1, -30, 0, 20)
+    status.Font = Enum.Font.Gotham
+    status.Text = 'Iniciando...'
+    status.TextColor3 = Color3.fromRGB(235, 225, 255)
+    status.TextSize = 15
+    status.ZIndex = 4
+    status.Parent = card
+
+    local track = Instance.new('Frame')
+    track.AnchorPoint = Vector2.new(0.5, 0)
+    track.Position = UDim2.new(0.5, 0, 0, 125)
+    track.Size = UDim2.new(1, -60, 0, 10)
+    track.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    track.BackgroundTransparency = 0.85
+    track.BorderSizePixel = 0
+    track.ZIndex = 4
+    track.Parent = card
+    Instance.new('UICorner', track).CornerRadius = UDim.new(1, 0)
+
+    local fill = Instance.new('Frame')
+    fill.Size = UDim2.new(0, 0, 1, 0)
+    fill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    fill.BorderSizePixel = 0
+    fill.ZIndex = 5
+    fill.Parent = track
+    Instance.new('UICorner', fill).CornerRadius = UDim.new(1, 0)
+    local fg = Instance.new('UIGradient', fill)
+    fg.Color = ColorSequence.new{
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 130, 200)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(150, 110, 255))
+    }
+
+    TS:Create(cscale, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
+    TS:Create(fill, TweenInfo.new(5, Enum.EasingStyle.Linear), {Size = UDim2.new(1, 0, 1, 0)}):Play()
+
+    local steps = {'Iniciando...', 'Cargando módulos...', 'Preparando interfaz...', 'Casi listo...'}
+    for i, text in ipairs(steps) do
+        status.Text = text
+        task.wait(1.25)
+    end
+
+    -- fade out y abrir el panel
+    local fade = TweenInfo.new(0.5)
+    TS:Create(bg, fade, {ImageTransparency = 1, BackgroundTransparency = 1}):Play()
+    TS:Create(scrim, fade, {BackgroundTransparency = 1}):Play()
+    TS:Create(card, fade, {BackgroundTransparency = 1}):Play()
+    TS:Create(cs, fade, {Transparency = 1}):Play()
+    TS:Create(title, fade, {TextTransparency = 1}):Play()
+    TS:Create(status, fade, {TextTransparency = 1}):Play()
+    TS:Create(track, fade, {BackgroundTransparency = 1}):Play()
+    TS:Create(fill, fade, {BackgroundTransparency = 1}):Play()
+    task.wait(0.5)
+    splash:Destroy()
+
+    library:load()
+    pcall(function()
+        Library.SendNotification({
+            title = 'Nexora HUB By Navi. ☾',
+            text = 'Cargado. Ctrl izquierdo abre/cierra el panel.',
+            duration = 5
+        })
+    end)
+end)
 
 
 local AutoparryTab = library:create_tab("Main")
@@ -3581,9 +3734,9 @@ local function __initUnlockAllBackend()
         
             local SKIN_LAST_EQUIPPED_CONFIG_KEY = "Skin.LastEquippedSword"
             local EXPLOSION_LAST_EQUIPPED_CONFIG_KEY = "Skin.LastEquippedExplosion"
-            local AUTO_CONFIG_FILE = "Azure/auto_config.json"
+            local AUTO_CONFIG_FILE = "Nexora/auto_config.json"
         
-            local function readAzureAutoConfig()
+            local function readNexoraAutoConfig()
                 local data = {}
                 pcall(function()
                     if isfile and isfile(AUTO_CONFIG_FILE) then
@@ -3596,10 +3749,10 @@ local function __initUnlockAllBackend()
                 return data
             end
         
-            local function writeAzureAutoConfig(data)
+            local function writeNexoraAutoConfig(data)
                 pcall(function()
-                    if isfolder and makefolder and not isfolder("Azure") then
-                        makefolder("Azure")
+                    if isfolder and makefolder and not isfolder("Nexora") then
+                        makefolder("Nexora")
                     end
                     if writefile then
                         writefile(AUTO_CONFIG_FILE, HttpService:JSONEncode(data or {}))
@@ -3608,13 +3761,13 @@ local function __initUnlockAllBackend()
             end
         
             local function loadLastEquippedSword()
-                local data = readAzureAutoConfig()
+                local data = readNexoraAutoConfig()
                 local saved = data[SKIN_LAST_EQUIPPED_CONFIG_KEY]
                 return type(saved) == "string" and saved or ""
             end
         
             local function loadLastEquippedExplosion()
-                local data = readAzureAutoConfig()
+                local data = readNexoraAutoConfig()
                 local saved = data[EXPLOSION_LAST_EQUIPPED_CONFIG_KEY]
                 return type(saved) == "string" and saved or ""
             end
@@ -3625,14 +3778,14 @@ local function __initUnlockAllBackend()
                 local autoConfig = getgenv()._azAutoConfig
                 local data = autoConfig and autoConfig.Data
                 if type(data) ~= "table" then
-                    data = readAzureAutoConfig()
+                    data = readNexoraAutoConfig()
                 end
         
                 data[SKIN_LAST_EQUIPPED_CONFIG_KEY] = swordName
                 if autoConfig and type(autoConfig.Data) == "table" then
                     autoConfig.Data[SKIN_LAST_EQUIPPED_CONFIG_KEY] = swordName
                 end
-                writeAzureAutoConfig(data)
+                writeNexoraAutoConfig(data)
             end
         
             getgenv().saveLastEquippedExplosion = function(explosionName)
@@ -3641,14 +3794,14 @@ local function __initUnlockAllBackend()
                 local autoConfig = getgenv()._azAutoConfig
                 local data = autoConfig and autoConfig.Data
                 if type(data) ~= "table" then
-                    data = readAzureAutoConfig()
+                    data = readNexoraAutoConfig()
                 end
         
                 data[EXPLOSION_LAST_EQUIPPED_CONFIG_KEY] = explosionName
                 if autoConfig and type(autoConfig.Data) == "table" then
                     autoConfig.Data[EXPLOSION_LAST_EQUIPPED_CONFIG_KEY] = explosionName
                 end
-                writeAzureAutoConfig(data)
+                writeNexoraAutoConfig(data)
             end
         
             do
@@ -4502,7 +4655,7 @@ local function __initUnlockAllBackend()
                 local function playSyntheticExplosion(position)
                     getgenv().lastExplosionTemplateSource = "SyntheticFallback"
                     local folder = Instance.new("Folder")
-                    folder.Name = "AzureExplosion_LocalFallback"
+                    folder.Name = "NexoraExplosion_LocalFallback"
                     folder.Parent = workspace:FindFirstChild("Runtime") or workspace
         
                     local part = Instance.new("Part")
@@ -4567,18 +4720,18 @@ local function __initUnlockAllBackend()
                     if not template then return playSyntheticExplosion(position) end
         
                     local clone = template:Clone()
-                    clone.Name = "AzureExplosion_" .. selectedExplosion
+                    clone.Name = "NexoraExplosion_" .. selectedExplosion
         
                     local parent = workspace:FindFirstChild("Runtime") or workspace
                     local targetCFrame = CFrame.new(position or Vector3.zero)
         
                     if clone:IsA("Attachment") then
                         local folder = Instance.new("Folder")
-                        folder.Name = "AzureExplosion_" .. selectedExplosion
+                        folder.Name = "NexoraExplosion_" .. selectedExplosion
                         folder.Parent = parent
         
                         local anchor = Instance.new("Part")
-                        anchor.Name = "AzureExplosionAnchor"
+                        anchor.Name = "NexoraExplosionAnchor"
                         anchor.Anchored = true
                         anchor.CanCollide = false
                         anchor.CanTouch = false
@@ -4620,7 +4773,7 @@ local function __initUnlockAllBackend()
                             end
                         else
                             local anchor = Instance.new("Part")
-                            anchor.Name = "AzureExplosionAnchor"
+                            anchor.Name = "NexoraExplosionAnchor"
                             anchor.Anchored = true
                             anchor.CanCollide = false
                             anchor.CanTouch = false
@@ -4644,11 +4797,11 @@ local function __initUnlockAllBackend()
                     return true
                 end
         
-                local function isAzureExplosionObject(object)
+                local function isNexoraExplosionObject(object)
                     local current = object
                     while current and current ~= workspace do
                         if type(current.Name) == "string"
-                            and current.Name:find("AzureExplosion", 1, true) then
+                            and current.Name:find("NexoraExplosion", 1, true) then
                             return true
                         end
                         current = current.Parent
@@ -4657,7 +4810,7 @@ local function __initUnlockAllBackend()
                 end
         
                 local function hideNativeExplosionVisual(object)
-                    if not object or isAzureExplosionObject(object) then return end
+                    if not object or isNexoraExplosionObject(object) then return end
                     local objects = { object }
                     for _, descendant in ipairs(object:GetDescendants()) do
                         objects[#objects + 1] = descendant
@@ -4692,7 +4845,7 @@ local function __initUnlockAllBackend()
                 local function shouldHideNativeExplosionObject(object)
                     if not getgenv().explosionChanger then return false end
                     if (getgenv()._azExplosionLocalKillUntil or 0) <= os.clock() then return false end
-                    if isAzureExplosionObject(object) then return false end
+                    if isNexoraExplosionObject(object) then return false end
         
                     local key = normalizeExplosionName(object and object.Name or "")
                     if key:find("explosion", 1, true)
@@ -5240,7 +5393,7 @@ local function __initUnlockAllBackend()
             
             getgenv()._azEmoteSlotStore = getgenv()._azEmoteSlotStore or {}
             do
-                local EMOTE_SLOTS_FILE = "Azure/emote_slots.json"
+                local EMOTE_SLOTS_FILE = "Nexora/emote_slots.json"
                 pcall(function()
                     if isfile and isfile(EMOTE_SLOTS_FILE) then
                         local decoded = HttpService:JSONDecode(readfile(EMOTE_SLOTS_FILE))
@@ -5249,14 +5402,14 @@ local function __initUnlockAllBackend()
                 end)
                 getgenv()._azSaveEmoteSlots = function()
                     pcall(function()
-                        if isfolder and makefolder and not isfolder("Azure") then makefolder("Azure") end
+                        if isfolder and makefolder and not isfolder("Nexora") then makefolder("Nexora") end
                         if not writefile then return end
                         writefile(EMOTE_SLOTS_FILE, HttpService:JSONEncode(getgenv()._azEmoteSlotStore or {}))
                     end)
                 end
             end
             ;(function()
-                local EMOTE_FAVORITES_FILE = "Azure/emote_favorites.json"
+                local EMOTE_FAVORITES_FILE = "Nexora/emote_favorites.json"
                 local function loadEmoteFavorites()
                     local favorites = {}
                     pcall(function()
@@ -5276,8 +5429,8 @@ local function __initUnlockAllBackend()
         
                 local function saveEmoteFavorites(favorites)
                     pcall(function()
-                        if isfolder and makefolder and not isfolder("Azure") then
-                            makefolder("Azure")
+                        if isfolder and makefolder and not isfolder("Nexora") then
+                            makefolder("Nexora")
                         end
                         if not writefile then return end
         
@@ -5343,7 +5496,7 @@ local function __initUnlockAllBackend()
                     namedVFXCache = {},
                     emoteAccessoryCache = {},
                     entrySoundCache = {},
-                    debugEmotes = getgenv().AzureEmoteDebug == true,
+                    debugEmotes = getgenv().NexoraEmoteDebug == true,
                 }
                 getgenv()._azBladeBallEmotes = state
                 getgenv()._azBladeBallEmoteFavorites = state.favorites
@@ -5513,9 +5666,9 @@ local function __initUnlockAllBackend()
                     end
         
                     add(getEntryAttribute(entry, {
-                        "AzureAttachTo",
-                        "AzureBindTo",
-                        "AzureVFXAttach",
+                        "NexoraAttachTo",
+                        "NexoraBindTo",
+                        "NexoraVFXAttach",
                         "VFXAttachTo",
                         "AttachTo",
                         "TargetPart",
@@ -5525,8 +5678,8 @@ local function __initUnlockAllBackend()
         
                     if typeof(source) == "Instance" then
                         add(getInstanceAttribute(source, {
-                            "AzureAttachTo",
-                            "AzureBindTo",
+                            "NexoraAttachTo",
+                            "NexoraBindTo",
                             "AttachTo",
                             "TargetPart",
                             "TargetAttachment",
@@ -6161,7 +6314,7 @@ local function __initUnlockAllBackend()
                     local button = getButton(card)
                     if not button then
                         button = Instance.new("TextButton")
-                        button.Name = "AzureEmoteHitbox"
+                        button.Name = "NexoraEmoteHitbox"
                         button.BackgroundTransparency = 1
                         button.Text = ""
                         button.Size = UDim2.fromScale(1, 1)
@@ -6359,10 +6512,10 @@ local function __initUnlockAllBackend()
                     local pg = lp:WaitForChild("PlayerGui")
                     local function hookWheel(ew)
                         if not ew then return end
-                        if ew:GetAttribute("AzureSlotHooked") then return end
+                        if ew:GetAttribute("NexoraSlotHooked") then return end
                         local wheel = ew:WaitForChild("Wheel", 10)
                         if not wheel then return end
-                        ew:SetAttribute("AzureSlotHooked", true)
+                        ew:SetAttribute("NexoraSlotHooked", true)
                         state.nativeSlotEmotes = state.nativeSlotEmotes or {}
                         local editBtn = wheel:FindFirstChild("Edit")
                         if editBtn and editBtn:IsA("GuiButton") then
@@ -6433,7 +6586,7 @@ local function __initUnlockAllBackend()
                         pcall(function()
                             for _, obj in ipairs(root:GetDescendants()) do
                                 if obj:IsA("GuiButton") and obj.Name ~= "TEMPLATE"
-                                    and not obj:GetAttribute("AzureEmoteCard")
+                                    and not obj:GetAttribute("NexoraEmoteCard")
                                     and (obj:FindFirstChild("ItemName") or obj:FindFirstChild("Square")) then
                                     local ax = obj.AbsoluteSize.X
                                     local ay = obj.AbsoluteSize.Y
@@ -6457,14 +6610,14 @@ local function __initUnlockAllBackend()
                             end
                         end
                         for _, obj in ipairs(root:GetDescendants()) do
-                            if not found and obj:IsA("GuiButton") and not obj:GetAttribute("AzureEmoteCard") then
+                            if not found and obj:IsA("GuiButton") and not obj:GetAttribute("NexoraEmoteCard") then
                                 if obj:FindFirstChild("ItemName") or obj:FindFirstChild("Square") then
                                     found = obj
                                     break
                                 end
                             end
                         end
-                        if not found and root:IsA("GuiButton") and not root:GetAttribute("AzureEmoteCard")
+                        if not found and root:IsA("GuiButton") and not root:GetAttribute("NexoraEmoteCard")
                             and (root:FindFirstChild("ItemName") or root:FindFirstChild("Square")) then
                             found = root
                         end
@@ -6487,7 +6640,7 @@ local function __initUnlockAllBackend()
                 local function showDeleteConfirmation(emoteName)
                     local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
                     if not playerGui then return end
-                    local prev = playerGui:FindFirstChild("AzureDeleteConfirm")
+                    local prev = playerGui:FindFirstChild("NexoraDeleteConfirm")
                     if prev then prev:Destroy() end
         
                     
@@ -6523,7 +6676,7 @@ local function __initUnlockAllBackend()
                     if gamePanel then
                         local ok = pcall(function()
                             local g = Instance.new("ScreenGui")
-                            g.Name = "AzureDeleteConfirm"
+                            g.Name = "NexoraDeleteConfirm"
                             g.ResetOnSpawn = false
                             g.IgnoreGuiInset = true
                             g.DisplayOrder = 99999
@@ -6575,12 +6728,12 @@ local function __initUnlockAllBackend()
                             ov.MouseButton1Click:Connect(closeDialog)
                         end)
                         if ok then return end
-                        local junk = playerGui:FindFirstChild("AzureDeleteConfirm")
+                        local junk = playerGui:FindFirstChild("NexoraDeleteConfirm")
                         if junk then junk:Destroy() end
                     end
         
                     local gui = Instance.new("ScreenGui")
-                    gui.Name = "AzureDeleteConfirm"
+                    gui.Name = "NexoraDeleteConfirm"
                     gui.ResetOnSpawn = false
                     gui.IgnoreGuiInset = true
                     gui.DisplayOrder = 99999
@@ -6687,8 +6840,8 @@ local function __initUnlockAllBackend()
                     local template = state.nativeCardTemplate
                     if not template then return false end
                     local card = template:Clone()
-                    card.Name = "AzureEmote_" .. tostring(order)
-                    card:SetAttribute("AzureEmoteCard", true)
+                    card.Name = "NexoraEmote_" .. tostring(order)
+                    card:SetAttribute("NexoraEmoteCard", true)
                     card:SetAttribute("EmoteName", entry.Name)
                     if entry.Animation then
                         card:SetAttribute("AnimationId", entry.Animation.AnimationId)
@@ -6714,10 +6867,10 @@ local function __initUnlockAllBackend()
                             local square = card:FindFirstChild("Square")
                             local holder = square or card
                             if square then pcall(function() square.ClipsDescendants = true end) end
-                            local img = holder:FindFirstChild("AzureIcon")
+                            local img = holder:FindFirstChild("NexoraIcon")
                             if not img then
                                 img = Instance.new("ImageLabel")
-                                img.Name = "AzureIcon"
+                                img.Name = "NexoraIcon"
                                 img.BackgroundTransparency = 1
                                 img.BorderSizePixel = 0
                                 img.Size = UDim2.fromScale(1, 1)
@@ -6811,8 +6964,8 @@ local function __initUnlockAllBackend()
                     local template = getCardTemplate()
                     local card = template:Clone()
                     
-                    card.Name = "AzureEmote_" .. tostring(order)
-                    card:SetAttribute("AzureEmoteCard", true)
+                    card.Name = "NexoraEmote_" .. tostring(order)
+                    card:SetAttribute("NexoraEmoteCard", true)
                     card:SetAttribute("EmoteName", entry.Name)
                     card:SetAttribute("AnimationId", entry.Animation.AnimationId)
                     card.LayoutOrder = order
@@ -6834,7 +6987,7 @@ local function __initUnlockAllBackend()
                     fitText(nameLabel, 10, 18)
         
                     
-                    if not getgenv().AzureLowGFX then
+                    if not getgenv().NexoraLowGFX then
                         local textStroke = Instance.new("UIStroke")
                         textStroke.Color = Color3.fromRGB(12, 18, 40)
                         textStroke.Thickness = 3
@@ -6940,7 +7093,7 @@ local function __initUnlockAllBackend()
         
                     local scanLimit = 0
                     for _, item in ipairs(content:GetChildren()) do
-                        if item:IsA("GuiObject") and not item:GetAttribute("AzureEmoteCard") then
+                        if item:IsA("GuiObject") and not item:GetAttribute("NexoraEmoteCard") then
                             scanLimit = scanLimit + 1
                             if scanLimit > 6 then break end
         
@@ -6984,7 +7137,7 @@ local function __initUnlockAllBackend()
                     state.contentAddedConns = state.contentAddedConns or {}
                     local function checkAndDestroy(child)
                         if child:IsA("UIComponent") then return end
-                        if child:GetAttribute("AzureEmoteCard") then return end
+                        if child:GetAttribute("NexoraEmoteCard") then return end
                         if not state.nativeCardTemplate then
                             pcall(function() captureNativeCardTemplate(child) end)
                         end
@@ -7081,7 +7234,7 @@ local function __initUnlockAllBackend()
                     pcall(function() host.ClipsDescendants = false end)
         
                     local hitbox = Instance.new("TextButton")
-                    hitbox.Name = "AzureWheelScrollBar"
+                    hitbox.Name = "NexoraWheelScrollBar"
                     hitbox.AnchorPoint = Vector2.new(1, 0.5)
                     hitbox.Position = UDim2.new(1, -4, 0.5, 0)
                     hitbox.Size = UDim2.new(0, 24, 1, -22)
@@ -7312,7 +7465,7 @@ local function __initUnlockAllBackend()
                     
                     local updates = {}
                     for _, child in ipairs(content:GetChildren()) do
-                        if child:IsA("GuiObject") and child:GetAttribute("AzureEmoteCard") then
+                        if child:IsA("GuiObject") and child:GetAttribute("NexoraEmoteCard") then
                             local visible = customEmoteCardMatches(child, query)
                             if child.Visible ~= visible then
                                 updates[child] = visible
@@ -7362,7 +7515,7 @@ local function __initUnlockAllBackend()
                         end)
                     end
                     connections[#connections + 1] = content.ChildAdded:Connect(function(child)
-                        if child:IsA("GuiObject") and child:GetAttribute("AzureEmoteCard") then
+                        if child:IsA("GuiObject") and child:GetAttribute("NexoraEmoteCard") then
                             task.defer(refresh)
                         end
                     end)
@@ -7386,14 +7539,14 @@ local function __initUnlockAllBackend()
                             bindCustomWheelSearch(content)
                             local alreadyCurrent = false
                             pcall(function()
-                                if content:GetAttribute("AzureCatalogSignature") == state.catalogSignature then
+                                if content:GetAttribute("NexoraCatalogSignature") == state.catalogSignature then
                                     local cardCount = 0
                                     for _, child in ipairs(content:GetChildren()) do
-                                        if child:IsA("GuiObject") and child:GetAttribute("AzureEmoteCard") then
+                                        if child:IsA("GuiObject") and child:GetAttribute("NexoraEmoteCard") then
                                             cardCount = cardCount + 1
                                         end
                                     end
-                                    alreadyCurrent = cardCount >= #state.catalog and (state.nativeCardTemplate == nil or content:GetAttribute("AzureNativeStyled") == true)
+                                    alreadyCurrent = cardCount >= #state.catalog and (state.nativeCardTemplate == nil or content:GetAttribute("NexoraNativeStyled") == true)
                                 end
                             end)
                             if alreadyCurrent then continue end
@@ -7409,7 +7562,7 @@ local function __initUnlockAllBackend()
                             
                             local toDestroy = {}
                             for _, child in ipairs(content:GetChildren()) do
-                                if child:IsA("GuiObject") and child:GetAttribute("AzureEmoteCard") then
+                                if child:IsA("GuiObject") and child:GetAttribute("NexoraEmoteCard") then
                                     toDestroy[#toDestroy + 1] = child
                                 end
                             end
@@ -7507,14 +7660,14 @@ local function __initUnlockAllBackend()
                                 end
                             end
                             pcall(function()
-                                content:SetAttribute("AzureCatalogSignature", state.catalogSignature)
-                                content:SetAttribute("AzureNativeStyled", state.nativeCardTemplate ~= nil)
+                                content:SetAttribute("NexoraCatalogSignature", state.catalogSignature)
+                                content:SetAttribute("NexoraNativeStyled", state.nativeCardTemplate ~= nil)
                             end)
                         end
                     end)
                     state.applyingEmoteWheel = false
                     if not ok then
-                        warn("Azure EmoteWheel install failed:", err)
+                        warn("Nexora EmoteWheel install failed:", err)
                         return false
                     end
                     return true
@@ -7654,7 +7807,7 @@ local function __initUnlockAllBackend()
                     
                     for i = 1, maxCheck do
                         local item = children[i]
-                        if item:IsA("GuiObject") and not item:GetAttribute("AzureEmoteCard") then
+                        if item:IsA("GuiObject") and not item:GetAttribute("NexoraEmoteCard") then
                             local button = getButton(item)
                             if button then
                                 
@@ -8247,7 +8400,7 @@ local function __initUnlockAllBackend()
                     local delayTime = cueSpec.Time
                     if delayTime == nil then
                         local enableFrame = parseEmoteNumber((getEmoteAttribute(object, {
-                            "AzureEnableFrame",
+                            "NexoraEnableFrame",
                             "EnableFrame",
                             "Frame",
                             "StartFrame",
@@ -8276,8 +8429,8 @@ local function __initUnlockAllBackend()
                         if state.destroyed or state.playToken ~= playToken then return end
                         if not object or not object.Parent then return end
                         if object:IsA("Sound") then
-                            if not object:GetAttribute("AzurePlayed") then
-                                object:SetAttribute("AzurePlayed", true)
+                            if not object:GetAttribute("NexoraPlayed") then
+                                object:SetAttribute("NexoraPlayed", true)
                                 trackSound(object)
                             end
                         elseif object:IsA("ParticleEmitter") then
@@ -8648,7 +8801,7 @@ local function __initUnlockAllBackend()
                         return false
                     end
         
-                    emoteDebugWarn("Azure Debug -> Searching EmoteAccessories for:", entry.Name)
+                    emoteDebugWarn("Nexora Debug -> Searching EmoteAccessories for:", entry.Name)
         
                     local function collectAccessoryReturns(results)
                         if type(results) ~= "table" or not results[1] then return nil end
@@ -8668,13 +8821,13 @@ local function __initUnlockAllBackend()
                     
                     for _, bf in ipairs(emoteAccFolder:GetDescendants()) do
                         if bf:IsA("BindableFunction") then
-                            emoteDebugWarn("Azure Debug -> Found BindableFunction:", bf.Name)
+                            emoteDebugWarn("Nexora Debug -> Found BindableFunction:", bf.Name)
                             for _, val in ipairs(values) do
                                 local result = collectAccessoryReturns(table.pack(pcall(function()
                                     return bf:Invoke(val)
                                 end)))
                                 if result then
-                                    emoteDebugWarn("Azure Debug -> BindableFunction RETURNED SUCCESS:", tostring(result))
+                                    emoteDebugWarn("Nexora Debug -> BindableFunction RETURNED SUCCESS:", tostring(result))
                                     return cacheResult(result)
                                 end
                             end
@@ -8692,10 +8845,10 @@ local function __initUnlockAllBackend()
                     end
                     for _, ms in ipairs(accessoryModules) do
                         if ms:IsA("ModuleScript") then
-                            emoteDebugWarn("Azure Debug -> Found ModuleScript:", ms.Name, ms.ClassName)
+                            emoteDebugWarn("Nexora Debug -> Found ModuleScript:", ms.Name, ms.ClassName)
                             local ok, module = pcall(require, ms)
                             if not ok then
-                                emoteDebugWarn("Azure Debug -> Require FAILED for", ms.Name, ":", tostring(module))
+                                emoteDebugWarn("Nexora Debug -> Require FAILED for", ms.Name, ":", tostring(module))
                                 continue
                             end
         
@@ -8710,7 +8863,7 @@ local function __initUnlockAllBackend()
                             elseif type(module) == "table" then
                                 for k, result in pairs(module) do
                                     if (typeof(result) == "Instance" or type(result) == "table") and isMatch(k) then
-                                        emoteDebugWarn("Azure Debug -> Module matched key:", k)
+                                        emoteDebugWarn("Nexora Debug -> Module matched key:", k)
                                         return cacheResult(result)
                                     end
                                 end
@@ -8735,13 +8888,13 @@ local function __initUnlockAllBackend()
                     for _, inst in ipairs(emoteAccFolder:GetChildren()) do
                         if inst:IsA("Model") or inst:IsA("Folder") or inst:IsA("Accessory") then
                             if isMatch(inst.Name) then
-                                emoteDebugWarn("Azure Debug -> Found DIRECT INSTANCE match:", inst.Name)
+                                emoteDebugWarn("Nexora Debug -> Found DIRECT INSTANCE match:", inst.Name)
                                 return cacheResult(inst)
                             end
                         end
                     end
         
-                    emoteDebugWarn("Azure Debug -> getEmoteAccessoryPayload NOTHING FOUND")
+                    emoteDebugWarn("Nexora Debug -> getEmoteAccessoryPayload NOTHING FOUND")
                     return cacheResult(nil)
                 end
         
@@ -9125,7 +9278,7 @@ local function __initUnlockAllBackend()
                     local ok, clone = pcall(function() return payload:Clone() end)
                     if not ok or not clone then return false end
         
-                    clone:SetAttribute("AzureEmoteVFX", true)
+                    clone:SetAttribute("NexoraEmoteVFX", true)
         
                     local function remapRigPartName(name)
                         if name == "Torso" and character:FindFirstChild("UpperTorso") then
@@ -9307,7 +9460,7 @@ local function __initUnlockAllBackend()
                     
                     clone.AncestryChanged:Connect(function(_, newParent)
                         if not newParent then
-                            emoteDebugWarn("Azure Debug -> Accessory DESTROYED OR REMOVED FROM WORKSPACE!")
+                            emoteDebugWarn("Nexora Debug -> Accessory DESTROYED OR REMOVED FROM WORKSPACE!")
                         end
                     end)
         
@@ -9330,12 +9483,12 @@ local function __initUnlockAllBackend()
                         state.vfxPayloadCache[payloadCacheKey] = payload
                     end
         
-                    emoteDebugWarn("Azure Debug -> startDirectVFX called!")
+                    emoteDebugWarn("Nexora Debug -> startDirectVFX called!")
                     emoteDebugWarn("   entry.Name:", tostring(entry.Name))
                     emoteDebugWarn("   entry.Id:", tostring(entry.Id))
                     emoteDebugWarn("   Payload typeof:", typeof(payload), "value:", tostring(payload))
                     if state.debugEmotes and typeof(payload) == "Instance" then
-                        emoteDebugWarn("Azure Debug -> Payload children:")
+                        emoteDebugWarn("Nexora Debug -> Payload children:")
                         local function printTree(node, depth)
                             for _, c in ipairs(node:GetChildren()) do
                                 emoteDebugWarn(string.rep("  ", depth) .. "- " .. c.Name .. " (" .. c.ClassName .. ")")
@@ -9360,14 +9513,14 @@ local function __initUnlockAllBackend()
                         if not nested and not materializedSources[candidate]
                             and state.materializeVFXPayload(candidate, entry, "EmoteVFX_Storage") then
                             materializedSources[candidate] = true
-                            emoteDebugWarn("Azure Debug -> materializeVFXPayload SUCCESS:", candidate.Name)
+                            emoteDebugWarn("Nexora Debug -> materializeVFXPayload SUCCESS:", candidate.Name)
                             success = true
                         end
                     end
         
                     local accPayload = state.getEmoteAccessoryPayload(entry)
                     if accPayload then
-                        emoteDebugWarn("Azure Debug -> getEmoteAccessoryPayload FOUND:", tostring(accPayload))
+                        emoteDebugWarn("Nexora Debug -> getEmoteAccessoryPayload FOUND:", tostring(accPayload))
                         local accessoryInstances = {}
                         collectPayloadInstances(accPayload, accessoryInstances, {}, {})
                         for _, candidate in ipairs(accessoryInstances) do
@@ -9395,7 +9548,7 @@ local function __initUnlockAllBackend()
                             local found = false
                             for _, obj in ipairs(game:GetService("ReplicatedStorage"):GetDescendants()) do
                                 if obj.Name == "EmoteAccessory" or obj.Name == "EmoteAccessories" then
-                                    emoteDebugWarn("Azure Debug -> FOUND EmoteAccessory AT:", obj:GetFullName())
+                                    emoteDebugWarn("Nexora Debug -> FOUND EmoteAccessory AT:", obj:GetFullName())
                                     found = true
                                     local count = 0
                                     for _, acc in ipairs(obj:GetChildren()) do
@@ -9408,15 +9561,15 @@ local function __initUnlockAllBackend()
                                 end
                             end
                             if not found then
-                                emoteDebugWarn("Azure Debug -> EmoteAccessory NOT FOUND IN ReplicatedStorage!")
+                                emoteDebugWarn("Nexora Debug -> EmoteAccessory NOT FOUND IN ReplicatedStorage!")
                             end
                         end
                     end) end
         
-                    emoteDebugWarn("Azure Debug -> startDirectVFX found", type(namedPayloads) == "table" and #namedPayloads or 0, "payloads!")
+                    emoteDebugWarn("Nexora Debug -> startDirectVFX found", type(namedPayloads) == "table" and #namedPayloads or 0, "payloads!")
                     if state.debugEmotes and type(namedPayloads) == "table" then
                         for i, p in ipairs(namedPayloads) do
-                            emoteDebugWarn("Azure Debug -> Payload", i, ":", p.Name, p.ClassName)
+                            emoteDebugWarn("Nexora Debug -> Payload", i, ":", p.Name, p.ClassName)
                             for _, child in ipairs(p:GetChildren()) do
                                 emoteDebugWarn("      Child:", child.Name, child.ClassName)
                             end
@@ -9434,7 +9587,7 @@ local function __initUnlockAllBackend()
                             if not materializedSources[p]
                                 and state.materializeVFXPayload(p, entry, storageName) then
                                 materializedSources[p] = true
-                                emoteDebugWarn("Azure Debug -> materialize namedPayload SUCCESS:", p.Name)
+                                emoteDebugWarn("Nexora Debug -> materialize namedPayload SUCCESS:", p.Name)
                                 success = true
                             end
                         end
@@ -9442,10 +9595,10 @@ local function __initUnlockAllBackend()
                     if success then return true end
         
                     local runVFX = state.runVFXModule(entry, payload)
-                    emoteDebugWarn("Azure Debug -> runVFXModule result:", runVFX)
+                    emoteDebugWarn("Nexora Debug -> runVFXModule result:", runVFX)
                     if runVFX then return true end
         
-                    emoteDebugWarn("Azure Debug -> EVERYTHING FAILED")
+                    emoteDebugWarn("Nexora Debug -> EVERYTHING FAILED")
                     return false
                 end
                 state.clearVFXStorage = state.clearVFXStorage or function()
@@ -9598,8 +9751,8 @@ local function __initUnlockAllBackend()
         
                     local function getSoundDelay(sound)
                         local names = {
-                            "AzureSoundTime",
-                            "AzureSoundDelay",
+                            "NexoraSoundTime",
+                            "NexoraSoundDelay",
                             "SoundTime",
                             "SoundDelay",
                             "SFXTime",
@@ -9689,41 +9842,41 @@ local function __initUnlockAllBackend()
                     local markerNames
                     if kind == "VFX" then
                         timeNames = {
-                            "AzureVFXTime",
-                            "AzureVFXDelay",
+                            "NexoraVFXTime",
+                            "NexoraVFXDelay",
                             "VFXTime",
                             "VFXDelay",
                             "EffectTime",
                             "EffectDelay",
-                            "AzureCueTime",
+                            "NexoraCueTime",
                             "CueTime",
                         }
                         markerNames = {
-                            "AzureVFXMarker",
+                            "NexoraVFXMarker",
                             "VFXMarker",
                             "EffectMarker",
                             "PlayVFXMarker",
-                            "AzureCueMarker",
+                            "NexoraCueMarker",
                             "CueMarker",
                         }
                     else
                         timeNames = {
-                            "AzureSoundTime",
-                            "AzureSoundDelay",
+                            "NexoraSoundTime",
+                            "NexoraSoundDelay",
                             "SoundTime",
                             "SoundDelay",
                             "SFXTime",
                             "AudioTime",
-                            "AzureCueTime",
+                            "NexoraCueTime",
                             "CueTime",
                         }
                         markerNames = {
-                            "AzureSoundMarker",
+                            "NexoraSoundMarker",
                             "SoundMarker",
                             "SFXMarker",
                             "AudioMarker",
                             "PlaySoundMarker",
-                            "AzureCueMarker",
+                            "NexoraCueMarker",
                             "CueMarker",
                         }
                     end
@@ -9746,7 +9899,7 @@ local function __initUnlockAllBackend()
         
                 state.getVFXObjectCueSpec = state.getVFXObjectCueSpec or function(object, entry)
                     local names = {
-                        "AzureVFXTime",
+                        "NexoraVFXTime",
                         "VFXTime",
                         "EffectTime",
                         "StartTime",
@@ -9755,7 +9908,7 @@ local function __initUnlockAllBackend()
                         "EffectDelay",
                     }
                     local cleanupNames = {
-                        "AzureVFXDuration",
+                        "NexoraVFXDuration",
                         "VFXDuration",
                         "EffectDuration",
                         "Duration",
@@ -9766,7 +9919,7 @@ local function __initUnlockAllBackend()
                         "CleanupTime",
                     }
                     local markerNames = {
-                        "AzureVFXMarker",
+                        "NexoraVFXMarker",
                         "VFXMarker",
                         "EffectMarker",
                         "CueMarker",
@@ -10600,9 +10753,9 @@ local function __initUnlockAllBackend()
                                             if owned and owned:IsA("GuiObject") then card.Parent = owned end
                                         end
         
-                                        if not card:FindFirstChild("AzureStandaloneItemHook") then
+                                        if not card:FindFirstChild("NexoraStandaloneItemHook") then
                                             local tag = Instance.new("BoolValue")
-                                            tag.Name = "AzureStandaloneItemHook"
+                                            tag.Name = "NexoraStandaloneItemHook"
                                             tag.Parent = card
         
                                             local itemName = card.Name
@@ -10638,9 +10791,9 @@ local function __initUnlockAllBackend()
         
                     if button then
                         button.Visible = true
-                        if not button:FindFirstChild("AzureStandaloneEquipHook") then
+                        if not button:FindFirstChild("NexoraStandaloneEquipHook") then
                             local tag = Instance.new("BoolValue")
-                            tag.Name = "AzureStandaloneEquipHook"
+                            tag.Name = "NexoraStandaloneEquipHook"
                             tag.Parent = button
                             button.MouseButton1Click:Connect(function()
                                 equipShopItem(shop, button)
@@ -10894,7 +11047,7 @@ local stats_overlay_module = VisualsTab:create_module({
 
             if not System.__properties.__stats_overlay then
                 local OverlayGui = Instance.new('ScreenGui')
-                OverlayGui.Name = 'AzureStatsOverlay'
+                OverlayGui.Name = 'NexoraStatsOverlay'
                 OverlayGui.ResetOnSpawn = false
                 OverlayGui.IgnoreGuiInset = true
                 OverlayGui.DisplayOrder = 99
@@ -13351,7 +13504,7 @@ local function show_manual_spam_warning_modal()
     manual_spam_warning_active = true
 
     local gui = Instance.new('ScreenGui')
-    gui.Name = 'AzureManualSpamWarning'
+    gui.Name = 'NexoraManualSpamWarning'
     gui.ResetOnSpawn = false
     gui.IgnoreGuiInset = true
     gui.DisplayOrder = 50
@@ -15885,7 +16038,7 @@ local custom_announcer_module = VisualsTab:create_module({
             local announcerGui = Player:FindFirstChild('PlayerGui') and Player.PlayerGui:FindFirstChild('announcer')
             local winnerLabel = announcerGui and announcerGui:FindFirstChild('Winner')
             if winnerLabel then
-                winnerLabel.Text = getgenv().AnnouncerText or 'discord.gg/Azure'
+                winnerLabel.Text = getgenv().AnnouncerText or 'Nexora HUB By Navi. ☾'
             end
 
             if not Connections_Manager['CustomAnnouncer'] then
@@ -15893,12 +16046,12 @@ local custom_announcer_module = VisualsTab:create_module({
                     if child.Name == 'Winner' then
                         child.Changed:Connect(function(property)
                             if property == 'Text' and getgenv().CustomAnnouncer then
-                                child.Text = getgenv().AnnouncerText or 'discord.gg/Azure'
+                                child.Text = getgenv().AnnouncerText or 'Nexora HUB By Navi. ☾'
                             end
                         end)
 
                         if getgenv().CustomAnnouncer then
-                            child.Text = getgenv().AnnouncerText or 'discord.gg/Azure'
+                            child.Text = getgenv().AnnouncerText or 'Nexora HUB By Navi. ☾'
                         end
                     end
                 end)
