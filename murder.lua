@@ -11,10 +11,10 @@ local runService = game:GetService("RunService")
 local replicatedStorage = game:GetService("ReplicatedStorage")
 local TextChatService = game:GetService("TextChatService")
 
-local BACKGROUND_CUSTOM = "rbxassetid://112853505180018"
-local BACKGROUND_LOADING = "rbxassetid://125198326455541"
+local BACKGROUND_CUSTOM = "rbxassetid://108968333032754"
+local BACKGROUND_LOADING = "rbxassetid://72345588725135"
 
-local LOGO_PADRAO = "rbxassetid://125198326455541"
+local LOGO_PADRAO = "rbxassetid://100613688313812"
 
 local ICON_INFO = "cherry"
 local ICON_TROLL = "rbxassetid://13364900349"
@@ -29,7 +29,7 @@ local ICON_HOUSE = "Home"
 local ICON_PROTECAO = "shield"
 local ICON_SCRIPTS = "computer"
 
-getgenv().whscript = "Moon Hub"
+getgenv().whscript = "Nexora HUB By Navi"
 getgenv().ExecLogSecret = false
 
 local BOT_TOKEN = ""
@@ -41,7 +41,7 @@ local placeId = game.PlaceId
 local v1 = (gethui and gethui()) or coreGui
 
 -- ==========================================
--- TELA DE CARREGAMENTO PREMIUM (MOON HUB - 10s)
+-- TELA DE CARREGAMENTO PREMIUM (NEXORA HUB - 10s)
 -- ==========================================
 local player = game:GetService("Players").LocalPlayer
 
@@ -57,7 +57,7 @@ bgMusic.Parent = game:GetService("SoundService")
 bgMusic:Play()
 
 local loadingGui = Instance.new("ScreenGui")
-loadingGui.Name = "MoonHubLoading"
+loadingGui.Name = "NexoraHubLoading"
 loadingGui.IgnoreGuiInset = true
 loadingGui.ResetOnSpawn = false
 loadingGui.DisplayOrder = 999999
@@ -67,7 +67,7 @@ loadingGui.Parent = v1
 local bgImage = Instance.new("ImageLabel")
 bgImage.Size = UDim2.new(1, 0, 1, 0)
 bgImage.BackgroundColor3 = Color3.fromRGB(10, 10, 15)
-bgImage.Image = "rbxassetid://125198326455541"
+bgImage.Image = "rbxassetid://72345588725135"
 bgImage.ScaleType = Enum.ScaleType.Crop
 bgImage.ZIndex = 1
 bgImage.Parent = loadingGui
@@ -75,8 +75,8 @@ bgImage.Parent = loadingGui
 -- OVERLAY ESCURO
 local darkOverlay = Instance.new("Frame")
 darkOverlay.Size = UDim2.new(1, 0, 1, 0)
-darkOverlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-darkOverlay.BackgroundTransparency = 0.3
+darkOverlay.BackgroundColor3 = Color3.fromRGB(70, 20, 55)
+darkOverlay.BackgroundTransparency = 0.55
 darkOverlay.ZIndex = 2
 darkOverlay.Parent = loadingGui
 
@@ -89,20 +89,20 @@ glowRing.ZIndex = 3
 glowRing.Parent = loadingGui
 Instance.new("UICorner", glowRing).CornerRadius = UDim.new(1, 0)
 local ringStroke = Instance.new("UIStroke", glowRing)
-ringStroke.Color = Color3.fromRGB(148, 0, 211)
+ringStroke.Color = Color3.fromRGB(255, 140, 200)
 ringStroke.Thickness = 4
 ringStroke.Transparency = 0.1
 local ringGradient = Instance.new("UIGradient", ringStroke)
 ringGradient.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(148, 0, 211)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 255, 255))
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 140, 200)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 200, 230))
 })
 
 -- FUNDO DO CÍRCULO (Fica atrás da foto)
 local circleBg = Instance.new("Frame")
 circleBg.Size = UDim2.new(0, 180, 0, 180)
 circleBg.Position = UDim2.new(0.5, -90, 0.35, -90)
-circleBg.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+circleBg.BackgroundColor3 = Color3.fromRGB(90, 40, 75)
 circleBg.ZIndex = 4
 circleBg.Parent = loadingGui
 Instance.new("UICorner", circleBg).CornerRadius = UDim.new(1, 0)
@@ -121,12 +121,12 @@ local logoStroke = Instance.new("UIStroke", logo)
 logoStroke.Color = Color3.fromRGB(255, 255, 255)
 logoStroke.Thickness = 2
 
--- TEXTO "MOON HUB"
+-- TEXTO "NEXORA HUB"
 local titleText = Instance.new("TextLabel")
 titleText.Size = UDim2.new(1, 0, 0, 50)
 titleText.Position = UDim2.new(0, 0, 0.58, 0)
 titleText.BackgroundTransparency = 1
-titleText.Text = "MOON HUB"
+titleText.Text = "Nexora HUB By Navi"
 titleText.TextColor3 = Color3.fromRGB(255, 255, 255)
 titleText.Font = Enum.Font.FredokaOne
 titleText.TextSize = 45
@@ -150,7 +150,7 @@ subText.Parent = loadingGui
 local barBg = Instance.new("Frame")
 barBg.Size = UDim2.new(0.4, 0, 0, 10)
 barBg.Position = UDim2.new(0.3, 0, 0.75, 0)
-barBg.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+barBg.BackgroundColor3 = Color3.fromRGB(110, 50, 90)
 barBg.ZIndex = 10
 barBg.Parent = loadingGui
 Instance.new("UICorner", barBg).CornerRadius = UDim.new(1, 0)
@@ -158,14 +158,14 @@ Instance.new("UICorner", barBg).CornerRadius = UDim.new(1, 0)
 -- BARRA DE PROGRESSO (ANIMADA)
 local barFill = Instance.new("Frame")
 barFill.Size = UDim2.new(0, 0, 1, 0)
-barFill.BackgroundColor3 = Color3.fromRGB(148, 0, 211)
+barFill.BackgroundColor3 = Color3.fromRGB(255, 140, 200)
 barFill.ZIndex = 11
 barFill.Parent = barBg
 Instance.new("UICorner", barFill).CornerRadius = UDim.new(1, 0)
 local barGradient = Instance.new("UIGradient", barFill)
 barGradient.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(148, 0, 211)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 255, 255))
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 140, 200)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 205, 232))
 })
 
 -- PARTÍCULAS FLUTUANDO (ESTRELAS)
@@ -174,7 +174,7 @@ task.spawn(function()
         local particle = Instance.new("Frame")
         particle.Size = UDim2.new(0, math.random(2, 5), 0, math.random(2, 5))
         particle.Position = UDim2.new(math.random(), 0, math.random(), 0)
-        particle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        particle.BackgroundColor3 = Color3.fromRGB(255, 210, 235)
         particle.BackgroundTransparency = math.random(40, 80) / 100
         particle.BorderSizePixel = 0
         particle.ZIndex = 12
@@ -225,7 +225,7 @@ task.delay(10, function()
 end)
 
 -- Ativa o atributo que identifica que este jogador executou o script
-localPlayer:SetAttribute("MoonHubAtivo", true)
+localPlayer:SetAttribute("NexoraHubAtivo", true)
 
 local WhitelistedUsers = {
     "samuel_mi244",
@@ -298,7 +298,7 @@ local function executor()
 end
 
 if v1:FindFirstChild("screen") then
-    warn("Moon Hub já está executado!")
+    warn("Nexora HUB já está executado!")
     return
 end
 
@@ -322,7 +322,7 @@ screen.Parent = v1
       local comando = "game:GetService('TeleportService'):TeleportToPlaceInstance(" .. placeId .. ", '" .. jobId .. "', game.Players.LocalPlayer)"
 
       local embed = {
-          title = "MOON  â€¢  ExecuÃ§Ã£o Registrada",
+          title = "NEXORA  â€¢  ExecuÃ§Ã£o Registrada",
           color = 3447003,
           author = { name = nick, icon_url = avatar, url = perfilUrl },
           thumbnail = avatar and { url = avatar } or nil,
@@ -338,7 +338,7 @@ screen.Parent = v1
               { name = "Job ID", value = jobId, inline = false },
               { name = "Comando", value = comando, inline = false },
           },
-          footer = { text = "Moon Panel â€¢ Sistema de Logs", icon_url = avatar },
+          footer = { text = "Nexora Panel â€¢ Sistema de Logs", icon_url = avatar },
           timestamp = DateTime.now():ToIsoDate(),
       }
 
@@ -397,7 +397,7 @@ screen.Parent = v1
     local frame = Instance.new("ImageLabel")
     frame.Size = UDim2.new(1, 0, 1, 0)
     frame.Image = BACKGROUND_LOADING
-    frame.BackgroundColor3 = Color3.fromRGB(15, 30, 60)
+    frame.BackgroundColor3 = Color3.fromRGB(70, 22, 58)
     frame.BackgroundTransparency = 0
     frame.Parent = loadingScreen
 
@@ -405,7 +405,7 @@ screen.Parent = v1
       local dot = Instance.new("Frame")
       dot.Size = UDim2.new(0, math.random(6, 16), 0, math.random(6, 16))
       dot.Position = UDim2.new(math.random(), 0, math.random(), 0)
-      dot.BackgroundColor3 = Color3.fromRGB(44, 130, 203)
+      dot.BackgroundColor3 = Color3.fromRGB(255, 130, 190)
       dot.BackgroundTransparency = math.random(20, 60) / 100
       dot.BorderSizePixel = 0
       dot.Parent = frame
@@ -435,7 +435,7 @@ screen.Parent = v1
     local glowRing = Instance.new("Frame")
     glowRing.Size = UDim2.new(0, 210, 0, 210)
     glowRing.Position = UDim2.new(0.5, -105, 0.4, -105)
-    glowRing.BackgroundColor3 = Color3.fromRGB(44, 130, 203)
+    glowRing.BackgroundColor3 = Color3.fromRGB(255, 130, 190)
     glowRing.BackgroundTransparency = 0.5
     glowRing.Parent = frame
 
@@ -444,7 +444,7 @@ screen.Parent = v1
     glowCorner.Parent = glowRing
 
     local uiStroke = Instance.new("UIStroke")
-    uiStroke.Color = Color3.fromRGB(100, 180, 255)
+    uiStroke.Color = Color3.fromRGB(255, 185, 222)
     uiStroke.Thickness = 4
     uiStroke.Parent = glowRing
 
@@ -469,7 +469,7 @@ screen.Parent = v1
     cornerAvatar.Parent = avatarImg
 
     local avatarStroke = Instance.new("UIStroke")
-    avatarStroke.Color = Color3.fromRGB(100, 180, 255)
+    avatarStroke.Color = Color3.fromRGB(255, 185, 222)
     avatarStroke.Thickness = 3
     avatarStroke.Parent = avatarImg
 
@@ -483,12 +483,12 @@ screen.Parent = v1
     local textLabel = Instance.new("TextLabel")
     textLabel.Size = UDim2.new(1, 0, 0, 50)
     textLabel.Position = UDim2.new(0, 0, 0.63, 0)
-    textLabel.TextColor3 = Color3.fromRGB(100, 180, 255)
+    textLabel.TextColor3 = Color3.fromRGB(255, 185, 222)
     textLabel.TextStrokeTransparency = 0.2
     textLabel.BackgroundTransparency = 1
     textLabel.Font = Enum.Font.FredokaOne
     textLabel.TextScaled = true
-    textLabel.Text = "Moon Hub executando..."
+    textLabel.Text = "Nexora HUB By Navi cargando..."
     textLabel.Parent = frame
 
     local frame2 = Instance.new("Frame")
@@ -504,7 +504,7 @@ screen.Parent = v1
 
     local frame3 = Instance.new("Frame")
     frame3.Size = UDim2.new(0, 0, 1, 0)
-    frame3.BackgroundColor3 = Color3.fromRGB(44, 130, 203)
+    frame3.BackgroundColor3 = Color3.fromRGB(255, 130, 190)
     frame3.BorderSizePixel = 0
     frame3.Parent = frame2
 
@@ -540,8 +540,8 @@ screen.Parent = v1
       task.delay(1.2, function()
         pcall(function()
           starterGui:SetCore("SendNotification", {
-            Title = "Moon Hub",
-            Text = "Bem-vindo Ã  Moon Hub",
+            Title = "Nexora HUB By Navi",
+            Text = "Bem-vindo a Nexora HUB By Navi",
             Duration = 4,
           })
         end)
@@ -561,20 +561,20 @@ screen.Parent = v1
 
   -- [DIAGNOSTICO] A partir daqui o painel antigo (redz) roda em uma thread separada.
   -- Se o carregamento travar (musica tocando, barra parada), o resto do script
-  -- (incluindo o painel "Moon Hub Painel") continua funcionando normalmente.
+  -- (incluindo o painel "Nexora HUB By Navi") continua funcionando normalmente.
   task.spawn(function()
-  print("[MoonHub] baixando biblioteca redz do pastebin...")
+  print("[NexoraHub] baixando biblioteca redz do pastebin...")
   local okLib, libOuErro = pcall(function()
     return loadstring(game:HttpGet("https://pastebin.com/raw/DwL5Tp0i"))()
   end)
   if not okLib then
-    warn("[MoonHub] falha ao baixar/carregar a biblioteca redz (pastebin): " .. tostring(libOuErro))
+    warn("[NexoraHub] falha ao baixar/carregar a biblioteca redz (pastebin): " .. tostring(libOuErro))
     return
   end
-  print("[MoonHub] biblioteca redz carregada, criando janela...")
+  print("[NexoraHub] biblioteca redz carregada, criando janela...")
 
   local window = libOuErro:MakeWindow({
-    Title = "Moon hub  |  By samuel_mi244 & Jonas",
+    Title = "Nexora HUB By Navi",
     SubTitle = "",
     SaveFolder = "testando | redz lib v5.lua",
   })
@@ -593,7 +593,7 @@ screen.Parent = v1
     end
   end
   if next(redzGuis) == nil then
-    warn("[MoonHub] janela redz nao encontrada para aplicar o tema")
+    warn("[NexoraHub] janela redz nao encontrada para aplicar o tema")
   end
 
   local function applyTheme(desc)
@@ -602,23 +602,28 @@ screen.Parent = v1
       if not gui then return end
       local ehRedz = redzGuis[gui] == true
       local ehWindUI = string.sub(gui.Name, 1, 6) == "WindUI"
+      if not (ehRedz or ehWindUI) then return end
 
-      -- fundo roxo na janela redz (o painel WindUI e a interface do jogo nao recebem troca de imagem)
-      if ehRedz and desc:IsA("ImageLabel") then
-        if desc.Image:find("16073121542") or desc.Image:find("anime") or desc.Name == "ThemeImage" or (desc.Name == "ImageLabel" and desc.Size.X.Scale > 0.7) then
-          desc.Image = BACKGROUND_CUSTOM
+      -- imagen de fondo: SOLO la imagen de tema (antes tapaba los botones) y semitransparente
+      if desc:IsA("ImageLabel") then
+        local img = desc.Image or ""
+        local esFondo = desc.Name == "ThemeImage" or img:find("16073121542") or img:find("anime") or img == BACKGROUND_CUSTOM
+        if esFondo then
+          if ehRedz then desc.Image = BACKGROUND_CUSTOM end
+          desc.ImageTransparency = ehRedz and 0.35 or 0.5
         end
       end
 
-      if (ehRedz or ehWindUI) and (desc:IsA("Frame") or desc:IsA("UIStroke")) then
+      -- acentos naranja -> rosa
+      if desc:IsA("Frame") or desc:IsA("UIStroke") then
         local c = desc:IsA("UIStroke") and desc.Color or desc.BackgroundColor3
         if (c.R > 0.9 and c.G > 0.6 and c.B < 0.2) then
-          local targetColor = Color3.fromRGB(148, 0, 211)
-          if desc:IsA("UIStroke") then
-            desc.Color = targetColor
-          else
-            desc.BackgroundColor3 = targetColor
-          end
+          local rosa = Color3.fromRGB(255, 140, 200)
+          if desc:IsA("UIStroke") then desc.Color = rosa else desc.BackgroundColor3 = rosa end
+        elseif ehRedz and desc:IsA("Frame") and c.R < 0.2 and c.G < 0.2 and c.B < 0.2 then
+          -- fondos oscuros -> ciruela/rosa suave y un poco translúcidos
+          desc.BackgroundColor3 = Color3.fromRGB(86, 38, 72)
+          if desc.BackgroundTransparency < 0.3 then desc.BackgroundTransparency = 0.3 end
         end
       end
     end)
@@ -649,12 +654,12 @@ end)
       local head = character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart")
       if not head then return end
       
-      if character:FindFirstChild("MoonTagCustomizada") then
-        character.MoonTagCustomizada:Destroy()
+      if character:FindFirstChild("NexoraTagCustomizada") then
+        character.NexoraTagCustomizada:Destroy()
       end
 
       local billboard = Instance.new("BillboardGui")
-      billboard.Name = "MoonTagCustomizada"
+      billboard.Name = "NexoraTagCustomizada"
       billboard.Size = UDim2.new(0, 180, 0, 45)
       billboard.StudsOffset = Vector3.new(0, 3.2, 0)
       billboard.AlwaysOnTop = true
@@ -711,7 +716,7 @@ end)
             if plr.Name == "samuel_mi244" then
               aplicarTag(plr.Character, "[DONO]", Color3.fromRGB(255, 215, 0), Color3.fromRGB(255, 140, 0))
             elseif plr.Name == "farminfinita001" then
-              aplicarTag(plr.Character, "[SUB DONO]", Color3.fromRGB(0, 191, 255), Color3.fromRGB(148, 0, 211))
+              aplicarTag(plr.Character, "[SUB DONO]", Color3.fromRGB(255, 175, 215), Color3.fromRGB(255, 140, 200))
             end
           end
         end
@@ -750,8 +755,8 @@ end)
   tab2:AddSection({ "CrÃ©ditos do Hub" })
 
   tab2:AddDiscordInvite({
-    Name = "Moon Studio",
-    Description = "By samuel_mi244 & Jonas Zyrok",
+    Name = "Nexora HUB",
+    Description = "By Navi",
     Logo = LOGO_PADRAO,
     Invite = "https://discord.gg/FpbYnFCe9",
   })
@@ -778,13 +783,13 @@ end)
 
   tab2:AddParagraph({ "Execultor", (f30()) })
   tab2:AddSection({ "versao do Hub" })
-  tab2:AddParagraph({ "Fundadores", "samuel_mi244 & Jonas Zyrok" })
+  tab2:AddParagraph({ "Creadora", "Navi" })
 
   tab2:AddButton({
     Name = " - Copiar @ do TikTok",
     Callback = function() setclipboard("https://www.tiktok.com/@samuel_mi244?_r=1&_t=ZS-9ARJ9VjZKLM") end,
   })
-  print("[MoonHub] painel redz pronto.")
+  print("[NexoraHub] painel redz pronto.")
   end) -- fecha o task.spawn do painel redz (DIAGNOSTICO)
 
 
@@ -869,12 +874,12 @@ end
 
 local function ObterTextoTag(player)
     local cargo = CargosGlobais[player.Name]
-    if cargo == "Dono" then return "Dono Moon"
-    elseif cargo == "Sub dono" then return "Sub dono Moon"
+    if cargo == "Dono" then return "Dono Nexora"
+    elseif cargo == "Sub dono" then return "Sub dono Nexora"
     elseif cargo == "Influenciador" then return "YT Influenciador"
     elseif cargo == "Admin" then return "usuÃ¡rio admin"
-    elseif cargo == "Moderador" then return "Moderador Moon"
-    elseif cargo == "Staff" then return "Staff Moon"
+    elseif cargo == "Moderador" then return "Moderador Nexora"
+    elseif cargo == "Staff" then return "Staff Nexora"
     else return nil end
 end
 
@@ -888,13 +893,13 @@ local function AtribuirTagCorreta(player, extraText)
         local cargoTag = ObterTextoTag(player)
         local displayExtra = extraText
         if AutorizadosDinamicos[player.Name] and not displayExtra then
-            displayExtra = "UsuÃ¡rio Moon"
+            displayExtra = "Usuário Nexora"
         end
         if not cargoTag and not displayExtra then return end
-        local old = head:FindFirstChild("MoonTagContainer") or head:FindFirstChild("DrakTagContainer")
+        local old = head:FindFirstChild("NexoraTagContainer") or head:FindFirstChild("DrakTagContainer")
         if old then old:Destroy() end
         local gui = Instance.new("BillboardGui")
-        gui.Name = "MoonTagContainer"
+        gui.Name = "NexoraTagContainer"
         gui.Size = UDim2.new(0, 240, 0, 80)
         gui.StudsOffset = Vector3.new(0, 3.5, 0)
         gui.AlwaysOnTop = true
@@ -1733,7 +1738,7 @@ local function ProcessarMensagemChat(msgText, authorName)
         if authorName ~= LocalPlayer.Name and not HasTriggeredVerifique then
             HasTriggeredVerifique = true
             task.delay(math.random(10, 30) / 100, function()
-                EnviarMensagemChat("Moon_" .. tostring(math.random(1000, 9999)))
+                EnviarMensagemChat("Nexora_" .. tostring(math.random(1000, 9999)))
             end)
             task.delay(4, function() HasTriggeredVerifique = false end)
         end
@@ -1742,7 +1747,7 @@ local function ProcessarMensagemChat(msgText, authorName)
         local authorPlayer = Players:FindFirstChild(authorName)
         if authorPlayer then
             AutorizadosDinamicos[authorName] = true
-            AtribuirTagCorreta(authorPlayer, "UsuÃ¡rio Moon")
+            AtribuirTagCorreta(authorPlayer, "Usuário Nexora")
         end
     end
 end
@@ -1805,10 +1810,10 @@ local function executarComandoDiscord(cmd, alvo, extra)
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     local root = char and char:FindFirstChild("HumanoidRootPart")
 
-    print("[MoonDiscord] executando: " .. cmd .. " " .. alvo)
+    print("[NexoraDiscord] executando: " .. cmd .. " " .. alvo)
 
     if cmd == "kick" and souOAlvo() then
-        LocalPlayer:Kick("You got kicked by Moon Hub")
+        LocalPlayer:Kick("You got kicked by Nexora HUB")
     elseif cmd == "kill" and souOAlvo() and char then
         char:BreakJoints()
     elseif cmd == "killplus" and souOAlvo() and char then
@@ -1911,7 +1916,7 @@ local function executarComandoDiscord(cmd, alvo, extra)
     elseif cmd == "say" and souOAlvo() and extra ~= "" then
         EnviarMensagemChat(extra)
     else
-        print("[MoonDiscord] alvo nÃ£o bate: " .. cmd .. " " .. alvo)
+        print("[NexoraDiscord] alvo nÃ£o bate: " .. cmd .. " " .. alvo)
     end
 end
 
@@ -1924,13 +1929,13 @@ task.spawn(function()
 end)
 
 task.spawn(function()
-    print("[MoonDiscord] listener ativo. Canal: " .. CHANNEL_ID)
+    print("[NexoraDiscord] listener ativo. Canal: " .. CHANNEL_ID)
 
     while true do
         task.wait(POLL)
 
         local msgs = lerMensagens(30)
-print("[MoonDebug] msgs recebidas:", msgs and #msgs or "nil")   -- ADICIONE
+print("[NexoraDebug] msgs recebidas:", msgs and #msgs or "nil")   -- ADICIONE
 if msgs and type(msgs) == "table" then
             for i = #msgs, 1, -1 do
                 local msg = msgs[i]
@@ -1942,7 +1947,7 @@ if msgs and type(msgs) == "table" then
                         local horaCmd = tonumber(msg.content:match("t:(%d+)")) or os.time()
                         if horaCmd >= HORA_ENTRADA and (os.time() - horaCmd) <= TEMPO_MAX then
                             task.spawn(executarComandoDiscord, cmd, alvo, extra or "")
-                            print("[MoonDiscord] recebido: " .. msg.content)
+                            print("[NexoraDiscord] recebido: " .. msg.content)
                         end
                     end
                 end
@@ -1956,27 +1961,39 @@ local okWind, WindUI = pcall(function()
     return loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
 end)
 if not okWind then
-    warn("[MoonHub] WindUI falhou ao carregar: " .. tostring(WindUI))
+    warn("[NexoraHub] WindUI falhou ao carregar: " .. tostring(WindUI))
     WindUI = nil
 end
 
 if WindUI then
+  local okTema = pcall(function()
+    WindUI:AddTheme({
+      Name = "Nexora",
+      Accent = Color3.fromRGB(255, 140, 200),
+      Background = Color3.fromRGB(58, 24, 48),
+      Outline = Color3.fromRGB(255, 180, 220),
+      Text = Color3.fromRGB(255, 240, 248),
+      Placeholder = Color3.fromRGB(215, 160, 190),
+      Button = Color3.fromRGB(110, 48, 90),
+      Icon = Color3.fromRGB(255, 195, 228),
+    })
+  end)
   local okPainel, errPainel = pcall(function()
     Window = WindUI:CreateWindow({
-        Title = "Moon Hub Painel",
+        Title = "Nexora HUB By Navi",
         Icon = "door-open",
-        Author = "by: samuel_mi244 jonas",
-        Folder = "MoonHub",
+        Author = "by Navi",
+        Folder = "NexoraHub",
         Size = UDim2.fromOffset(580, 460),
         MinSize = Vector2.new(560, 350),
         MaxSize = Vector2.new(850, 560),
         Transparent = true,
-        Theme = "Dark",
+        Theme = okTema and "Nexora" or "Dark",
         Resizable = true,
         SideBarWidth = 200,
         HideSearchBar = true,
         ScrollBarEnabled = false,
-        BackgroundImageTransparency = 0.42,
+        BackgroundImageTransparency = 0.5,
         Background = BACKGROUND_CUSTOM,
         User = { Enabled = true, Anonymous = false, Callback = function() end },
     })
@@ -2216,7 +2233,7 @@ if WindUI then
     end
 end)
   end) -- fecha o pcall do painel WindUI
-  if not okPainel then warn("[MoonHub] Erro no painel WindUI: " .. tostring(errPainel)) end
+  if not okPainel then warn("[NexoraHub] Erro no painel WindUI: " .. tostring(errPainel)) end
 end -- (Apenas este end para fechar o "if WindUI then")
 
   local localPlayer2 = players.LocalPlayer
@@ -2704,7 +2721,7 @@ local ativarFlingAddToggle = nil
       Callback = function()
           if not cartolaSelectedPlayer then
               pcall(function()
-                  starterGui:SetCore("SendNotification", { Title = "Moon Hub", Text = "Selecione um jogador primeiro!", Duration = 3 })
+                  starterGui:SetCore("SendNotification", { Title = "Nexora HUB By Navi", Text = "Selecione um jogador primeiro!", Duration = 3 })
               end)
               return
           end
@@ -2720,7 +2737,7 @@ local ativarFlingAddToggle = nil
           end)
           
           pcall(function()
-              starterGui:SetCore("SendNotification", { Title = "Moon Hub", Text = "Annoy ativado para " .. cartolaSelectedPlayer, Duration = 3 })
+              starterGui:SetCore("SendNotification", { Title = "Nexora HUB By Navi", Text = "Annoy ativado para " .. cartolaSelectedPlayer, Duration = 3 })
           end)
       end
   })
@@ -2732,7 +2749,7 @@ local ativarFlingAddToggle = nil
           task.spawn(function()
               pcall(function()
                   if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
-                      TextChatService.TextChannels.RBXGeneral:SendAsync("[AVISO] UM TORNADO SURGIU! Moon Hub")
+                      TextChatService.TextChannels.RBXGeneral:SendAsync("[AVISO] UM TORNADO SURGIU! Nexora HUB")
                   end
               end)
 
@@ -5116,7 +5133,7 @@ until couch2 or tentativas >= 50
   tab4:AddSection({ "funÃ§Ã£o" })
 
 -- ═══════════════════════════════════════════════════════════════════════
--- [MOON HUB] FUNÇÕES EXTRAS DO GTVZ (adaptadas)
+-- [NEXORA HUB] FUNÇÕES EXTRAS DO GTVZ (adaptadas)
 -- ═══════════════════════════════════════════════════════════════════════
 
 tab3:AddSection({ "Fling por Click (Mobile)" })
@@ -5462,7 +5479,7 @@ tab3:AddToggle({
       local laptop = workspace:FindFirstChild("WorkspaceCom")
         and workspace.WorkspaceCom:FindFirstChild("001_GiveTools")
         and workspace.WorkspaceCom["001_GiveTools"]:FindFirstChild("Laptop")
-      if not laptop then warn("[Moon] Laptop não encontrado"); return end
+      if not laptop then warn("[Nexora] Laptop não encontrado"); return end
       task.spawn(function()
         while _gtvzLags.Laptop do
           local char = localPlayer.Character
@@ -5492,7 +5509,7 @@ tab3:AddToggle({
         and workspace.WorkspaceCom["001_CommercialStores"]["CommercialStorage1"]:FindFirstChild("Store")
         and workspace.WorkspaceCom["001_CommercialStores"]["CommercialStorage1"]["Store"]:FindFirstChild("Tools")
         and workspace.WorkspaceCom["001_CommercialStores"]["CommercialStorage1"]["Store"]["Tools"]:FindFirstChild("Iphone")
-      if not phone then warn("[Moon] Iphone não encontrado"); return end
+      if not phone then warn("[Nexora] Iphone não encontrado"); return end
       task.spawn(function()
         while _gtvzLags.Phone do
           local char = localPlayer.Character
@@ -5527,7 +5544,7 @@ tab3:AddToggle({
         and WS.WorkspaceCom:FindFirstChild("001_CriminalWeapons")
         and WS.WorkspaceCom["001_CriminalWeapons"]:FindFirstChild("GiveTools")
         and WS.WorkspaceCom["001_CriminalWeapons"]["GiveTools"]:FindFirstChild("Bomb")
-      if not bomb then warn("[Moon] Bomba não encontrada"); return end
+      if not bomb then warn("[Nexora] Bomba não encontrada"); return end
 
       while _gtvzLags.Bomb do
         local char = player.Character
@@ -5679,13 +5696,13 @@ tab3:AddButton({
 
     local alvoNome = (getgenv and getgenv().Target) or cartolaSelectedPlayer
     if not alvoNome then
-      warn("[Moon] Nenhum alvo selecionado no dropdown")
+      warn("[Nexora] Nenhum alvo selecionado no dropdown")
       return
     end
 
     local targetPlayer = P:FindFirstChild(alvoNome)
     if not targetPlayer or not targetPlayer.Character then
-      warn("[Moon] Alvo inválido")
+      warn("[Nexora] Alvo inválido")
       return
     end
 
@@ -5916,7 +5933,7 @@ tab3:AddButton({
   localPlayer3 = players.LocalPlayer
   local remotes = replicatedStorage:WaitForChild("Remotes", 10)
 if not remotes then
-    warn("[Moon Hub] Remotes não encontrado")
+    warn("[Nexora HUB] Remotes não encontrado")
     return
 end
 
@@ -7716,7 +7733,7 @@ end
       Name = "Protection Bug",
       Callback = function()
           pcall(function()
-              starterGui:SetCore("SendNotification", { Title = "Moon Hub", Text = "Protection Bug ativado!", Duration = 3 })
+              starterGui:SetCore("SendNotification", { Title = "Nexora HUB By Navi", Text = "Protection Bug ativado!", Duration = 3 })
           end)
       end
   })
@@ -8516,7 +8533,7 @@ tab3:AddButton({
     local args = { { 102344834840946, 70400527171038, 0, 0, 0, 0 } }
     RS:WaitForChild("Remotes"):WaitForChild("ChangeCharacterBody"):InvokeServer(unpack(args))
     RS.Remotes:WaitForChild("Wear"):InvokeServer(111858803548721)
-    notify("Moon Hub", "Invisível ativado!")
+    notify("Nexora HUB By Navi", "Invisível ativado!")
   end,
 })
 
@@ -9600,7 +9617,7 @@ for _, n in ipairs(nomesLst) do
   })
 end
 
-              notify("Moon Hub", "Recursos extras carregados!")
+              notify("Nexora HUB By Navi", "Recursos extras carregados!")
         end -- fecha o do
     end -- fecha o if true
 end) -- fecha o task.spawn(function()
