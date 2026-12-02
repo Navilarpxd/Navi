@@ -1,1 +1,1 @@
-loadstring(game:HttpGet("https://nub-protegido-v2.vercel.app/api/raw?id=Blade-ball-By-Navi"))()
+loadstring(game:HttpGet("https://protect.blackair.dev/api/v1/load/a32beb4e-669d-4435-b8fa-35ec8a2b9778"))()
