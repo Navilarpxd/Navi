@@ -1,0 +1,556 @@
+--[[
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>lua protegido</title>
+<style>
+:root{
+  --bg:#08080a;--card:#121214;--card2:#17171a;--line:#26262c;--fg:#f5f5f6;
+  --mut:#8a8a93;--dim:#5f5f68;--acc:#ececed;--ok:#3ddc84;--bad:#ff5d5d;--r:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);color:var(--fg);min-height:100vh;
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;padding-bottom:96px;
+}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none !important}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px}
+.top{position:sticky;top:0;z-index:20;background:rgba(8,8,10,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.topin{display:flex;align-items:center;gap:10px;height:58px;max-width:720px;margin:0 auto;padding:0 14px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:-.02em}
+.mark{width:26px;height:26px;border-radius:8px;background:var(--fg);color:#000;display:grid;place-items:center;font-size:13px;font-weight:900}
+.pill{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:6px 11px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.who{font-size:11px;color:var(--dim);max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-top:12px}
+.lbl{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);font-weight:700}
+h1{font-size:30px;line-height:1.06;letter-spacing:-.035em;margin:10px 0 8px}
+h2{font-size:20px;letter-spacing:-.02em}
+p.sub{color:var(--mut);font-size:13.5px;line-height:1.55}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--acc);color:#0b0b0d;font-weight:700;border-radius:12px;padding:13px 16px;font-size:14px;width:100%;transition:.15s}
+.btn:active{transform:scale(.985)}
+.btn.ghost{background:var(--card2);color:var(--fg);border:1px solid var(--line)}
+.btn.warn{background:#2a1f10;color:#f0b429;border:1px solid #4a3512}
+.btn.sm{width:auto;padding:9px 13px;font-size:12.5px;border-radius:10px}
+.row{display:flex;gap:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.stat b{display:block;font-size:26px;letter-spacing:-.03em;margin:6px 0 2px}
+.stat span{font-size:11.5px;color:var(--mut)}
+.item{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}
+.ico{width:38px;height:38px;border-radius:11px;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center;flex:none}
+.item .m{flex:1;min-width:0}
+.item .m b{display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .m span{font-size:11.5px;color:var(--dim)}
+.field{margin-top:12px}
+.field label{display:block;font-size:12.5px;font-weight:700;margin-bottom:7px}
+.inp{width:100%;background:#0d0d0f;border:1px solid var(--line);border-radius:12px;padding:13px 14px;font-size:14px;outline:none}
+.inp:focus{border-color:#3a3a44}
+textarea.inp{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12.5px;line-height:1.6;min-height:230px;resize:vertical;white-space:pre;overflow-wrap:normal;overflow-x:auto}
+.ta{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;background:#0d0d0f;border:1px solid var(--line);border-radius:12px;padding:12px;width:100%;resize:none;outline:none;line-height:1.6}
+.hint{font-size:11.5px;color:var(--dim);margin-top:7px;line-height:1.5}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(12,12,14,.94);backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:7px 6px calc(7px + env(safe-area-inset-bottom))}
+.navin{display:flex;max-width:720px;margin:0 auto}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--dim);padding:6px 0;border-radius:10px}
+.nav button.on{color:var(--fg)}
+.nav svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#gate{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
+.gatecard{width:100%;max-width:400px;text-align:center;padding:26px 20px}
+.gatecard .mark{width:44px;height:44px;border-radius:13px;margin:0 auto 14px;font-size:18px}
+#gbtn{display:flex;justify-content:center;margin-top:18px;min-height:44px}
+#modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center;padding:14px}
+.sheet{width:100%;max-width:560px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;max-height:88vh;overflow:auto}
+.sheet .x{float:right;width:32px;height:32px;border-radius:9px;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center;font-size:15px;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:60;background:#1b1b1f;border:1px solid var(--line);color:var(--fg);font-size:12.5px;font-weight:600;padding:11px 16px;border-radius:999px;max-width:92vw;text-align:center}
+#toast.ok{border-color:#1e5c3a;color:#8ff0bb}
+#toast.bad{border-color:#5c2020;color:#ffb3b3}
+.badge{font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;border:1px solid var(--line);border-radius:999px;padding:4px 8px;color:var(--mut)}
+.foot{text-align:center;color:var(--dim);font-size:11px;padding:26px 0 6px}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="card gatecard">
+    <div class="mark">N</div>
+    <h2>Acceso al panel</h2>
+    <p class="sub" style="margin-top:8px">Entrá con tu cuenta de Google para crear y proteger tus scripts. Sin cuenta no se ve nada.</p>
+    <div id="gbtn"></div>
+    <div id="gnote" class="hint"></div>
+    <button class="btn ghost" style="margin-top:12px" data-act="demo">Entrar en modo demo</button>
+    <div class="hint" style="margin-top:14px">El código queda ofuscado. Si alguien abre el link, solo ve este bloqueo.</div>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <div class="top"><div class="topin">
+    <div class="brand"><div class="mark">N</div>lua protegido</div>
+    <div class="pill"><span class="dot"></span><span id="online">1 en línea</span></div>
+    <div class="who" id="who"></div>
+  </div></div>
+  <div class="wrap"><div id="view"></div>
+    <div class="foot">lua protegido · ofuscador de scripts</div>
+  </div>
+  <div class="nav"><div class="navin">
+    <button data-nav="inicio"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Inicio</button>
+    <button data-nav="editor"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Editor</button>
+    <button data-nav="historial"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>Historial</button>
+    <button data-nav="ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4.6a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/></svg>Ajustes</button>
+  </div></div>
+</div>
+
+<div id="modal" hidden></div>
+<div id="toast" hidden></div>
+<input type="file" id="file" accept=".lua,.txt,.md,text/plain" hidden>
+
+<script type="application/json" id="db">[]</script>
+
+<script id="app">
+(function(){
+"use strict";
+var CFG={clientId:"",brand:"lua protegido",base:"",launch:0};
+var LS_USER="lp_user",LS_DB="lp_db",LS_CFG="lp_cfg";
+var user=null,DB=[],ED={name:"",exp:"0",code:""},view="inicio";
+
+function $(s){return document.querySelector(s);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
+function rid(){var a="abcdefghijklmnopqrstuvwxyz0123456789",o="";for(var i=0;i<10;i++)o+=a[Math.floor(Math.random()*a.length)];return o;}
+function toast(m,k){var t=$("#toast");t.textContent=m;t.className=k||"";t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(function(){t.hidden=true;},4200);}
+function dl(blob,name){var a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},5000);}
+function saveDb(){try{localStorage.setItem(LS_DB,JSON.stringify(DB));}catch(e){}}
+function saveCfg(){try{localStorage.setItem(LS_CFG,JSON.stringify(CFG));}catch(e){}}
+function base(){return CFG.base||(location.origin+"/");}
+
+/* ---------- ofuscador ---------- */
+function cleanLua(src){
+  var out="",i=0,n=src.length,ws=false;
+  function pushWs(){if(!ws&&out.length)out+=" ";ws=true;}
+  function push(t){out+=t;ws=false;}
+  while(i<n){
+    var c=src[i];
+    if(c===" "||c==="\t"||c==="\r"||c==="\n"){i++;pushWs();continue;}
+    if(c==="-"&&src[i+1]==="-"){
+      if(src[i+2]==="["){
+        var j=i+3,eq=0;
+        while(src[j]==="="){eq++;j++;}
+        if(src[j]==="["){
+          var cl="]"+new Array(eq+1).join("=")+"]";
+          var k=src.indexOf(cl,j+1);
+          i=k<0?n:k+cl.length;pushWs();continue;
+        }
+      }
+      var k2=src.indexOf("\n",i);
+      i=k2<0?n:k2;pushWs();continue;
+    }
+    if(c==="["){
+      var j2=i+1,eq2=0;
+      while(src[j2]==="="){eq2++;j2++;}
+      if(src[j2]==="["){
+        var cl2="]"+new Array(eq2+1).join("=")+"]";
+        var k3=src.indexOf(cl2,j2+1);
+        var e3=k3<0?n:k3+cl2.length;
+        push(src.slice(i,e3));i=e3;continue;
+      }
+    }
+    if(c==='"'||c==="'"){
+      var q=c,j3=i+1;
+      while(j3<n){
+        if(src[j3]==="\\"){j3+=2;continue;}
+        if(src[j3]===q){j3++;break;}
+        if(src[j3]==="\n"){break;}
+        j3++;
+      }
+      push(src.slice(i,j3));i=j3;continue;
+    }
+    push(c);i++;
+  }
+  return out.replace(/^\s+|\s+$/g,"");
+}
+
+function obfuscate(src){
+  var clean=cleanLua(src);
+  var key=1+Math.floor(Math.random()*254);
+  var raw=new TextEncoder().encode(clean);
+  var bytes=[];
+  for(var i=0;i<raw.length;i++)bytes.push(raw[i]^key);
+  var parts=[],CH=2400;
+  for(var p=0;p<bytes.length;p+=CH){
+    var sl=bytes.slice(p,p+CH),lit="";
+    for(var q=0;q<sl.length;q++)lit+="\\"+("000"+sl[q]).slice(-3);
+    parts.push('"'+lit+'"');
+  }
+  var v1="_"+rid().slice(0,4),v2="_"+rid().slice(0,4),v3="_"+rid().slice(0,4),v4="_"+rid().slice(0,4),v5="_"+rid().slice(0,4);
+  var L=[];
+  L.push("-- lua protegido · ofuscado · "+new Date().toISOString());
+  L.push("local "+v1+","+v2+","+v3+","+v4+","+v5+"="+key+",{},(loadstring or load),table.concat,string.char");
+  L.push("local _b=table.concat({");
+  L.push(parts.join(",\n"));
+  L.push("})");
+  L.push("local _o={}");
+  L.push("for "+v5+"=1,#_b do _o["+v5+"]="+v4+"(bit32.bxor(string.byte(_b,"+v5+"),"+v1+")) end");
+  L.push(v3+"(table.concat(_o))()");
+  return L.join("\n");
+}
+
+/* ---------- payload ---------- */
+function buildPayload(){
+  var b=base();
+  var L=[];
+  L.push("-- lua protegido · bundle · "+new Date().toISOString());
+  L.push("local _base="+JSON.stringify(b));
+  L.push("local _id=...");
+  L.push('if not _id then return warn("[protegido] falta el id del script") end');
+  L.push("local _load=(loadstring or load)");
+  L.push("local _src=game:HttpGet(_base)");
+  L.push('local _a=_src:find("--@@".._id.."@@",1,true)');
+  L.push('if not _a then return warn("[protegido] script inexistente: "..tostring(_id)) end');
+  L.push('local _e=_src:find("\\n--@@END",_a,true)');
+  L.push('if not _e then return warn("[protegido] bloque danado") end');
+  L.push('local _head=_src:sub(_a,_e)');
+  L.push('local _exp=tonumber(_head:match("exp=(%d+)")) or 0');
+  L.push('if _exp>0 and os.time()>_exp then return warn("[protegido] script expirado") end');
+  L.push('local _nl=_src:find("\\n",_a,true) or _a');
+  L.push("_load(_src:sub(_nl+1,_e-1))()");
+  for(var i=0;i<DB.length;i++){
+    var s=DB[i];
+    L.push("--@@"+s.id+"@@|exp="+(s.exp||0)+"|ts="+(s.ts||0));
+    L.push(s.code);
+    L.push("--@@END");
+  }
+  return L.join("\n");
+}
+
+function exportFile(){
+  try{
+    if(!CFG.base)CFG.base=location.origin+"/";
+    if(!CFG.launch)CFG.launch=Date.now();
+    saveCfg();
+    var payload=buildPayload();
+    $("#payload").textContent=payload;
+    $("#db").textContent=JSON.stringify(DB);
+    var g=$("#gate"),a=$("#app"),m=$("#modal"),t=$("#toast");
+    var st=[g.hidden,a.hidden,m.hidden,t.hidden];
+    g.hidden=true;a.hidden=true;m.hidden=true;t.hidden=true;
+    $("#view").innerHTML="";
+    var html=document.documentElement.cloneNode(true).outerHTML;
+    g.hidden=st[0];a.hidden=st[1];m.hidden=st[2];t.hidden=st[3];
+    html=html.replace(/<pre id="payload"[^>]*>[\s\S]*?<\/pre>/,function(){
+      return '<pre id="payload" style="display:none">\n]]\n'+payload+'\n--[[\n</pre>';
+    });
+    var file="--[[\n"+html+"\n]]\n";
+    dl(new Blob([file],{type:"text/html;charset=utf-8"}),"index.html");
+    return true;
+  }catch(e){console.error(e);toast("Error al exportar: "+e.message,"bad");return false;}
+}
+
+/* ---------- vistas ---------- */
+function fmt(n){return n>=1000?(n/1000).toFixed(0)+"k":String(n);}
+function fecha(ts){var d=new Date(ts);return d.toLocaleDateString("es-AR",{month:"short",day:"2-digit"})+" · "+d.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});}
+
+function viewInicio(){
+  var chars=0;
+  for(var i=0;i<DB.length;i++)chars+=DB[i].len||0;
+  var last=DB.length?fecha(DB[0].ts):"—";
+  var up="—";
+  if(CFG.launch){
+    var ms=Date.now()-CFG.launch,d=Math.floor(ms/86400000),h=Math.floor(ms/3600000)%24;
+    up=d+" d "+h+" h";
+  }
+  var h2='<div class="card"><div class="lbl">Control room</div><h1>Tu panel de protección</h1>'+
+    '<p class="sub">Scripts Lua listos en segundos. El código queda ofuscado y el link abre bloqueado.</p>'+
+    '<div class="row" style="margin-top:16px"><button class="btn" data-act="editor">Abrir editor</button>'+
+    '<button class="btn ghost" data-act="how">Cómo usar</button></div></div>';
+  h2+='<div class="grid2">'+
+    '<div class="stat"><div class="lbl">Scripts</div><b>'+DB.length+'</b><span>protegidos</span></div>'+
+    '<div class="stat"><div class="lbl">Caracteres</div><b>'+fmt(chars)+'</b><span>procesados</span></div>'+
+    '<div class="stat"><div class="lbl">Última</div><b style="font-size:19px">'+esc(last)+'</b><span>actividad</span></div>'+
+    '<div class="stat"><div class="lbl">Tiempo publicado</div><b style="font-size:19px">'+esc(up)+'</b><span>desde el lanzamiento</span></div>'+
+    '</div>';
+  h2+='<div class="card"><div class="row" style="justify-content:space-between;align-items:center">'+
+    '<div class="lbl">Actividad reciente</div>'+
+    (DB.length?'<button class="btn ghost sm" data-act="historial">Ver todo</button>':'')+'</div>';
+  if(!DB.length)h2+='<p class="sub" style="margin-top:12px">Todavía no protegiste ningún script.</p>';
+  for(var k=0;k<Math.min(DB.length,5);k++){
+    var s=DB[k];
+    h2+='<div class="item"><div class="ico">◈</div><div class="m"><b>'+esc(s.name)+'</b><span>'+fecha(s.ts)+'</span></div>'+
+      '<button class="btn ghost sm" data-act="ver" data-id="'+esc(s.id)+'">Ver</button></div>';
+  }
+  h2+='</div>';
+  return h2;
+}
+
+function viewEditor(){
+  var opts=[["0","Sin expiración"],["3600000","1 hora"],["86400000","24 horas"],["604800000","7 días"],["2592000000","30 días"]];
+  var o="";
+  for(var i=0;i<opts.length;i++)o+='<option value="'+opts[i][0]+'"'+(ED.exp===opts[i][0]?" selected":"")+'>'+opts[i][1]+'</option>';
+  return '<div class="card" style="margin-top:14px"><div class="lbl">Herramienta de texto</div>'+
+    '<div class="row" style="justify-content:space-between;align-items:flex-start"><h1>Editor</h1>'+
+    '<button class="btn ghost sm" data-act="inicio">← Salir</button></div>'+
+    '<p class="sub">Pegá el Lua, subí el archivo y protegé. Después descargá el HTML y reemplazalo en Vercel.</p>'+
+    '<div class="field"><label>Nombre del archivo RAW</label>'+
+    '<input class="inp" id="ed-name" placeholder="Ej. MiMenu" value="'+esc(ED.name)+'"></div>'+
+    '<div class="field"><label>Expiración del script</label><select class="inp" id="ed-exp">'+o+'</select>'+
+    '<div class="hint">Al vencer, el link deja de entregar el script.</div></div>'+
+    '<div class="field"><label>Código Lua <span id="cnt" class="hint" style="display:inline;margin:0">· '+ED.code.length+' caracteres</span></label>'+
+    '<textarea class="inp" id="ed-code" spellcheck="false" placeholder="-- Pegá tu código Lua">'+esc(ED.code)+'</textarea></div>'+
+    '<div class="row" style="margin-top:12px"><button class="btn ghost" data-act="subir">Subir archivo</button>'+
+    '<button class="btn ghost" data-act="limpiar">Limpiar</button></div>'+
+    '<button class="btn" style="margin-top:10px" data-act="proteger">Proteger</button></div>';
+}
+
+function viewHistorial(){
+  var h='<div class="card" style="margin-top:14px"><div class="lbl">Historial</div><h1>Tus scripts</h1>'+
+    '<p class="sub">Todo lo que protegiste queda acá.</p>';
+  if(!DB.length)h+='<p class="sub" style="margin-top:12px">Sin registros.</p>';
+  for(var i=0;i<DB.length;i++){
+    var s=DB[i];
+    var exp=s.exp?(s.exp<Date.now()?"expirado":"vence "+fecha(s.exp)):"sin expiración";
+    h+='<div class="item"><div class="ico">◈</div><div class="m"><b>'+esc(s.name)+'</b><span>'+fecha(s.ts)+' · '+esc(exp)+'</span></div>'+
+      '<button class="btn ghost sm" data-act="ver" data-id="'+esc(s.id)+'">Ver</button></div>';
+  }
+  return h+'</div>';
+}
+
+function viewAjustes(){
+  return '<div class="card" style="margin-top:14px"><div class="lbl">Configuración</div><h1>Ajustes</h1>'+
+    '<p class="sub">El Client ID de Google se guarda en este navegador y queda fijo en el HTML exportado.</p>'+
+    '<div class="field"><label>Google Client ID</label>'+
+    '<input class="inp" id="cfg-cid" placeholder="123-abc.apps.googleusercontent.com" value="'+esc(CFG.clientId)+'"></div>'+
+    '<div class="hint">Creá un OAuth Client ID (Web) en Google Cloud Console y autorizá el dominio de Vercel como origen. Sin esto, el botón de Google no aparece y queda el modo demo.</div>'+
+    '<button class="btn" style="margin-top:12px" data-act="savecfg">Guardar</button>'+
+    '<div class="row" style="margin-top:10px"><button class="btn ghost" data-act="export">Descargar HTML</button>'+
+    '<button class="btn warn" data-act="wipe">Borrar todo</button></div>'+
+    '<button class="btn ghost" style="margin-top:10px" data-act="salir">Cerrar sesión</button>'+
+    '<div class="hint" style="margin-top:14px">Dominio base: '+esc(base())+'</div></div>';
+}
+
+function render(){
+  var g=$("#gate"),a=$("#app");
+  if(!user){g.hidden=false;a.hidden=true;return;}
+  g.hidden=true;a.hidden=false;
+  $("#who").textContent=user.name||user.email||"";
+  var navs=document.querySelectorAll("[data-nav]");
+  for(var i=0;i<navs.length;i++)navs[i].classList.toggle("on",navs[i].dataset.nav===view);
+  var v=$("#view");
+  if(view==="editor")v.innerHTML=viewEditor();
+  else if(view==="historial")v.innerHTML=viewHistorial();
+  else if(view==="ajustes")v.innerHTML=viewAjustes();
+  else v.innerHTML=viewInicio();
+  if(view==="editor")bindEditor();
+}
+
+function bindEditor(){
+  var c=$("#ed-code"),n=$("#ed-name"),e=$("#ed-exp"),k=$("#cnt");
+  if(!c)return;
+  c.addEventListener("input",function(){ED.code=c.value;if(k)k.textContent="· "+c.value.length+" caracteres";});
+  n.addEventListener("input",function(){ED.name=n.value;});
+  e.addEventListener("change",function(){ED.exp=e.value;});
+}
+
+/* ---------- modales ---------- */
+function closeModal(){$("#modal").hidden=true;$("#modal").innerHTML="";}
+function modal(html){
+  $("#modal").innerHTML='<div class="sheet">'+html+'</div>';
+  $("#modal").hidden=false;
+}
+
+function verScript(id){
+  var s=null;
+  for(var i=0;i<DB.length;i++)if(DB[i].id===id)s=DB[i];
+  if(!s)return;
+  var ls='loadstring(game:HttpGet("'+base()+'"))("'+s.id+'")';
+  var raw=base();
+  var h='<button class="x" data-act="close">✕</button><h2>'+esc(s.name)+'</h2>'+
+    '<div class="hint">'+fecha(s.ts)+' · '+(s.exp?("vence "+fecha(s.exp)):"sin expiración")+'</div>'+
+    '<div class="field"><label>Loadstring</label><textarea class="ta" id="m-ls" rows="3" readonly>'+esc(ls)+'</textarea></div>'+
+    '<div class="field"><label>Enlace RAW</label><input class="inp" id="m-raw" readonly value="'+esc(raw)+'"></div>'+
+    '<div class="row" style="margin-top:12px"><button class="btn" data-act="copy" data-t="m-ls">Copiar código</button>'+
+    '<button class="btn ghost" data-act="download" data-id="'+esc(s.id)+'">Descargar</button></div>'+
+    '<div class="row" style="margin-top:10px"><button class="btn ghost" data-act="copy" data-t="m-raw">Copiar RAW</button>'+
+    '<button class="btn ghost" data-act="openraw">Abrir RAW</button></div>'+
+    '<button class="btn warn" style="margin-top:10px" data-act="del" data-id="'+esc(s.id)+'">Eliminar</button>'+
+    '<div class="hint" style="margin-top:12px">Si el link abre y ves el bloqueo, está funcionando: el código no se muestra.</div>';
+  modal(h);
+}
+
+function comoUsar(){
+  modal('<button class="x" data-act="close">✕</button><h2>Cómo usar</h2>'+
+    '<p class="sub" style="margin-top:10px">1. Andá al <b>Editor</b> y poné un nombre.</p>'+
+    '<p class="sub" style="margin-top:8px">2. Pegá tu código Lua o subí el archivo.</p>'+
+    '<p class="sub" style="margin-top:8px">3. Tocá <b>Proteger</b>: se descarga un <code>index.html</code> nuevo con el script adentro.</p>'+
+    '<p class="sub" style="margin-top:8px">4. Subí ese archivo a Vercel reemplazando el anterior (Deployments → tu deploy → Redeploy con el archivo nuevo).</p>'+
+    '<p class="sub" style="margin-top:8px">5. Copiá el loadstring y usalo en Roblox.</p>'+
+    '<div class="hint" style="margin-top:14px">Importante: si no volvés a subir el HTML, el loadstring no encuentra el script. El archivo es la base de datos.</div>'+
+    '<button class="btn" style="margin-top:14px" data-act="close">Entendido</button>');
+}
+
+/* ---------- acciones ---------- */
+function proteger(){
+  var code=ED.code||"";
+  if(!code.trim()){toast("Pegá o subí un código primero","bad");return;}
+  var name=(ED.name||"script").trim()||"script";
+  var id=rid();
+  var exp=ED.exp==="0"?0:Date.now()+Number(ED.exp);
+  toast("Ofuscando…");
+  var obf=obfuscate(code);
+  DB.unshift({id:id,name:name,exp:exp,ts:Date.now(),len:code.length,code:obf});
+  ED={name:"",exp:"0",code:""};
+  saveDb();
+  var ok=exportFile();
+  render();
+  verScript(id);
+  toast(ok?"Listo. Subí el index.html descargado a Vercel.":"No se pudo exportar","bad");
+}
+
+function copiar(txt){
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){toast("Copiado","ok");},function(){toast("No se pudo copiar","bad");});
+  }else{
+    var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");toast("Copiado","ok");}catch(e){toast("No se pudo copiar","bad");}
+    ta.remove();
+  }
+}
+
+document.addEventListener("click",function(ev){
+  var b=ev.target.closest("[data-act],[data-nav]");
+  if(!b)return;
+  if(b.dataset.nav){view=b.dataset.nav;render();window.scrollTo(0,0);return;}
+  var act=b.dataset.act;
+  if(act==="editor"){view="editor";render();window.scrollTo(0,0);return;}
+  if(act==="inicio"){view="inicio";render();return;}
+  if(act==="historial"){view="historial";render();return;}
+  if(act==="how"){comoUsar();return;}
+  if(act==="close"){closeModal();return;}
+  if(act==="ver"){verScript(b.dataset.id);return;}
+  if(act==="copy"){var el=document.getElementById(b.dataset.t);if(el)copiar(el.value);return;}
+  if(act==="openraw"){window.open(base(),"_blank");return;}
+  if(act==="download"){
+    var s=null;for(var i=0;i<DB.length;i++)if(DB[i].id===b.dataset.id)s=DB[i];
+    if(s)dl(new Blob([s.code],{type:"text/plain;charset=utf-8"}),(s.name||"script")+".lua");
+    return;
+  }
+  if(act==="del"){
+    var id=b.dataset.id;
+    if(!confirm("¿Eliminar este script?"))return;
+    DB=DB.filter(function(x){return x.id!==id;});
+    saveDb();closeModal();var ok=exportFile();render();
+    toast(ok?"Eliminado. Volvé a subir el HTML.":"Eliminado localmente","ok");
+    return;
+  }
+  if(act==="subir"){$("#file").click();return;}
+  if(act==="limpiar"){ED.code="";render();return;}
+  if(act==="proteger"){proteger();return;}
+  if(act==="export"){var ok=exportFile();render();toast(ok?"HTML descargado. Subilo a Vercel.":"Error","ok");return;}
+  if(act==="savecfg"){
+    CFG.clientId=($("#cfg-cid").value||"").trim();
+    saveCfg();render();toast("Guardado","ok");
+    if(CFG.clientId)initGoogle();
+    return;
+  }
+  if(act==="wipe"){
+    if(!confirm("¿Borrar todos los scripts y ajustes?"))return;
+    DB=[];localStorage.removeItem(LS_DB);saveDb();render();toast("Todo borrado","ok");
+    return;
+  }
+  if(act==="salir"){user=null;localStorage.removeItem(LS_USER);render();return;}
+  if(act==="demo"){user={name:"demo",email:"demo@local"};localStorage.setItem(LS_USER,JSON.stringify(user));render();return;}
+});
+
+$("#file").addEventListener("change",function(e){
+  var f=e.target.files&&e.target.files[0];
+  if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    ED.code=String(r.result||"");
+    if(!ED.name)ED.name=f.name.replace(/\.[^.]+$/,"");
+    view="editor";render();
+    toast("Archivo cargado. Revisá y tocá Proteger.","ok");
+  };
+  r.readAsText(f);
+  e.target.value="";
+});
+
+/* ---------- google ---------- */
+function onCred(res){
+  try{
+    var p=res.credential.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");
+    var j=JSON.parse(decodeURIComponent(atob(p).split("").map(function(c){return "%"+("0"+c.charCodeAt(0).toString(16)).slice(-2);}).join("")));
+    user={name:j.name||j.email,email:j.email,pic:j.picture||""};
+    localStorage.setItem(LS_USER,JSON.stringify(user));
+    view="inicio";render();
+  }catch(e){toast("No se pudo leer la cuenta","bad");}
+}
+
+function initGoogle(){
+  var box=$("#gbtn"),note=$("#gnote");
+  box.innerHTML="";note.textContent="";
+  if(!CFG.clientId){note.textContent="Google no configurado todavía. Podés entrar en modo demo o cargar tu Client ID en Ajustes.";return;}
+  function run(){
+    try{
+      google.accounts.id.initialize({client_id:CFG.clientId,callback:onCred,auto_select:false});
+      google.accounts.id.renderButton(box,{theme:"filled_black",size:"large",shape:"pill",text:"continue_with",width:300});
+    }catch(e){note.textContent="Revisá el Client ID y el origen autorizado.";}
+  }
+  if(window.google&&window.google.accounts)run();
+  else{
+    var s=document.createElement("script");
+    s.src="https://accounts.google.com/gsi/client";s.async=true;s.defer=true;s.onload=run;
+    s.onerror=function(){note.textContent="No se pudo cargar Google. Usá el modo demo.";};
+    document.head.appendChild(s);
+  }
+}
+
+/* ---------- arranque ---------- */
+function boot(){
+  try{var c=JSON.parse(localStorage.getItem(LS_CFG)||"{}");if(c&&typeof c==="object"){CFG.clientId=c.clientId||"";CFG.brand=c.brand||CFG.brand;CFG.base=c.base||"";CFG.launch=c.launch||0;}}catch(e){}
+  try{DB=JSON.parse(localStorage.getItem(LS_DB)||"[]")||[];}catch(e){DB=[];}
+  try{
+    var dom=JSON.parse($("#db").textContent||"[]")||[];
+    for(var i=0;i<dom.length;i++){
+      var has=false;
+      for(var j=0;j<DB.length;j++)if(DB[j].id===dom[i].id)has=true;
+      if(!has)DB.push(dom[i]);
+    }
+  }catch(e){}
+  DB.sort(function(a,b){return (b.ts||0)-(a.ts||0);});
+  try{user=JSON.parse(localStorage.getItem(LS_USER)||"null");}catch(e){user=null;}
+  if(!CFG.base&&location.protocol.indexOf("http")===0)CFG.base=location.origin+"/";
+  initGoogle();
+  render();
+}
+
+boot();
+})();
+</script>
+
+<pre id="payload" style="display:none">
+-- lua protegido · bundle · inicial
+local _base=""
+local _id=...
+if not _id then return warn("[protegido] falta el id del script") end
+local _load=(loadstring or load)
+local _src=game:HttpGet(_base)
+local _a=_src:find("--@@".._id.."@@",1,true)
+if not _a then return warn("[protegido] script inexistente: "..tostring(_id)) end
+local _e=_src:find("\n--@@END",_a,true)
+if not _e then return warn("[protegido] bloque danado") end
+local _head=_src:sub(_a,_e)
+local _exp=tonumber(_head:match("exp=(%d+)")) or 0
+if _exp>0 and os.time()>_exp then return warn("[protegido] script expirado") end
+local _nl=_src:find("\n",_a,true) or _a
+_load(_src:sub(_nl+1,_e-1))()
+--[[
+</pre>
+</body>
+</html>
+]]
