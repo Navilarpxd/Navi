@@ -1,8995 +1,1678 @@
-local _MERGED = {}
-_MERGED["Config.lua"] = [=[
-
-_G.YOKUDO = {
-    Name = "YOKUDO HUB | Steal An Egg",
-    Version = "telegram : @maibigber",
-    Author = "Yokudo",
-
-    AssetID = "rbxassetid://101352576986760",
-
-    UI = {
-        Width = 480,
-        Height = 340,
-        SidebarWidth = 115,
-        TabHeight = 32,
-        Theme = {
-            Background = Color3.fromRGB(16, 17, 23),
-            Sidebar = Color3.fromRGB(20, 21, 28),
-            TopBar = Color3.fromRGB(23, 24, 32),
-            Accent = Color3.fromRGB(105, 90, 190),
-            Text = Color3.fromRGB(255, 255, 255),
-            SubText = Color3.fromRGB(145, 145, 165),
-
-print("leak by https://discord.gg/TBBAUZu8cW")
-
-]=]
-
-_MERGED["UI.lua"] = [=[
-
-local Services = {
-    Players = game:GetService("Players"),
-    TweenService = game:GetService("TweenService"),
-    UserInputService = game:GetService("UserInputService"),
-    RunService = game:GetService("RunService"),
-    CoreGui = game:GetService("CoreGui"),
-    ContentProvider = game:GetService("ContentProvider"),
-
-local Settings = _G.YOKUDO
-local Theme = Settings.UI.Theme
-
-local GuiParent = Services.CoreGui
-
-pcall(function()
-    if type(gethui) == "function" then
-        local HUI = gethui()
-        if HUI then GuiParent = HUI end
-    end
-end)
-
-pcall(function()
-    local Old = GuiParent:FindFirstChild("YOKUDO_HUB")
-    if Old then Old:Destroy() end
-    local OldToggle = GuiParent:FindFirstChild("ToggleGUI")
-    if OldToggle then OldToggle:Destroy() end
-end)
-
-local ASSET_ID = Settings.AssetID
-Services.ContentProvider:PreloadAsync({ASSET_ID})
-
-local ToggleScreenGui = Instance.new("ScreenGui")
-ToggleScreenGui.Name = "ToggleGUI"
-ToggleScreenGui.ResetOnSpawn = false
-ToggleScreenGui.IgnoreGuiInset = true
-ToggleScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-ToggleScreenGui.Parent = GuiParent
-
-local Toggle = Instance.new("ImageButton")
-Toggle.Name = "Y"
-Toggle.Size = UDim2.new(0, 55, 0, 55)
-Toggle.Position = UDim2.new(0.02, 0, 0.5, -27.5)
-Toggle.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
-Toggle.BorderSizePixel = 0
-Toggle.BackgroundTransparency = 0
-Toggle.Image = ASSET_ID
-Toggle.ZIndex = 999
-Toggle.Parent = ToggleScreenGui
-
-local ToggleCorner = Instance.new("UICorner")
-ToggleCorner.CornerRadius = UDim.new(1, 0)
-ToggleCorner.Parent = Toggle
-
-local ToggleStroke = Instance.new("UIStroke")
-ToggleStroke.Color = Color3.fromRGB(200, 200, 220)
-ToggleStroke.Thickness = 1.5
-ToggleStroke.Transparency = 0.2
-ToggleStroke.Parent = Toggle
-
-local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "YOKUDO_HUB"
-ScreenGui.ResetOnSpawn = false
-ScreenGui.IgnoreGuiInset = true
-ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-ScreenGui.DisplayOrder = 999
-ScreenGui.Parent = GuiParent
-
-local Main = Instance.new("Frame")
-Main.Name = "Main"
-Main.Size = UDim2.new(0, Settings.UI.Width, 0, Settings.UI.Height)
-Main.Position = UDim2.new(0.5, -Settings.UI.Width / 2, 0.5, -Settings.UI.Height / 2)
-Main.BackgroundColor3 = Theme.Background
-Main.BorderSizePixel = 0
-Main.ClipsDescendants = true
-Main.Active = true
-Main.Parent = ScreenGui
-
-local MainCorner = Instance.new("UICorner")
-MainCorner.CornerRadius = UDim.new(0, 0)
-MainCorner.Parent = Main
-
-local MainBorder = Instance.new("UIStroke")
-MainBorder.Color = Color3.fromRGB(200, 200, 220)
-MainBorder.Thickness = 2
-MainBorder.Transparency = 0.1
-MainBorder.Parent = Main
-
-local TopBar = Instance.new("Frame")
-TopBar.Name = "TopBar"
-TopBar.Size = UDim2.new(1, 0, 0, 58)
-TopBar.BackgroundColor3 = Theme.TopBar
-TopBar.BorderSizePixel = 0
-TopBar.Active = true
-TopBar.ZIndex = 20
-TopBar.Parent = Main
-
-local TopGradient = Instance.new("UIGradient")
-TopGradient.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(36, 38, 53)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(22, 23, 30))
-TopGradient.Parent = TopBar
-
-local TopLine = Instance.new("Frame")
-TopLine.Name = "TopLine"
-TopLine.Size = UDim2.new(1, 0, 0, 2)
-TopLine.Position = UDim2.new(0, 0, 1, -2)
-TopLine.BackgroundColor3 = Color3.fromRGB(200, 200, 220)
-TopLine.BackgroundTransparency = 0.2
-TopLine.BorderSizePixel = 0
-TopLine.ZIndex = 22
-TopLine.Parent = TopBar
-
-local Title = Instance.new("TextLabel")
-Title.Name = "Title"
-Title.Size = UDim2.new(1, -36, 0, 27)
-Title.Position = UDim2.new(0, 18, 0, 7)
-Title.BackgroundTransparency = 1
-Title.Text = Settings.Name
-Title.TextColor3 = Theme.Text
-Title.TextSize = 18
-Title.TextXAlignment = Enum.TextXAlignment.Left
-Title.Font = Enum.Font.GothamBold
-Title.ZIndex = 21
-Title.Parent = TopBar
-
-local Subtitle = Instance.new("TextLabel")
-Subtitle.Name = "Subtitle"
-Subtitle.Size = UDim2.new(1, -36, 0, 18)
-Subtitle.Position = UDim2.new(0, 18, 0, 32)
-Subtitle.BackgroundTransparency = 1
-Subtitle.Text = Settings.Version
-Subtitle.TextColor3 = Theme.SubText
-Subtitle.TextSize = 10
-Subtitle.TextXAlignment = Enum.TextXAlignment.Left
-Subtitle.Font = Enum.Font.GothamMedium
-Subtitle.ZIndex = 21
-Subtitle.Parent = TopBar
-
-local Sidebar = Instance.new("Frame")
-Sidebar.Name = "Sidebar"
-Sidebar.Size = UDim2.new(0, Settings.UI.SidebarWidth, 1, -58)
-Sidebar.Position = UDim2.new(0, 0, 0, 58)
-Sidebar.BackgroundColor3 = Theme.Sidebar
-Sidebar.BorderSizePixel = 0
-Sidebar.ZIndex = 5
-Sidebar.Parent = Main
-
-local SidebarLine = Instance.new("Frame")
-SidebarLine.Name = "SidebarLine"
-SidebarLine.Size = UDim2.new(0, 2, 1, 0)
-SidebarLine.Position = UDim2.new(1, -2, 0, 0)
-SidebarLine.BackgroundColor3 = Color3.fromRGB(200, 200, 220)
-SidebarLine.BackgroundTransparency = 0.15
-SidebarLine.BorderSizePixel = 0
-SidebarLine.ZIndex = 6
-SidebarLine.Parent = Sidebar
-
-local TabScroll = Instance.new("ScrollingFrame")
-TabScroll.Name = "TabScroll"
-TabScroll.Size = UDim2.new(1, 0, 1, 0)
-TabScroll.BackgroundTransparency = 1
-TabScroll.BorderSizePixel = 0
-TabScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-TabScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-TabScroll.ScrollingDirection = Enum.ScrollingDirection.Y
-TabScroll.ScrollBarThickness = 0
-TabScroll.ScrollBarImageTransparency = 1
-TabScroll.Active = true
-TabScroll.ZIndex = 6
-TabScroll.Parent = Sidebar
-
-local TabPadding = Instance.new("UIPadding")
-TabPadding.PaddingTop = UDim.new(0, 6)
-TabPadding.PaddingBottom = UDim.new(0, 6)
-TabPadding.PaddingLeft = UDim.new(0, 2)
-TabPadding.PaddingRight = UDim.new(0, 2)
-TabPadding.Parent = TabScroll
-
-local TabList = Instance.new("UIListLayout")
-TabList.Padding = UDim.new(0, 2)
-TabList.SortOrder = Enum.SortOrder.LayoutOrder
-TabList.Parent = TabScroll
-
-local Content = Instance.new("Frame")
-Content.Name = "Content"
-Content.Size = UDim2.new(1, -Settings.UI.SidebarWidth, 1, -58)
-Content.Position = UDim2.new(0, Settings.UI.SidebarWidth, 0, 58)
-Content.BackgroundColor3 = Theme.Background
-Content.BorderSizePixel = 0
-Content.ZIndex = 5
-Content.Parent = Main
-
-_G.YOKUDO_Main = Main
-_G.YOKUDO_TopBar = TopBar
-_G.YOKUDO_Sidebar = Sidebar
-_G.YOKUDO_TabScroll = TabScroll
-_G.YOKUDO_Content = Content
-_G.YOKUDO_ScreenGui = ScreenGui
-_G.YOKUDO_Toggle = Toggle
-_G.YOKUDO_GuiParent = GuiParent
-
-local Dragging = false
-local DragStart = nil
-local StartPosition = nil
-local ActiveTouch = nil
-
-local function StartDrag(Input)
-    if Dragging then return end
-    if Input.UserInputType == Enum.UserInputType.Touch then
-        ActiveTouch = Input
-    end
-    Dragging = true
-    DragStart = Input.Position
-    StartPosition = Main.Position
-end
-
-local function StopDrag()
-    Dragging = false
-    ActiveTouch = nil
-    DragStart = nil
-    StartPosition = nil
-end
-
-TopBar.InputBegan:Connect(function(Input)
-    if Input.UserInputType == Enum.UserInputType.MouseButton1 or
-       Input.UserInputType == Enum.UserInputType.Touch then
-        StartDrag(Input)
-    end
-end)
-
-local function CreateDragZone(Name, Position, Size)
-    local Zone = Instance.new("Frame")
-    Zone.Name = Name
-    Zone.Position = Position
-    Zone.Size = Size
-    Zone.BackgroundTransparency = 1
-    Zone.BorderSizePixel = 0
-    Zone.Active = true
-    Zone.ZIndex = 50
-    Zone.Parent = Main
-
-    Zone.InputBegan:Connect(function(Input)
-        if Input.UserInputType == Enum.UserInputType.MouseButton1 or
-           Input.UserInputType == Enum.UserInputType.Touch then
-            StartDrag(Input)
-        end
-    end)
-
-    return Zone
-end
-
-CreateDragZone("DragTop", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 5))
-CreateDragZone("DragBottom", UDim2.new(0, 0, 1, -5), UDim2.new(1, 0, 0, 5))
-CreateDragZone("DragLeft", UDim2.new(0, 0, 0, 0), UDim2.new(0, 5, 1, 0))
-CreateDragZone("DragRight", UDim2.new(1, -5, 0, 0), UDim2.new(0, 5, 1, 0))
-
-Services.UserInputService.InputChanged:Connect(function(Input)
-    if not Dragging then return end
-    if Input.UserInputType == Enum.UserInputType.Touch then
-        if ActiveTouch and Input ~= ActiveTouch then return end
-    end
-    if not DragStart or not StartPosition then return end
-    if Input.UserInputType ~= Enum.UserInputType.MouseMovement and
-       Input.UserInputType ~= Enum.UserInputType.Touch then return end
-
-    local Delta = Input.Position - DragStart
-    Main.Position = UDim2.new(
-        StartPosition.X.Offset + Delta.X,
-        StartPosition.Y.Offset + Delta.Y
-end)
-
-Services.UserInputService.InputEnded:Connect(function(Input)
-    if Input.UserInputType == Enum.UserInputType.Touch then
-        if ActiveTouch and Input == ActiveTouch then
-            StopDrag()
-        end
-        return
-    end
-    if Input.UserInputType == Enum.UserInputType.MouseButton1 then
-        if Dragging then StopDrag() end
-    end
-end)
-
-local ToggleDragging = false
-local ToggleDragStart = nil
-local ToggleStartPos = nil
-local ToggleActiveTouch = nil
-
-local function StartToggleDrag(Input)
-    if ToggleDragging then return end
-    if Input.UserInputType == Enum.UserInputType.Touch then
-        ToggleActiveTouch = Input
-    end
-    ToggleDragging = true
-    ToggleDragStart = Input.Position
-    ToggleStartPos = Toggle.Position
-end
-
-local function StopToggleDrag()
-    ToggleDragging = false
-    ToggleActiveTouch = nil
-    ToggleDragStart = nil
-    ToggleStartPos = nil
-end
-
-Toggle.InputBegan:Connect(function(Input)
-    if Input.UserInputType == Enum.UserInputType.MouseButton1 or
-       Input.UserInputType == Enum.UserInputType.Touch then
-        StartToggleDrag(Input)
-    end
-end)
-
-Services.UserInputService.InputChanged:Connect(function(Input)
-    if not ToggleDragging then return end
-    if Input.UserInputType == Enum.UserInputType.Touch then
-        if ToggleActiveTouch and Input ~= ToggleActiveTouch then return end
-    end
-    if not ToggleDragStart or not ToggleStartPos then return end
-    if Input.UserInputType ~= Enum.UserInputType.MouseMovement and
-       Input.UserInputType ~= Enum.UserInputType.Touch then return end
-
-    local Delta = Input.Position - ToggleDragStart
-    Toggle.Position = UDim2.new(
-        ToggleStartPos.X.Offset + Delta.X,
-        ToggleStartPos.Y.Offset + Delta.Y
-end)
-
-Services.UserInputService.InputEnded:Connect(function(Input)
-    if Input.UserInputType == Enum.UserInputType.Touch then
-        if ToggleActiveTouch and Input == ToggleActiveTouch then
-            StopToggleDrag()
-        end
-        return
-    end
-    if Input.UserInputType == Enum.UserInputType.MouseButton1 then
-        if ToggleDragging then StopToggleDrag() end
-    end
-end)
-
-local isUIVisible = true
-
-Toggle.MouseButton1Click:Connect(function()
-    isUIVisible = not isUIVisible
-    ScreenGui.Enabled = isUIVisible
-
-    Services.TweenService:Create(Toggle, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-        Size = UDim2.new(0, 45, 0, 45)
-    }):Play()
-    task.wait(0.1)
-    Services.TweenService:Create(Toggle, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-        Size = UDim2.new(0, 55, 0, 55)
-    }):Play()
-end)
-
-print("leak by https://discord.gg/TBBAUZu8cW")
-
-]=]
-
-_MERGED["Components.lua"] = [=[
-
-local TweenService = game:GetService("TweenService")
-
-local function GetTabTextSize(Name)
-    local Length = #Name
-    if Length >= 16 then return 10
-    elseif Length >= 13 then return 11
-    elseif Length >= 9 then return 12
-    elseif Length >= 6 then return 13
-    else return 14 end
-end
-
-function CreateTab(Name, Order)
-    local TabScroll = _G.YOKUDO_TabScroll
-    local Tab = Instance.new("TextButton")
-    Tab.Name = Name:gsub("%s+", "_") .. "_Tab"
-    Tab.Size = UDim2.new(1, 0, 0, 32)
-    Tab.BackgroundColor3 = Color3.fromRGB(38, 40, 52)
-    Tab.BackgroundTransparency = 1
-    Tab.BorderSizePixel = 0
-    Tab.Text = ""
-    Tab.AutoButtonColor = false
-    Tab.LayoutOrder = Order or 1
-    Tab.ZIndex = 7
-    Tab.Parent = TabScroll
-
-    local Corner = Instance.new("UICorner")
-    Corner.CornerRadius = UDim.new(0, 6)
-    Corner.Parent = Tab
-
-    local TabBorder = Instance.new("UIStroke")
-    TabBorder.Color = Color3.fromRGB(200, 200, 220)
-    TabBorder.Thickness = 1
-    TabBorder.Transparency = 0.2
-    TabBorder.Parent = Tab
-
-    local Indicator = Instance.new("Frame")
-    Indicator.Name = "Indicator"
-    Indicator.Size = UDim2.new(0, 3, 0, 18)
-    Indicator.Position = UDim2.new(0, 2, 0.5, -9)
-    Indicator.BackgroundColor3 = Color3.fromRGB(200, 200, 220)
-    Indicator.BackgroundTransparency = 1
-    Indicator.BorderSizePixel = 0
-    Indicator.ZIndex = 8
-    Indicator.Parent = Tab
-
-    local IndicatorCorner = Instance.new("UICorner")
-    IndicatorCorner.CornerRadius = UDim.new(1, 0)
-    IndicatorCorner.Parent = Indicator
-
-    local Text = Instance.new("TextLabel")
-    Text.Name = "TabText"
-    Text.Size = UDim2.new(1, -10, 1, 0)
-    Text.Position = UDim2.new(0, 8, 0, 0)
-    Text.BackgroundTransparency = 1
-    Text.Text = Name
-    Text.TextColor3 = Color3.fromRGB(155, 155, 175)
-    Text.TextSize = GetTabTextSize(Name)
-    Text.TextXAlignment = Enum.TextXAlignment.Left
-    Text.TextYAlignment = Enum.TextYAlignment.Center
-    Text.Font = Enum.Font.GothamMedium
-    Text.TextTruncate = Enum.TextTruncate.AtEnd
-    Text.Active = false
-    Text.Selectable = false
-    Text.ZIndex = 8
-    Text.Parent = Tab
-
-    return Tab
-end
-
-function CreatePage(Name)
-    local Content = _G.YOKUDO_Content
-    local Page = Instance.new("ScrollingFrame")
-    Page.Name = Name .. "_Page"
-    Page.Size = UDim2.new(1, 0, 1, 0)
-    Page.BackgroundTransparency = 1
-    Page.BorderSizePixel = 0
-    Page.Visible = false
-    Page.CanvasSize = UDim2.new(0, 0, 0, 0)
-    Page.AutomaticCanvasSize = Enum.AutomaticSize.Y
-    Page.ScrollingDirection = Enum.ScrollingDirection.Y
-    Page.ScrollBarThickness = 4
-    Page.ScrollBarImageColor3 = Color3.fromRGB(200, 200, 220)
-    Page.ScrollBarImageTransparency = 0.1
-    Page.VerticalScrollBarInset = Enum.ScrollBarInset.Always
-    Page.HorizontalScrollBarInset = Enum.ScrollBarInset.None
-    Page.Active = true
-    Page.Selectable = true
-    Page.ZIndex = 6
-    Page.Parent = Content
-
-    local Padding = Instance.new("UIPadding")
-    Padding.PaddingTop = UDim.new(0, 12)
-    Padding.PaddingBottom = UDim.new(0, 14)
-    Padding.PaddingLeft = UDim.new(0, 14)
-    Padding.PaddingRight = UDim.new(0, 12)
-    Padding.Parent = Page
-
-    local List = Instance.new("UIListLayout")
-    List.Padding = UDim.new(0, 4)
-    List.SortOrder = Enum.SortOrder.LayoutOrder
-    List.Parent = Page
-
-    return Page
-end
-
-function CreateSectionTitle(Parent, TextValue, Order)
-    local Label = Instance.new("TextLabel")
-    Label.Name = "SectionTitle"
-    Label.Size = UDim2.new(1, 0, 0, 23)
-    Label.BackgroundTransparency = 1
-    Label.Text = TextValue
-    Label.TextColor3 = Color3.fromRGB(235, 235, 245)
-    Label.TextSize = 13
-    Label.TextXAlignment = Enum.TextXAlignment.Left
-    Label.TextYAlignment = Enum.TextYAlignment.Center
-    Label.Font = Enum.Font.GothamBold
-    Label.LayoutOrder = Order or 1
-    Label.Active = false
-    Label.Selectable = false
-    Label.ZIndex = 8
-    Label.Parent = Parent
-    return Label
-end
-
-function CreateCheckbox(Parent, TextValue, Order)
-    local Holder = Instance.new("Frame")
-    Holder.Name = TextValue:gsub("%s+", "_")
-    Holder.Size = UDim2.new(1, 0, 0, 32)
-    Holder.BackgroundTransparency = 1
-    Holder.BorderSizePixel = 0
-    Holder.LayoutOrder = Order or 1
-    Holder.Active = false
-    Holder.ZIndex = 9
-    Holder.Parent = Parent
-
-    local Label = Instance.new("TextLabel")
-    Label.Name = "Label"
-    Label.Size = UDim2.new(1, -38, 1, 0)
-    Label.Position = UDim2.new(0, 0, 0, 0)
-    Label.BackgroundTransparency = 1
-    Label.Text = TextValue
-    Label.TextColor3 = Color3.fromRGB(205, 205, 220)
-    Label.TextSize = 12
-    Label.TextXAlignment = Enum.TextXAlignment.Left
-    Label.TextYAlignment = Enum.TextYAlignment.Center
-    Label.Font = Enum.Font.GothamMedium
-    Label.Active = false
-    Label.Selectable = false
-    Label.ZIndex = 10
-    Label.Parent = Holder
-
-    local CheckButton = Instance.new("TextButton")
-    CheckButton.Name = "CheckBox"
-    CheckButton.Size = UDim2.new(0, 26, 0, 26)
-    CheckButton.Position = UDim2.new(1, -26, 0.5, -13)
-    CheckButton.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-    CheckButton.BorderSizePixel = 0
-    CheckButton.Text = ""
-    CheckButton.AutoButtonColor = false
-    CheckButton.Active = true
-    CheckButton.ZIndex = 20
-    CheckButton.Parent = Holder
-
-    local BoxCorner = Instance.new("UICorner")
-    BoxCorner.CornerRadius = UDim.new(0, 6)
-    BoxCorner.Parent = CheckButton
-
-    local BoxStroke = Instance.new("UIStroke")
-    BoxStroke.Color = Color3.fromRGB(200, 200, 220)
-    BoxStroke.Thickness = 1.5
-    BoxStroke.Parent = CheckButton
-
-    local Check = Instance.new("TextLabel")
-    Check.Name = "Check"
-    Check.Size = UDim2.new(1, 0, 1, 0)
-    Check.BackgroundTransparency = 1
-    Check.Text = "✓"
-    Check.TextColor3 = Color3.fromRGB(255, 255, 255)
-    Check.TextSize = 18
-    Check.Font = Enum.Font.GothamBold
-    Check.Visible = false
-    Check.Active = false
-    Check.Selectable = false
-    Check.ZIndex = 21
-    Check.Parent = CheckButton
-
-    local Enabled = false
-
-    local function Toggle()
-        Enabled = not Enabled
-        Check.Visible = Enabled
-        if Enabled then
-            CheckButton.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-            BoxStroke.Color = Color3.fromRGB(135, 120, 225)
-        else
-            CheckButton.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-            BoxStroke.Color = Color3.fromRGB(200, 200, 220)
-        end
-    end
-
-    CheckButton.MouseButton1Click:Connect(function()
-        Toggle()
-    end)
-
-    return Holder, CheckButton, function() return Enabled end
-end
-
-function CreateTextBoxWithCheckbox(Parent, TextValue, Order, DefaultValue, MinValue, MaxValue)
-    DefaultValue = DefaultValue or 50
-    MinValue = MinValue or 0
-    MaxValue = MaxValue or 1000
-
-    local Holder = Instance.new("Frame")
-    Holder.Name = TextValue:gsub("%s+", "_")
-    Holder.Size = UDim2.new(1, 0, 0, 32)
-    Holder.BackgroundTransparency = 1
-    Holder.BorderSizePixel = 0
-    Holder.LayoutOrder = Order or 1
-    Holder.Active = false
-    Holder.ZIndex = 9
-    Holder.Parent = Parent
-
-    local Label = Instance.new("TextLabel")
-    Label.Name = "Label"
-    Label.Size = UDim2.new(0, 100, 1, 0)
-    Label.Position = UDim2.new(0, 0, 0, 0)
-    Label.BackgroundTransparency = 1
-    Label.Text = TextValue
-    Label.TextColor3 = Color3.fromRGB(205, 205, 220)
-    Label.TextSize = 12
-    Label.TextXAlignment = Enum.TextXAlignment.Left
-    Label.TextYAlignment = Enum.TextYAlignment.Center
-    Label.Font = Enum.Font.GothamMedium
-    Label.Active = false
-    Label.Selectable = false
-    Label.ZIndex = 10
-    Label.Parent = Holder
-
-    local TextBox = Instance.new("TextBox")
-    TextBox.Name = "TextBox"
-    TextBox.Size = UDim2.new(0, 60, 1, -6)
-    TextBox.Position = UDim2.new(0, 105, 0, 3)
-    TextBox.BackgroundColor3 = Color3.fromRGB(30, 31, 45)
-    TextBox.BorderSizePixel = 0
-    TextBox.Text = tostring(DefaultValue)
-    TextBox.TextColor3 = Color3.fromRGB(255, 255, 255)
-    TextBox.TextSize = 12
-    TextBox.TextXAlignment = Enum.TextXAlignment.Center
-    TextBox.TextYAlignment = Enum.TextYAlignment.Center
-    TextBox.Font = Enum.Font.GothamMedium
-    TextBox.ZIndex = 11
-    TextBox.Parent = Holder
-
-    local TBoxCorner = Instance.new("UICorner")
-    TBoxCorner.CornerRadius = UDim.new(0, 4)
-    TBoxCorner.Parent = TextBox
-
-    local TBoxStroke = Instance.new("UIStroke")
-    TBoxStroke.Color = Color3.fromRGB(200, 200, 220)
-    TBoxStroke.Thickness = 0.5
-    TBoxStroke.Transparency = 0.2
-    TBoxStroke.Parent = TextBox
-
-    local CheckButton = Instance.new("TextButton")
-    CheckButton.Name = "CheckBox"
-    CheckButton.Size = UDim2.new(0, 26, 0, 26)
-    CheckButton.Position = UDim2.new(1, -26, 0.5, -13)
-    CheckButton.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-    CheckButton.BorderSizePixel = 0
-    CheckButton.Text = ""
-    CheckButton.AutoButtonColor = false
-    CheckButton.Active = true
-    CheckButton.ZIndex = 20
-    CheckButton.Parent = Holder
-
-    local BoxCorner = Instance.new("UICorner")
-    BoxCorner.CornerRadius = UDim.new(0, 6)
-    BoxCorner.Parent = CheckButton
-
-    local BoxStroke = Instance.new("UIStroke")
-    BoxStroke.Color = Color3.fromRGB(200, 200, 220)
-    BoxStroke.Thickness = 1.5
-    BoxStroke.Parent = CheckButton
-
-    local Check = Instance.new("TextLabel")
-    Check.Name = "Check"
-    Check.Size = UDim2.new(1, 0, 1, 0)
-    Check.BackgroundTransparency = 1
-    Check.Text = "✓"
-    Check.TextColor3 = Color3.fromRGB(255, 255, 255)
-    Check.TextSize = 18
-    Check.Font = Enum.Font.GothamBold
-    Check.Visible = false
-    Check.Active = false
-    Check.Selectable = false
-    Check.ZIndex = 21
-    Check.Parent = CheckButton
-
-    local Enabled = false
-    local CurrentValue = DefaultValue
-
-    local function UpdateValue()
-        local val = tonumber(TextBox.Text)
-        if val then
-            CurrentValue = math.clamp(val, MinValue, MaxValue)
-            TextBox.Text = tostring(CurrentValue)
-        else
-            TextBox.Text = tostring(CurrentValue)
-        end
-    end
-
-    local function Toggle()
-        Enabled = not Enabled
-        Check.Visible = Enabled
-        if Enabled then
-            CheckButton.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-            BoxStroke.Color = Color3.fromRGB(135, 120, 225)
-        else
-            CheckButton.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-            BoxStroke.Color = Color3.fromRGB(200, 200, 220)
-        end
-    end
-
-    CheckButton.MouseButton1Click:Connect(function()
-        Toggle()
-    end)
-
-    TextBox.FocusLost:Connect(function()
-        UpdateValue()
-    end)
-
-    return Holder, CheckButton, function() return Enabled end, TextBox, function() return CurrentValue end
-end
-
-function CreateSmartCheckbox(Parent, LabelText, Order, ToggleFunction, GetStateFunction)
-    local Holder = Instance.new("Frame")
-    Holder.Size = UDim2.new(1, 0, 0, 32)
-    Holder.BackgroundTransparency = 1
-    Holder.LayoutOrder = Order or 1
-    Holder.Parent = Parent
-
-    local Label = Instance.new("TextLabel")
-    Label.Size = UDim2.new(1, -38, 1, 0)
-    Label.BackgroundTransparency = 1
-    Label.Text = LabelText
-    Label.TextColor3 = Color3.fromRGB(205, 205, 220)
-    Label.TextSize = 13
-    Label.TextXAlignment = Enum.TextXAlignment.Left
-    Label.TextYAlignment = Enum.TextYAlignment.Center
-    Label.Font = Enum.Font.GothamMedium
-    Label.Parent = Holder
-
-    local Button = Instance.new("TextButton")
-    Button.Size = UDim2.new(0, 26, 0, 26)
-    Button.Position = UDim2.new(1, -26, 0.5, -13)
-    Button.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-    Button.BorderSizePixel = 0
-    Button.Text = ""
-    Button.Parent = Holder
-
-    local BoxCorner = Instance.new("UICorner")
-    BoxCorner.CornerRadius = UDim.new(0, 6)
-    BoxCorner.Parent = Button
-
-    local BoxStroke = Instance.new("UIStroke")
-    BoxStroke.Color = Color3.fromRGB(200, 200, 220)
-    BoxStroke.Thickness = 1.5
-    BoxStroke.Parent = Button
-
-    local Check = Instance.new("TextLabel")
-    Check.Size = UDim2.new(1, 0, 1, 0)
-    Check.BackgroundTransparency = 1
-    Check.Text = "✓"
-    Check.TextColor3 = Color3.fromRGB(255, 255, 255)
-    Check.TextSize = 18
-    Check.Font = Enum.Font.GothamBold
-    Check.Visible = false
-    Check.Parent = Button
-
-    local Enabled = false
-    if GetStateFunction then
-        Enabled = GetStateFunction()
-        Check.Visible = Enabled
-        if Enabled then
-            Button.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-            BoxStroke.Color = Color3.fromRGB(135, 120, 225)
-        end
-    end
-
-    local function UpdateUI(state)
-        Enabled = state
-        Check.Visible = state
-        if state then
-            Button.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-            BoxStroke.Color = Color3.fromRGB(135, 120, 225)
-        else
-            Button.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-            BoxStroke.Color = Color3.fromRGB(200, 200, 220)
-        end
-    end
-
-    Button.MouseButton1Click:Connect(function()
-        if ToggleFunction then
-            local currentState = GetStateFunction and GetStateFunction() or Enabled
-            local newState = not currentState
-            UpdateUI(newState)
-            task.spawn(function()
-                ToggleFunction()
-            end)
-        end
-    end)
-
-    return {
-        Holder = Holder,
-        Button = Button,
-        GetState = function() return Enabled end,
-        SetState = UpdateUI,
-        Update = UpdateUI,
-end
-
-print("leak by https://discord.gg/TBBAUZu8cW")
-
-]=]
-
-_MERGED["Tabs/Init.lua"] = [=[
-
-local TweenService = game:GetService("TweenService")
-
-local TabsManager = {}
-TabsManager.Tabs = {}
-TabsManager.Pages = {}
-TabsManager.ActiveTab = nil
-TabsManager.ActivePage = nil
-
-function TabsManager:RegisterTab(Name, Order, PageName)
-    local Tab = CreateTab(Name, Order)
-    local Page = CreatePage(PageName or Name:upper())
-
-    table.insert(self.Tabs, { Tab = Tab, Page = Page, Name = Name })
-
-    Tab.MouseButton1Click:Connect(function()
-        self:SelectTab(Tab, Page)
-    end)
-
-    return Tab, Page
-end
-
-function TabsManager:SelectTab(SelectedTab, SelectedPage)
-    for _, data in ipairs(self.Tabs) do
-        data.Page.Visible = false
-        local Indicator = data.Tab:FindFirstChild("Indicator")
-        local TabText = data.Tab:FindFirstChild("TabText")
-        TweenService:Create(data.Tab, TweenInfo.new(0.15), {BackgroundTransparency = 1}):Play()
-        if Indicator then
-            TweenService:Create(Indicator, TweenInfo.new(0.15), {BackgroundTransparency = 1}):Play()
-        end
-        if TabText then
-            TweenService:Create(TabText, TweenInfo.new(0.15), {TextColor3 = Color3.fromRGB(155, 155, 175)}):Play()
-        end
-    end
-
-    SelectedPage.Visible = true
-    task.wait(0.05)
-    pcall(function()
-        SelectedPage.CanvasPosition = Vector2.new(0, 0)
-    end)
-
-    TweenService:Create(SelectedTab, TweenInfo.new(0.15), {BackgroundTransparency = 0}):Play()
-    local Indicator = SelectedTab:FindFirstChild("Indicator")
-    local TabText = SelectedTab:FindFirstChild("TabText")
-    if Indicator then
-        TweenService:Create(Indicator, TweenInfo.new(0.15), {BackgroundTransparency = 0}):Play()
-    end
-    if TabText then
-        TweenService:Create(TabText, TweenInfo.new(0.15), {TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
-    end
-
-    self.ActiveTab = SelectedTab
-    self.ActivePage = SelectedPage
-end
-
-function TabsManager:GetTab(Name)
-    for _, data in ipairs(self.Tabs) do
-        if data.Name == Name then
-            return data.Tab, data.Page
-        end
-    end
-    return nil, nil
-end
-
-function TabsManager:SelectTabByName(Name)
-    local Tab, Page = self:GetTab(Name)
-    if Tab and Page then
-        self:SelectTab(Tab, Page)
-    end
-end
-
-_G.YOKUDO_TabsManager = TabsManager
-
-print("leak by https://discord.gg/TBBAUZu8cW")
-
-]=]
-
-_MERGED["Features/AntiAFK.lua"] = [=[
-
-local Players = game:GetService("Players")
-
-local Player = Players.LocalPlayer
-
-local MOUSE_INTERVAL_MIN = 45
-local MOUSE_INTERVAL_MAX = 120
-
-local CAMERA_INTERVAL_MIN = 60
-local CAMERA_INTERVAL_MAX = 180
-
-local ZOOM_INTERVAL_MIN = 90
-local ZOOM_INTERVAL_MAX = 240
-
-local AntiAFKEnabled = false
-local MouseThread = nil
-local CameraThread = nil
-local ZoomThread = nil
-
-local function DoMouseMove()
-    pcall(function()
-        mousemoverel(math.random(-15, 15), math.random(-15, 15))
-    end)
-end
-
-local function DoCameraRotation()
-    pcall(function()
-        local Camera = workspace.CurrentCamera
-        if Camera then
-            Camera.CFrame = Camera.CFrame * CFrame.Angles(
-                math.rad(math.random(-2, 2)),
-                math.rad(math.random(-3, 3)),
-        end
-    end)
-end
-
-local function DoCameraZoom()
-    pcall(function()
-        local Camera = workspace.CurrentCamera
-        if Camera then
-            local Original = Camera.FieldOfView
-            Camera.FieldOfView = Original + math.random(-5, 5)
-            task.wait(0.3)
-            Camera.FieldOfView = Original
-        end
-    end)
-end
-
-local function EnableAntiAFK()
-    if AntiAFKEnabled then return end
-    AntiAFKEnabled = true
-
-    MouseThread = task.spawn(function()
-        while AntiAFKEnabled do
-            local WaitTime = math.random(MOUSE_INTERVAL_MIN, MOUSE_INTERVAL_MAX)
-            task.wait(WaitTime)
-            if not AntiAFKEnabled then break end
-            DoMouseMove()
-            print("leak by https://discord.gg/TBBAUZu8cW")
-        end
-    end)
-
-    CameraThread = task.spawn(function()
-        while AntiAFKEnabled do
-            local WaitTime = math.random(CAMERA_INTERVAL_MIN, CAMERA_INTERVAL_MAX)
-            task.wait(WaitTime)
-            if not AntiAFKEnabled then break end
-            DoCameraRotation()
-            print("leak by https://discord.gg/TBBAUZu8cW")
-        end
-    end)
-
-    ZoomThread = task.spawn(function()
-        while AntiAFKEnabled do
-            local WaitTime = math.random(ZOOM_INTERVAL_MIN, ZOOM_INTERVAL_MAX)
-            task.wait(WaitTime)
-            if not AntiAFKEnabled then break end
-            DoCameraZoom()
-            print("leak by https://discord.gg/TBBAUZu8cW")
-        end
-    end)
-
-    print("leak by https://discord.gg/TBBAUZu8cW")")
-end
-
-local function DisableAntiAFK()
-    if not AntiAFKEnabled then return end
-    AntiAFKEnabled = false
-
-    if MouseThread then
-        pcall(function() task.cancel(MouseThread) end)
-        MouseThread = nil
-    end
-    if CameraThread then
-        pcall(function() task.cancel(CameraThread) end)
-        CameraThread = nil
-    end
-    if ZoomThread then
-        pcall(function() task.cancel(ZoomThread) end)
-        ZoomThread = nil
-    end
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function ToggleAntiAFK()
-    if AntiAFKEnabled then
-        DisableAntiAFK()
-    else
-        EnableAntiAFK()
-    end
-end
-
-_G.YOKUDO_AntiAFK = {
-    Enable = EnableAntiAFK,
-    Disable = DisableAntiAFK,
-    Toggle = ToggleAntiAFK,
-    IsEnabled = function() return AntiAFKEnabled end,
-
-    MOUSE_INTERVAL_MIN = MOUSE_INTERVAL_MIN,
-    MOUSE_INTERVAL_MAX = MOUSE_INTERVAL_MAX,
-    CAMERA_INTERVAL_MIN = CAMERA_INTERVAL_MIN,
-    CAMERA_INTERVAL_MAX = CAMERA_INTERVAL_MAX,
-    ZOOM_INTERVAL_MIN = ZOOM_INTERVAL_MIN,
-    ZOOM_INTERVAL_MAX = ZOOM_INTERVAL_MAX
-
-print("leak by https://discord.gg/TBBAUZu8cW")")
-
-]=]
-
-_MERGED["Features/WalkSpeed.lua"] = [=[
-
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-
-local Player = Players.LocalPlayer
-
-local WalkSpeedEnabled = false
-local WalkSpeedValue = 50
-local OriginalWalkSpeed = 16
-local Connection = nil
-
-local function GetHumanoid()
-    local Char = Player.Character
-    if not Char then return nil end
-    return Char:FindFirstChildOfClass("Humanoid")
-end
-
-local function ApplyWalkSpeed()
-    local Hum = GetHumanoid()
-    if Hum then
-        Hum.WalkSpeed = WalkSpeedValue
-    end
-end
-
-local function StopWalkSpeed()
-    local Hum = GetHumanoid()
-    if Hum then
-        Hum.WalkSpeed = OriginalWalkSpeed
-    end
-    if Connection then
-        Connection:Disconnect()
-        Connection = nil
-    end
-end
-
-local function StartWalkSpeed()
-    local Hum = GetHumanoid()
-    if Hum then
-        OriginalWalkSpeed = Hum.WalkSpeed
-    end
-
-    ApplyWalkSpeed()
-
-    if Connection then
-        Connection:Disconnect()
-    end
-
-    Connection = RunService.Heartbeat:Connect(function()
-        if WalkSpeedEnabled then
-            ApplyWalkSpeed()
-        end
-    end)
-end
-
-local function SetWalkSpeedValue(Value)
-    WalkSpeedValue = math.clamp(Value, 50, 1000)
-    if WalkSpeedEnabled then
-        ApplyWalkSpeed()
-    end
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function ToggleWalkSpeed()
-    WalkSpeedEnabled = not WalkSpeedEnabled
-
-    if WalkSpeedEnabled then
-        StartWalkSpeed()
-        print("leak by https://discord.gg/TBBAUZu8cW")")
-    else
-        StopWalkSpeed()
-        print("leak by https://discord.gg/TBBAUZu8cW")
-    end
-end
-
-local function EnableWalkSpeed()
-    WalkSpeedEnabled = true
-    StartWalkSpeed()
-    print("leak by https://discord.gg/TBBAUZu8cW")")
-end
-
-local function DisableWalkSpeed()
-    WalkSpeedEnabled = false
-    StopWalkSpeed()
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-_G.YOKUDO_WalkSpeed = {
-    Toggle = ToggleWalkSpeed,
-    Enable = EnableWalkSpeed,
-    Disable = DisableWalkSpeed,
-    SetValue = SetWalkSpeedValue,
-    IsEnabled = function() return WalkSpeedEnabled end,
-    GetValue = function() return WalkSpeedValue end
-
-print("leak by https://discord.gg/TBBAUZu8cW")")
-
-]=]
-
-_MERGED["Features/AntiTrap.lua"] = [=[
-
-local AntiTrapEnabled = false
-
-local function RemoveDebrisChildren()
-    local Folder = workspace:FindFirstChild("__DEBRIS")
-    if not Folder then return end
-
-    for _, child in ipairs(Folder:GetChildren()) do
-        pcall(function()
-            child:Destroy()
-        end)
-    end
-end
-
-local function EnableAntiTrap()
-    if AntiTrapEnabled then return end
-    AntiTrapEnabled = true
-
-    RemoveDebrisChildren()
-
-    task.spawn(function()
-        while AntiTrapEnabled do
-            task.wait(1)
-            if AntiTrapEnabled then
-                RemoveDebrisChildren()
-            end
-        end
-    end)
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function DisableAntiTrap()
-    AntiTrapEnabled = false
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function ToggleAntiTrap()
-    if AntiTrapEnabled then
-        DisableAntiTrap()
-    else
-        EnableAntiTrap()
-    end
-end
-
-_G.YOKUDO_AntiTrap = {
-    Toggle = ToggleAntiTrap,
-    Enable = EnableAntiTrap,
-    Disable = DisableAntiTrap,
-    IsEnabled = function() return AntiTrapEnabled end
-
-print("leak by https://discord.gg/TBBAUZu8cW")
-
-]=]
-
-_MERGED["Features/GodMode.lua"] = [=[
-
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-
-local Player = Players.LocalPlayer
-
-local GodModeEnabled = false
-local GodModeConnection = nil
-local GodMode = true
-
-local function RunGodMode()
-    local Character = Player.Character
-    if not Character then return end
-
-    local OldHumanoid = Character:FindFirstChildOfClass("Humanoid")
-    if not OldHumanoid then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        return
-    end
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-    print("leak by https://discord.gg/TBBAUZu8cW")
-    print("leak by https://discord.gg/TBBAUZu8cW")
-
-    local SavedJumpProperties = {}
-
-    local function SaveJumpProperty(Property)
-        local Success, Value = pcall(function()
-            return OldHumanoid[Property]
-        end)
-        if Success then
-            SavedJumpProperties[Property] = Value
-        end
-    end
-
-    SaveJumpProperty("JumpPower")
-    SaveJumpProperty("JumpHeight")
-    SaveJumpProperty("UseJumpPower")
-
-    local SavedEvaluateStateMachine
-    pcall(function()
-        SavedEvaluateStateMachine = OldHumanoid.EvaluateStateMachine
-    end)
-
-    local SavedStates = {}
-    local States = {
-        Enum.HumanoidStateType.FallingDown,
-        Enum.HumanoidStateType.Running,
-        Enum.HumanoidStateType.RunningNoPhysics,
-        Enum.HumanoidStateType.Climbing,
-        Enum.HumanoidStateType.StrafingNoPhysics,
-        Enum.HumanoidStateType.Ragdoll,
-        Enum.HumanoidStateType.GettingUp,
-        Enum.HumanoidStateType.Jumping,
-        Enum.HumanoidStateType.Landed,
-        Enum.HumanoidStateType.Flying,
-        Enum.HumanoidStateType.Freefall,
-        Enum.HumanoidStateType.Seated,
-        Enum.HumanoidStateType.PlatformStanding,
-        Enum.HumanoidStateType.Dead,
-        Enum.HumanoidStateType.Swimming,
-        Enum.HumanoidStateType.Physics,
-
-    for _, State in ipairs(States) do
-        local Success, Enabled = pcall(function()
-            return OldHumanoid:GetStateEnabled(State)
-        end)
-        if Success then
-            SavedStates[State] = Enabled
-        end
-    end
-
-    local NewHumanoid = OldHumanoid:Clone()
-    if not NewHumanoid then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        return
-    end
-    NewHumanoid.Name = OldHumanoid.Name
-
-    for _, Child in ipairs(OldHumanoid:GetChildren()) do
-        local ExistingCloneChild = NewHumanoid:FindFirstChild(Child.Name)
-        if ExistingCloneChild then
-            pcall(function()
-                ExistingCloneChild:Destroy()
-            end)
-        end
-        pcall(function()
-            Child.Parent = NewHumanoid
-        end)
-    end
-
-    OldHumanoid:Destroy()
-    task.wait()
-    NewHumanoid.Parent = Character
-    task.wait()
-
-    if not NewHumanoid.Parent then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        return
-    end
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-
-    pcall(function()
-        NewHumanoid.UseJumpPower = SavedJumpProperties.UseJumpPower
-    end)
-    pcall(function()
-        NewHumanoid.JumpPower = SavedJumpProperties.JumpPower
-    end)
-    pcall(function()
-        NewHumanoid.JumpHeight = SavedJumpProperties.JumpHeight
-    end)
-
-    pcall(function()
-        if SavedEvaluateStateMachine ~= nil then
-            NewHumanoid.EvaluateStateMachine = SavedEvaluateStateMachine
-        end
-    end)
-
-    for State, Enabled in pairs(SavedStates) do
-        pcall(function()
-            NewHumanoid:SetStateEnabled(State, Enabled)
-        end)
-    end
-
-    local Animator = NewHumanoid:FindFirstChildOfClass("Animator")
-    if not Animator then
-        Animator = Instance.new("Animator")
-        Animator.Parent = NewHumanoid
-    end
-    print("leak by https://discord.gg/TBBAUZu8cW")
-
-    local Animate = Character:FindFirstChild("Animate")
-    if Animate then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        pcall(function()
-            Animate.Disabled = true
-        end)
-        task.wait()
-        pcall(function()
-            Animate.Disabled = false
-        end)
-        print("leak by https://discord.gg/TBBAUZu8cW")
-    end
-
-    task.wait(0.15)
-
-    local function LockHealth()
-        if GodMode and NewHumanoid and NewHumanoid.Parent then
-            pcall(function()
-                NewHumanoid.MaxHealth = math.huge
-                NewHumanoid.Health = math.huge
-            end)
-        end
-    end
-
-    local function BlockDeathState()
-        if not NewHumanoid or not NewHumanoid.Parent then return end
-        pcall(function()
-            NewHumanoid:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
-        end)
-        pcall(function()
-            NewHumanoid.BreakJointsOnDeath = false
-        end)
-        pcall(function()
-            NewHumanoid.RequiresNeck = false
-        end)
-    end
-
-    local function BindAntiDeath(Humanoid)
-        if not Humanoid then return end
-        Humanoid.HealthChanged:Connect(function(Health)
-            if GodMode and Humanoid and Humanoid.Parent then
-                if Health < Humanoid.MaxHealth then
-                    pcall(function()
-                        Humanoid.Health = Humanoid.MaxHealth
-                    end)
-                end
-            end
-        end)
-        Humanoid.Died:Connect(function()
-            if GodMode and Humanoid and Humanoid.Parent then
-                pcall(function()
-                    Humanoid.Health = Humanoid.MaxHealth
-                end)
-            end
-        end)
-    end
-
-    LockHealth()
-    BlockDeathState()
-    BindAntiDeath(NewHumanoid)
-
-    local function RefreshControls()
-        local PlayerScripts = Player:FindFirstChild("PlayerScripts")
-        if not PlayerScripts then return end
-        local PlayerModule = PlayerScripts:FindFirstChild("PlayerModule")
-        if not PlayerModule then return end
-        local Success, Module = pcall(function()
-            return require(PlayerModule)
-        end)
-        if not Success or not Module then return end
-        local Controls
-        pcall(function()
-            Controls = Module:GetControls()
-        end)
-        if not Controls then return end
-        pcall(function()
-            Controls:OnCharacterAdded(Character)
-        end)
-        task.wait()
-        pcall(function()
-            Controls:UpdateActiveControlModuleEnabled()
-        end)
-    end
-
-    RefreshControls()
-
-    pcall(function()
-        local Camera = workspace.CurrentCamera
-        if Camera then
-            Camera.CameraSubject = NewHumanoid
-        end
-    end)
-
-    task.wait(0.25)
-
-    if not Character.Parent then return end
-
-    local CurrentHumanoid = Character:FindFirstChildOfClass("Humanoid")
-    if CurrentHumanoid ~= NewHumanoid then return end
-
-    pcall(function()
-        NewHumanoid.UseJumpPower = SavedJumpProperties.UseJumpPower
-    end)
-    pcall(function()
-        NewHumanoid.JumpPower = SavedJumpProperties.JumpPower
-    end)
-    pcall(function()
-        NewHumanoid.JumpHeight = SavedJumpProperties.JumpHeight
-    end)
-    pcall(function()
-        if SavedEvaluateStateMachine ~= nil then
-            NewHumanoid.EvaluateStateMachine = SavedEvaluateStateMachine
-        end
-    end)
-
-    for State, Enabled in pairs(SavedStates) do
-        pcall(function()
-            NewHumanoid:SetStateEnabled(State, Enabled)
-        end)
-    end
-
-    LockHealth()
-    BlockDeathState()
-    RefreshControls()
-
-    pcall(function()
-        local Camera = workspace.CurrentCamera
-        if Camera then
-            Camera.CameraSubject = NewHumanoid
-        end
-    end)
-
-    local CurrentAnimate = Character:FindFirstChild("Animate")
-    if CurrentAnimate then
-        pcall(function()
-            CurrentAnimate.Disabled = true
-        end)
-        task.wait()
-        pcall(function()
-            CurrentAnimate.Disabled = false
-        end)
-    end
-
-    if GodModeConnection then
-        GodModeConnection:Disconnect()
-        GodModeConnection = nil
-    end
-
-    GodModeConnection = RunService.Heartbeat:Connect(function()
-        if not GodModeEnabled then return end
-
-        local Char = Player.Character
-        if not Char then return end
-
-        local Hum = Char:FindFirstChildOfClass("Humanoid")
-        if not Hum then return end
-
-        pcall(function()
-            if Hum.Health < Hum.MaxHealth then
-                Hum.Health = Hum.MaxHealth
-            end
-            Hum.MaxHealth = math.huge
-            Hum.Health = math.huge
-            Hum:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
-            Hum.BreakJointsOnDeath = false
-            Hum.RequiresNeck = false
-        end)
-    end)
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-    print("leak by https://discord.gg/TBBAUZu8cW")
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function EnableGodMode()
-    GodModeEnabled = true
-    task.spawn(RunGodMode)
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function DisableGodMode()
-    GodModeEnabled = false
-    if GodModeConnection then
-        GodModeConnection:Disconnect()
-        GodModeConnection = nil
-    end
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function ToggleGodMode()
-    if GodModeEnabled then
-        DisableGodMode()
-    else
-        EnableGodMode()
-    end
-end
-
-_G.YOKUDO_GodMode = {
-    Toggle = ToggleGodMode,
-    Enable = EnableGodMode,
-    Disable = DisableGodMode,
-    IsEnabled = function() return GodModeEnabled end
-
-print("leak by https://discord.gg/TBBAUZu8cW")
-
-]=]
-
-_MERGED["Features/TeleportSystem.lua"] = [=[
-
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
-
-local Player = Players.LocalPlayer
-local Container = workspace:WaitForChild("AreaEggSlotsClient")
-
-local Config = {
-    TeleportSpeed = 300,
-
-    NearOffset = 20,
-
-    FlyOffset = 3,
-    ShotDistance = 25,
-    LockAbove = 1,
-    ArriveDistance = 2,
-    SafeStopDistance = 5,
-
-    Timeout = 20,
-    CollectInterval = 0.05,
-    TargetCollectTimeout = 10,
-    MaxRecoveryAttempts = 10000,
-
-    BodyVelocityP = 5000,
-    BodyGyroP = 50000,
-    BodyGyroD = 2000,
-
-    SafeZone = Vector3.new(533, 70, -366),
-    LockPosition = Vector3.new(607.6259155273438, 70.57420349121094, -326.8830261230469),
-
-    SearchPrefix = "FirstAreaEgg",
-    PositionThreshold = 1,
-
-local CollectEvent = ReplicatedStorage.Packages.Networking:FindFirstChild("RF/EggWorld/AskFieldEggCarry")
-local ForestStrike = ReplicatedStorage.Packages.Networking:FindFirstChild("RE/GuardPatrol/ForestStrike")
-
-if not CollectEvent then
-    print("leak by https://discord.gg/TBBAUZu8cW")
-    return
-end
-
-print("leak by https://discord.gg/TBBAUZu8cW")
-
-local State = {
-    Running = false,
-    Step = "idle",
-    Mode = "none",
-    Method = "TeleportFly",
-    TargetUid = nil,
-
-    FlySequence = 0,
-
-    TweenConnection = nil,
-    FlyConnection = nil,
-    LockConnection = nil,
-    BodyVelocity = nil,
-    BodyGyro = nil,
-    ActiveHeartbeat = nil,
-
-    FirstEggList = {},
-    FirstEggUid = nil,
-    FirstEggSlotKey = nil,
-
-    SavedTargetPosition = nil,
-    TargetLockedCFrame = nil,
-
-    FlyTargetStarted = false,
-    CollectDone = false,
-    TargetCollected = false,
-    RemotesFired = false,
-    RecoveryTriggered = false,
-    RecoveryAttempts = 0,
-
-    CollectAttempts = 0,
-    CollectTime = 0,
-    TargetCollectStartTime = 0,
-
-    PlayerGui = nil,
-    DropHeldEgg = nil,
-    DropHeldEggConnection = nil,
-
-    RagdollEnabled = false,
-    RagdollConnection = nil,
-    ForceUpConnection = nil,
-
-    SavedWalkSpeed = nil,
-    SavedJumpPower = nil,
-    SavedJumpHeight = nil,
-    SavedUseJumpPower = nil,
-
-local function GetHumanoid()
-    local Char = Player.Character
-    if not Char then return nil, nil end
-    return Char:FindFirstChildOfClass("Humanoid"), Char:FindFirstChild("HumanoidRootPart")
-end
-
-local function GetPosition(Object)
-    if not Object then return nil end
-    if Object:IsA("Model") then
-        if Object.PrimaryPart then return Object.PrimaryPart.Position end
-        local Part = Object:FindFirstChildWhichIsA("BasePart")
-        if Part then return Part.Position end
-        for _, Desc in ipairs(Object:GetDescendants()) do
-            if Desc:IsA("BasePart") then return Desc.Position end
-        end
-    elseif Object:IsA("BasePart") then
-        return Object.Position
-    end
-    return nil
-end
-
-local function SaveStats()
-    local Hum = GetHumanoid()
-    if not Hum then return end
-    if State.SavedWalkSpeed == nil then State.SavedWalkSpeed = Hum.WalkSpeed end
-    if State.SavedJumpPower == nil then State.SavedJumpPower = Hum.JumpPower end
-    if State.SavedJumpHeight == nil then State.SavedJumpHeight = Hum.JumpHeight end
-    if State.SavedUseJumpPower == nil then State.SavedUseJumpPower = Hum.UseJumpPower end
-end
-
-local function RestoreStats()
-    local Hum = GetHumanoid()
-    if not Hum then return end
-    if State.SavedWalkSpeed ~= nil then pcall(function() Hum.WalkSpeed = State.SavedWalkSpeed end) end
-    if State.SavedJumpPower ~= nil then pcall(function() Hum.JumpPower = State.SavedJumpPower end) end
-    if State.SavedJumpHeight ~= nil then pcall(function() Hum.JumpHeight = State.SavedJumpHeight end) end
-    if State.SavedUseJumpPower ~= nil then pcall(function() Hum.UseJumpPower = State.SavedUseJumpPower end) end
-end
-
-local function ForceUp()
-    local Hum, Root = GetHumanoid()
-    if not Hum or not Root then return end
-    pcall(function()
-        if Hum:GetState() == Enum.HumanoidStateType.Physics then
-            Hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-        end
-        Hum:SetStateEnabled(Enum.HumanoidStateType.Physics, false)
-        Hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
-        Hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
-        Hum:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
-        Hum.PlatformStand = false
-        Hum.Sit = false
-        Root.AssemblyLinearVelocity = Vector3.zero
-        Root.AssemblyAngularVelocity = Vector3.zero
-        Root.CanCollide = true
-        Hum.BreakJointsOnDeath = false
-        Hum.RequiresNeck = false
-    end)
-end
-
-local function CleanupRagdollConstraints()
-    local Char = Player.Character
-    if not Char then return end
-    pcall(function()
-        for _, d in ipairs(Char:GetDescendants()) do
-            if d.Name:find("RagdollConstraint") or d.Name:find("RagdollAttachment") then
-                d:Destroy()
-            end
-        end
-        for _, d in ipairs(Char:GetDescendants()) do
-            if d:IsA("Motor6D") then d.Enabled = true end
-        end
-    end)
-end
-
-local function EnableRagdollBypass()
-    if State.RagdollEnabled then return end
-    State.RagdollEnabled = true
-
-    State.RagdollConnection = RunService.Heartbeat:Connect(function()
-        if not State.RagdollEnabled then return end
-        ForceUp()
-    end)
-
-    State.ForceUpConnection = task.spawn(function()
-        while State.RagdollEnabled do
-            task.wait(0.1)
-            ForceUp()
-            CleanupRagdollConstraints()
-        end
-    end)
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function DisableRagdollBypass()
-    if not State.RagdollEnabled then return end
-    State.RagdollEnabled = false
-    if State.RagdollConnection then
-        State.RagdollConnection:Disconnect()
-        State.RagdollConnection = nil
-    end
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function CleanupMovers(KeepPlatformStand)
-    if State.TweenConnection then
-        pcall(function() State.TweenConnection:Cancel() end)
-        State.TweenConnection = nil
-    end
-    if State.FlyConnection then
-        State.FlyConnection:Disconnect()
-        State.FlyConnection = nil
-    end
-    if State.LockConnection then
-        State.LockConnection:Disconnect()
-        State.LockConnection = nil
-    end
-    if State.BodyVelocity then
-        pcall(function()
-            State.BodyVelocity.Velocity = Vector3.zero
-            State.BodyVelocity.MaxForce = Vector3.zero
-        end)
-        State.BodyVelocity:Destroy()
-        State.BodyVelocity = nil
-    end
-    if State.BodyGyro then
-        pcall(function() State.BodyGyro.MaxTorque = Vector3.zero end)
-        State.BodyGyro:Destroy()
-        State.BodyGyro = nil
-    end
-
-    local Hum, Root = GetHumanoid()
-    if Root then
-        for _, c in ipairs(Root:GetChildren()) do
-            if c.Name == "YokudoBV" or c.Name == "YokudoBG" then
-                pcall(function() c:Destroy() end)
-            end
-        end
-    end
-
-    if Hum and not KeepPlatformStand then
-        pcall(function()
-            Hum.PlatformStand = false
-            Hum.Sit = false
-        end)
-    end
-
-    if Root then
-        pcall(function()
-            Root.AssemblyLinearVelocity = Vector3.zero
-            Root.AssemblyAngularVelocity = Vector3.zero
-        end)
-    end
-end
-
-local function StartLock(Position)
-    if not Position then return end
-    State.TargetLockedCFrame = CFrame.new(Position + Vector3.new(0, Config.LockAbove, 0))
-
-    if State.LockConnection then State.LockConnection:Disconnect() end
-
-    State.LockConnection = RunService.Heartbeat:Connect(function()
-        if not State.Running then
-            if State.LockConnection then State.LockConnection:Disconnect() State.LockConnection = nil end
-            return
-        end
-        local _, Root = GetHumanoid()
-        if not Root then return end
-        Root.CFrame = State.TargetLockedCFrame
-        Root.AssemblyLinearVelocity = Vector3.zero
-        Root.AssemblyAngularVelocity = Vector3.zero
-    end)
-end
-
-local function TweenTeleportDirect(Destination, Callback)
-    State.FlySequence = State.FlySequence + 1
-    local Seq = State.FlySequence
-
-    CleanupMovers()
-
-    local Hum, Root = GetHumanoid()
-    if not Hum or not Root or Hum.Health <= 0 then
-        if Callback then Callback() end
-        return
-    end
-
-    local FlyPos = Vector3.new(Destination.X, Destination.Y + Config.FlyOffset, Destination.Z)
-    local TargetCFrame = CFrame.new(FlyPos)
-
-    Hum.PlatformStand = true
-
-    local Distance = (FlyPos - Root.Position).Magnitude
-    local Duration = Distance / Config.TeleportSpeed
-
-    print(string.format("[YOKUDO] Tween Direct | Dist: %.0f | Speed: %d | Duration: %.3fs",
-        Distance, Config.TeleportSpeed, Duration))
-
-    local Tween = TweenService:Create(
-        Root,
-        TweenInfo.new(Duration, Enum.EasingStyle.Linear, Enum.EasingDirection.Out),
-        { CFrame = TargetCFrame }
-    State.TweenConnection = Tween
-    Tween:Play()
-
-    Tween.Completed:Wait()
-
-    if Seq ~= State.FlySequence then return end
-    if not State.Running then CleanupMovers() return end
-
-    local Hum2, Root2 = GetHumanoid()
-    if not Hum2 or not Root2 or Hum2.Health <= 0 then CleanupMovers() return end
-
-    Root2.CFrame = TargetCFrame
-    Root2.AssemblyLinearVelocity = Vector3.zero
-    Root2.AssemblyAngularVelocity = Vector3.zero
-
-    task.wait(0.05)
-
-    CleanupMovers(true)
-
-    if Callback then Callback() end
-end
-
-local function FlyTP(Destination, UseShotTP, IsSafeZone, Callback)
-    State.FlySequence = State.FlySequence + 1
-    local Seq = State.FlySequence
-
-    CleanupMovers()
-
-    local Hum, Root = GetHumanoid()
-    if not Hum or not Root or Hum.Health <= 0 then return end
-
-    local FlyPos = Vector3.new(Destination.X, Destination.Y + Config.FlyOffset, Destination.Z)
-    local LockCFrame = CFrame.new(Destination + Vector3.new(0, Config.LockAbove, 0))
-
-    Hum.PlatformStand = true
-
-    local StartPos = Root.Position
-    local Direction = (FlyPos - StartPos)
-    local TotalDist = Direction.Magnitude
-    local DirUnit = TotalDist > 0 and Direction.Unit or Vector3.new(0, 0, -1)
-
-    local NearPos = FlyPos - (DirUnit * Config.NearOffset)
-    local NearDist = (NearPos - StartPos).Magnitude
-    local NearDuration = NearDist / Config.TeleportSpeed
-
-    local TweenNear = TweenService:Create(
-        Root,
-        TweenInfo.new(NearDuration, Enum.EasingStyle.Linear, Enum.EasingDirection.Out),
-        { CFrame = CFrame.new(NearPos, FlyPos) }
-    State.TweenConnection = TweenNear
-    TweenNear:Play()
-
-    task.spawn(function()
-        TweenNear.Completed:Wait()
-
-        if Seq ~= State.FlySequence then return end
-        if not State.Running then CleanupMovers() return end
-
-        task.wait(0.03)
-
-        local Hum2, Root2 = GetHumanoid()
-        if not Hum2 or not Root2 or Hum2.Health <= 0 then CleanupMovers() return end
-
-        State.BodyVelocity = Instance.new("BodyVelocity")
-        State.BodyVelocity.Name = "YokudoBV"
-        State.BodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-        State.BodyVelocity.P = Config.BodyVelocityP
-        State.BodyVelocity.Velocity = Vector3.zero
-        State.BodyVelocity.Parent = Root2
-
-        State.BodyGyro = Instance.new("BodyGyro")
-        State.BodyGyro.Name = "YokudoBG"
-        State.BodyGyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
-        State.BodyGyro.P = Config.BodyGyroP
-        State.BodyGyro.D = Config.BodyGyroD
-        State.BodyGyro.CFrame = Root2.CFrame
-        State.BodyGyro.Parent = Root2
-
-        local InitDir = (FlyPos - Root2.Position)
-        if InitDir.Magnitude > 1 then
-            State.BodyVelocity.Velocity = InitDir.Unit * Config.TeleportSpeed
-        end
-
-        local StartTime = tick()
-        local ShotDone = false
-
-        State.FlyConnection = RunService.Heartbeat:Connect(function()
-            if Seq ~= State.FlySequence then
-                if State.FlyConnection then State.FlyConnection:Disconnect() State.FlyConnection = nil end
-                return
-            end
-
-            if not State.Running then CleanupMovers() return end
-
-            local Hum3, Root3 = GetHumanoid()
-            if not Hum3 or not Root3 or Hum3.Health <= 0 then CleanupMovers() return end
-            if not State.BodyVelocity or not State.BodyGyro then CleanupMovers() return end
-
-            local CurrentPos = Root3.Position
-            local Dir = FlyPos - CurrentPos
-            local HorizDist = Vector3.new(Dir.X, 0, Dir.Z).Magnitude
-            local VertDist = math.abs(Dir.Y)
-            local TotalDist2 = Dir.Magnitude
-
-            if IsSafeZone and HorizDist <= Config.SafeStopDistance then
-                if State.BodyVelocity then
-                    State.BodyVelocity.Velocity = Vector3.zero
-                    State.BodyVelocity.MaxForce = Vector3.zero
-                end
-                if State.BodyGyro then State.BodyGyro.MaxTorque = Vector3.zero end
-                if State.FlyConnection then State.FlyConnection:Disconnect() State.FlyConnection = nil end
-
-                Root3.CFrame = CFrame.new(Config.SafeZone + Vector3.new(0, Config.FlyOffset, 0))
-                Root3.AssemblyLinearVelocity = Vector3.zero
-                Root3.AssemblyAngularVelocity = Vector3.zero
-
-                task.spawn(function()
-                    task.wait(0.1)
-                    CleanupMovers()
-                    if Callback then Callback() end
-                end)
-                return
-            end
-
-            if not IsSafeZone and UseShotTP and not ShotDone and HorizDist <= Config.ShotDistance then
-                ShotDone = true
-                if State.BodyVelocity then
-                    State.BodyVelocity.Velocity = Vector3.zero
-                    State.BodyVelocity.MaxForce = Vector3.zero
-                end
-                if State.BodyGyro then State.BodyGyro.MaxTorque = Vector3.zero end
-                if State.FlyConnection then State.FlyConnection:Disconnect() State.FlyConnection = nil end
-
-                task.spawn(function()
-                    task.wait(0.05)
-                    CleanupMovers(true)
-                    Root3.CFrame = LockCFrame
-                    Root3.AssemblyLinearVelocity = Vector3.zero
-                    Root3.AssemblyAngularVelocity = Vector3.zero
-                    task.wait(0.05)
-                    StartLock(Destination)
-                    if Callback then Callback() end
-                end)
-                return
-            end
-
-            if HorizDist <= Config.ArriveDistance and VertDist <= 2 then
-                if State.BodyVelocity then
-                    State.BodyVelocity.Velocity = Vector3.zero
-                    State.BodyVelocity.MaxForce = Vector3.zero
-                end
-                if State.BodyGyro then State.BodyGyro.MaxTorque = Vector3.zero end
-                if State.FlyConnection then State.FlyConnection:Disconnect() State.FlyConnection = nil end
-
-                task.spawn(function()
-                    task.wait(0.05)
-                    CleanupMovers(true)
-                    Root3.CFrame = LockCFrame
-                    Root3.AssemblyLinearVelocity = Vector3.zero
-                    Root3.AssemblyAngularVelocity = Vector3.zero
-                    task.wait(0.05)
-                    StartLock(Destination)
-                    if Callback then Callback() end
-                end)
-                return
-            end
-
-            if tick() - StartTime > Config.Timeout then
-                CleanupMovers()
-                if Callback then Callback() end
-                return
-            end
-
-            if TotalDist2 > 1 then
-                State.BodyVelocity.Velocity = Dir.Unit * Config.TeleportSpeed
-            else
-                State.BodyVelocity.Velocity = Vector3.zero
-            end
-
-            State.BodyGyro.CFrame = CFrame.new(CurrentPos, CurrentPos + Vector3.new(Dir.X, 0, Dir.Z))
-        end)
-    end)
-end
-
-local function InstantTP(Destination, Callback)
-    if not Destination then if Callback then Callback() end return end
-
-    State.FlySequence = State.FlySequence + 1
-    CleanupMovers()
-
-    local Hum, Root = GetHumanoid()
-    if not Hum or not Root or Hum.Health <= 0 then return end
-
-    local LockCFrame = CFrame.new(Destination + Vector3.new(0, Config.LockAbove, 0))
-    Hum.PlatformStand = true
-
-    task.spawn(function()
-        task.wait(0.03)
-        Root.CFrame = LockCFrame
-        Root.AssemblyLinearVelocity = Vector3.zero
-        Root.AssemblyAngularVelocity = Vector3.zero
-        task.wait(0.05)
-        StartLock(Destination)
-        if Callback then Callback() end
-    end)
-end
-
-local function TeleportToTarget(TargetPos, Callback)
-    if State.Method == "InstantTeleport" then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        InstantTP(TargetPos, Callback)
-    else
-        print("leak by https://discord.gg/TBBAUZu8cW")")
-        FlyTP(TargetPos, false, false, Callback)
-    end
-end
-
-local function RemoteCollectFirst()
-    if not CollectEvent or not State.FirstEggSlotKey or not State.FirstEggUid then return false end
-    local success = pcall(function()
-        return CollectEvent:InvokeServer({
-            FirstAreaSlotKey = State.FirstEggSlotKey,
-            Uid = State.FirstEggUid
-    end)
-    return success
-end
-
-local function RemoteCollectTarget()
-    if not CollectEvent or not State.TargetUid then return false end
-    local success = pcall(function()
-        return CollectEvent:InvokeServer({ Uid = State.TargetUid })
-    end)
-    return success
-end
-
-local function FireForestStrike()
-    if State.RemotesFired then return end
-    State.RemotesFired = true
-    EnableRagdollBypass()
-
-    pcall(function()
-        ForestStrike:FireServer({
-            EggUid = State.FirstEggUid,
-            GuardCFrame = CFrame.new(Config.LockPosition)
-    end)
-
-    task.spawn(function()
-        for i = 1, 10 do
-            task.wait(0.05)
-            ForceUp()
-            CleanupRagdollConstraints()
-        end
-    end)
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function SetupDropHeldEgg()
-    State.PlayerGui = Player:FindFirstChild("PlayerGui") or Player:WaitForChild("PlayerGui", 5)
-    if not State.PlayerGui then return end
-
-    State.DropHeldEgg = State.PlayerGui:FindFirstChild("DropHeldEgg")
-    if not State.DropHeldEgg then print("leak by https://discord.gg/TBBAUZu8cW") return end
-
-    if State.DropHeldEggConnection then State.DropHeldEggConnection:Disconnect() end
-    State.DropHeldEggConnection = State.DropHeldEgg:GetPropertyChangedSignal("Enabled"):Connect(function()
-        print("leak by https://discord.gg/TBBAUZu8cW")
-    end)
-end
-
-local function IsTargetCollected()
-    return State.DropHeldEgg and State.DropHeldEgg.Enabled == true
-end
-
-local function SearchFirstEggs()
-    State.FirstEggList = {}
-    if not Container then return end
-
-    for _, Slot in ipairs(Container:GetChildren()) do
-        if string.find(Slot.Name, Config.SearchPrefix) then
-            local SlotNum = string.match(Slot.Name, "Slot_(%d+)")
-            if SlotNum then
-                table.insert(State.FirstEggList, {
-                    Slot = Slot,
-                    Uid = Slot.Name,
-                    SlotKey = "Forest:Slot_" .. SlotNum,
-            end
-        end
-    end
-end
-
-local function FindClosestEgg()
-    local _, Root = GetHumanoid()
-    if not Root then return nil end
-
-    local Closest, ClosestDist = nil, 9999
-    for _, Egg in ipairs(State.FirstEggList) do
-        local Pos = GetPosition(Egg.Slot)
-        if Pos then
-            local Dist = (Pos - Root.Position).Magnitude
-            if Dist < ClosestDist then
-                ClosestDist = Dist
-                Closest = Egg
-            end
-        end
-    end
-
-    if Closest then
-        State.FirstEggUid = Closest.Uid
-        State.FirstEggSlotKey = Closest.SlotKey
-    end
-    return Closest
-end
-
-local function IsFirstEggInWorkspace()
-    return State.FirstEggUid and workspace:FindFirstChild(State.FirstEggUid) ~= nil
-end
-
-local function IsFirstEggInContainer()
-    return State.FirstEggUid and Container and Container:FindFirstChild(State.FirstEggUid) ~= nil
-end
-
-local function IsTargetInContainer()
-    return State.TargetUid and Container and Container:FindFirstChild(State.TargetUid) ~= nil
-end
-
-local function IsTargetInWorkspace()
-    return State.TargetUid and workspace:FindFirstChild(State.TargetUid) ~= nil
-end
-
-local function AutoStop()
-    if State.LockConnection then State.LockConnection:Disconnect() State.LockConnection = nil end
-    State.TargetLockedCFrame = nil
-
-    if State.ActiveHeartbeat then State.ActiveHeartbeat:Disconnect() State.ActiveHeartbeat = nil end
-
-    CleanupMovers()
-    DisableRagdollBypass()
-    RestoreStats()
-
-    State.Running = false
-    State.Step = "done"
-    State.FlySequence = State.FlySequence + 1
-
-    State.FirstEggList = {}
-    State.FirstEggUid = nil
-    State.FirstEggSlotKey = nil
-    State.CollectAttempts = 0
-    State.CollectTime = 0
-    State.TargetCollectStartTime = 0
-    State.FlyTargetStarted = false
-    State.CollectDone = false
-    State.TargetCollected = false
-    State.RemotesFired = false
-    State.RecoveryTriggered = false
-    State.RecoveryAttempts = 0
-    State.SavedTargetPosition = nil
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function StartFlyToTarget()
-    if State.FlyTargetStarted then return end
-    State.FlyTargetStarted = true
-    State.Step = "to_target"
-
-    local TargetPos
-    if State.Mode == "spawn" then
-        local Egg = Container and Container:FindFirstChild(State.TargetUid)
-        if Egg then TargetPos = GetPosition(Egg) end
-    elseif State.Mode == "workspace" then
-        TargetPos = State.SavedTargetPosition
-        if not TargetPos then
-            local Egg = workspace:FindFirstChild(State.TargetUid)
-            if Egg then
-                TargetPos = GetPosition(Egg)
-                State.SavedTargetPosition = TargetPos
-            end
-        end
-    end
-
-    if not TargetPos then AutoStop() return end
-
-    TeleportToTarget(TargetPos, function()
-        State.TargetCollected = false
-        State.CollectTime = 0
-        State.CollectAttempts = 0
-        State.RecoveryTriggered = false
-        State.TargetCollectStartTime = tick()
-        State.Step = "collect_target"
-    end)
-end
-
-local function FlyToTargetAgain()
-    State.RecoveryAttempts = State.RecoveryAttempts + 1
-    if State.RecoveryAttempts > Config.MaxRecoveryAttempts then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        AutoStop()
-        return
-    end
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-    State.Step = "recovery"
-
-    State.FlySequence = State.FlySequence + 1
-    CleanupMovers()
-
-    local TargetPos
-    if IsTargetInContainer() then
-        State.Mode = "spawn"
-        local Egg = Container:FindFirstChild(State.TargetUid)
-        if Egg then TargetPos = GetPosition(Egg) end
-    elseif IsTargetInWorkspace() then
-        State.Mode = "workspace"
-        local Egg = workspace:FindFirstChild(State.TargetUid)
-        if Egg then
-            TargetPos = GetPosition(Egg)
-            State.SavedTargetPosition = TargetPos
-        end
-    else
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        AutoStop()
-        return
-    end
-
-    if not TargetPos then AutoStop() return end
-
-    State.RecoveryTriggered = false
-    State.TargetCollected = false
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-    TweenTeleportDirect(TargetPos, function()
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        State.TargetCollected = false
-        State.CollectTime = 0
-        State.CollectAttempts = 0
-        State.RecoveryTriggered = false
-        State.RemotesFired = false
-        State.TargetCollectStartTime = tick()
-        State.Step = "collect_target"
-    end)
-end
-
-local function FlyToSafeZone()
-    State.Step = "to_safe"
-    State.RecoveryTriggered = false
-    State.TargetCollected = false
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-
-    FlyTP(Config.SafeZone, false, true, function()
-        print("leak by https://discord.gg/TBBAUZu8cW")
-
-        if State.LockConnection then State.LockConnection:Disconnect() State.LockConnection = nil end
-        State.TargetLockedCFrame = nil
-
-        if State.ActiveHeartbeat then State.ActiveHeartbeat:Disconnect() State.ActiveHeartbeat = nil end
-
-        CleanupMovers()
-        DisableRagdollBypass()
-        RestoreStats()
-
-        State.Running = false
-        State.Step = "idle"
-        State.Mode = "none"
-        State.FlySequence = State.FlySequence + 1
-
-        State.FirstEggList = {}
-        State.FirstEggUid = nil
-        State.FirstEggSlotKey = nil
-        State.CollectAttempts = 0
-        State.CollectTime = 0
-        State.TargetCollectStartTime = 0
-        State.FlyTargetStarted = false
-        State.CollectDone = false
-        State.TargetCollected = false
-        State.RemotesFired = false
-        State.RecoveryTriggered = false
-        State.RecoveryAttempts = 0
-        State.SavedTargetPosition = nil
-
-        print("leak by https://discord.gg/TBBAUZu8cW")
-    end)
-end
-
-local function StartActiveHeartbeat()
-    if State.ActiveHeartbeat then State.ActiveHeartbeat:Disconnect() end
-
-    State.ActiveHeartbeat = RunService.Heartbeat:Connect(function()
-        if not State.Running then return end
-
-        local Hum, Root = GetHumanoid()
-        if not Hum or not Root or Hum.Health <= 0 then return end
-
-        if State.Step == "collect_first" and not State.CollectDone then
-            if IsFirstEggInWorkspace() then
-                State.CollectDone = true
-                FireForestStrike()
-                State.Step = "wait_spawn_back"
-                return
-            end
-
-            if tick() - State.CollectTime > Config.CollectInterval then
-                State.CollectTime = tick()
-                if IsFirstEggInContainer() then
-                    RemoteCollectFirst()
-                    State.CollectAttempts = State.CollectAttempts + 1
-                elseif IsFirstEggInWorkspace() then
-                    State.CollectDone = true
-                    FireForestStrike()
-                    State.Step = "wait_spawn_back"
-                end
-            end
-        end
-
-        if State.Step == "wait_spawn_back" and not State.FlyTargetStarted then
-            if IsFirstEggInContainer() then
-                task.spawn(function()
-                    task.wait(0.05)
-                    StartFlyToTarget()
-                end)
-            end
-        end
-
-        if State.Step == "collect_target" and not State.TargetCollected then
-            if IsTargetCollected() then
-                print("leak by https://discord.gg/TBBAUZu8cW")")
-                State.TargetCollected = true
-                State.RecoveryTriggered = false
-                task.spawn(function() task.wait(0.05) FlyToSafeZone() end)
-                return
-            end
-
-            if State.Mode == "spawn" then
-                if workspace:FindFirstChild(State.TargetUid) then
-                    State.TargetCollected = true
-                    task.spawn(function() task.wait(0.05) FlyToSafeZone() end)
-                    return
-                end
-            elseif State.Mode == "workspace" and State.SavedTargetPosition then
-                local Egg = workspace:FindFirstChild(State.TargetUid)
-                if Egg then
-                    local Pos = GetPosition(Egg)
-                    if Pos and (Pos - State.SavedTargetPosition).Magnitude >= Config.PositionThreshold then                        State.TargetCollected = true
-                        task.spawn(function() task.wait(0.05) FlyToSafeZone() end)
-                        return
-                    end
-                end
-            end
-
-            if tick() - State.CollectTime > Config.CollectInterval then
-                State.CollectTime = tick()
-                RemoteCollectTarget()
-                State.CollectAttempts = State.CollectAttempts + 1
-            end
-
-            if tick() - State.TargetCollectStartTime > Config.TargetCollectTimeout then
-                print("leak by https://discord.gg/TBBAUZu8cW")
-                if not State.RecoveryTriggered then
-                    State.RecoveryTriggered = true
-                    task.spawn(function() task.wait(0.05) FlyToTargetAgain() end)
-                end
-            end
-        end
-
-        if State.Step == "to_safe" then
-            if not IsTargetCollected() then
-                if not State.RecoveryTriggered then
-                    State.RecoveryTriggered = true
-                    print("leak by https://discord.gg/TBBAUZu8cW")
-                    task.spawn(function() task.wait(0.05) FlyToTargetAgain() end)
-                end
-            else
-                State.RecoveryTriggered = false
-            end
-        end
-    end)
-end
-
-local function StartProcess()
-    State.Running = true
-    State.Step = "search"
-    State.FlySequence = 0
-
-    State.CollectAttempts = 0
-    State.CollectTime = 0
-    State.TargetCollectStartTime = 0
-    State.FlyTargetStarted = false
-    State.CollectDone = false
-    State.TargetCollected = false
-    State.RemotesFired = false
-    State.RecoveryTriggered = false
-    State.RecoveryAttempts = 0
-    State.SavedTargetPosition = nil
-    State.TargetLockedCFrame = nil
-
-    SetupDropHeldEgg()
-    SaveStats()
-    EnableRagdollBypass()
-
-    if IsTargetInContainer() then
-        State.Mode = "spawn"
-        print("leak by https://discord.gg/TBBAUZu8cW")
-    elseif IsTargetInWorkspace() then
-        State.Mode = "workspace"
-        local Egg = workspace:FindFirstChild(State.TargetUid)
-        if Egg then State.SavedTargetPosition = GetPosition(Egg) end
-        print("leak by https://discord.gg/TBBAUZu8cW")
-    else
-        local Waited = 0
-        while State.Running and not IsTargetInContainer() and not IsTargetInWorkspace() do
-            task.wait(0.2)
-            Waited = Waited + 0.2
-            if Waited > 30 then AutoStop() return end
-        end
-        if IsTargetInContainer() then
-            State.Mode = "spawn"
-        elseif IsTargetInWorkspace() then
-            State.Mode = "workspace"
-            local Egg = workspace:FindFirstChild(State.TargetUid)
-            if Egg then State.SavedTargetPosition = GetPosition(Egg) end
-        end
-    end
-
-    SearchFirstEggs()
-    if #State.FirstEggList == 0 then AutoStop() return end
-
-    local Closest = FindClosestEgg()
-    if not Closest then AutoStop() return end
-
-    local EggPos = GetPosition(Closest.Slot)
-    if not EggPos then AutoStop() return end
-
-    State.Step = "fly_first"
-    StartActiveHeartbeat()
-
-    print("leak by https://discord.gg/TBBAUZu8cW")")
-    FlyTP(EggPos, true, false, function()
-        State.CollectDone = false
-        State.CollectTime = 0
-        State.Step = "collect_first"
-    end)
-end
-
-local function FullReset()
-    if State.LockConnection then State.LockConnection:Disconnect() State.LockConnection = nil end
-    State.TargetLockedCFrame = nil
-
-    if State.ActiveHeartbeat then State.ActiveHeartbeat:Disconnect() State.ActiveHeartbeat = nil end
-
-    if State.DropHeldEggConnection then
-        State.DropHeldEggConnection:Disconnect()
-        State.DropHeldEggConnection = nil
-    end
-    State.DropHeldEgg = nil
-    State.PlayerGui = nil
-
-    CleanupMovers()
-    DisableRagdollBypass()
-    RestoreStats()
-
-    State.Running = false
-    State.Step = "idle"
-    State.Mode = "none"
-    State.FlySequence = State.FlySequence + 1
-
-    State.FirstEggList = {}
-    State.FirstEggUid = nil
-    State.FirstEggSlotKey = nil
-    State.CollectAttempts = 0
-    State.CollectTime = 0
-    State.TargetCollectStartTime = 0
-    State.FlyTargetStarted = false
-    State.CollectDone = false
-    State.TargetCollected = false
-    State.RemotesFired = false
-    State.RecoveryTriggered = false
-    State.RecoveryAttempts = 0
-    State.SavedTargetPosition = nil
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local TeleportSystem = {}
-
-function TeleportSystem.Enable()
-    if State.Running then return end
-    if not CollectEvent then print("leak by https://discord.gg/TBBAUZu8cW") return end
-    if not State.TargetUid then print("leak by https://discord.gg/TBBAUZu8cW") return end
-
-    FullReset()
-    StartProcess()
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-function TeleportSystem.Disable()
-    FullReset()
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-function TeleportSystem.SetTargetId(Id)
-    State.TargetUid = Id
-    print("leak by https://discord.gg/TBBAUZu8cW"))
-end
-
-function TeleportSystem.SetSpeed(Value)
-    Value = math.clamp(Value, 50, 1100)
-    Config.TeleportSpeed = Value
-    print("leak by https://discord.gg/TBBAUZu8cW"))
-end
-
-function TeleportSystem.SetMethod(Method)
-    State.Method = (Method == "InstantTeleport") and "InstantTeleport" or "TeleportFly"
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-function TeleportSystem.GetMethod() return State.Method end
-function TeleportSystem.GetSpeed() return Config.TeleportSpeed end
-function TeleportSystem.IsEnabled() return State.Running end
-function TeleportSystem.GetTargetId() return State.TargetUid end
-
-_G.YOKUDO_TeleportSystem = TeleportSystem
-
-print("leak by https://discord.gg/TBBAUZu8cW")")
-
-]=]
-
-_MERGED["Features/AutoFarm.lua"] = [=[
-
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local Player = Players.LocalPlayer
-local Container = workspace:WaitForChild("AreaEggSlotsClient")
-
-local Cache = {
-    MeshIdMap = {},
-    MeshIdMapBuilt = false,
-    PetData = {},
-    UidCategory = {},
-
-local AutoFarmEnabled = false
-local SelectedEgg = nil
-local EggList = {}
-
-local Assets = ReplicatedStorage:WaitForChild("Data"):WaitForChild("Assets")
-local Configs = Assets:WaitForChild("Configs")
-local EggModels = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Models"):WaitForChild("Eggs")
-
-local MutationsModule = nil
-pcall(function()
-    MutationsModule = require(ReplicatedStorage.Shared.Modules.Mutations)
-end)
-
-local function BuildMeshIdMap()
-    if Cache.MeshIdMapBuilt then return end
-
-    for _, Config in ipairs(Configs:GetChildren()) do
-        local Success, Module = pcall(function()
-            return require(Config)
-        end)
-        if Success and Module and Module.Egg then
-            local ModelName = Module.Egg.ModelName or Config.Name
-            local EggTemplate = EggModels:FindFirstChild(ModelName)
-            if EggTemplate then
-                for _, descendant in ipairs(EggTemplate:GetDescendants()) do
-                    if descendant:IsA("MeshPart") and descendant.MeshId ~= "" then
-                        Cache.MeshIdMap[descendant.MeshId] = Config.Name
-                    end
-                    if descendant:IsA("SpecialMesh") and descendant.MeshId ~= "" then
-                        Cache.MeshIdMap[descendant.MeshId] = Config.Name
-                    end
-                end
-            end
-        end
-    end
-
-    Cache.MeshIdMapBuilt = true
-    print("leak by https://discord.gg/TBBAUZu8cW")")
-end
-
-BuildMeshIdMap()
-
-local function GetPetData(AssetCategory)
-    if not AssetCategory then return nil end
-
-    if Cache.PetData[AssetCategory] then
-        return Cache.PetData[AssetCategory]
-    end
-
-    local Config = Configs:FindFirstChild(AssetCategory)
-    if not Config then return nil end
-
-    local Data = {
-        Name = AssetCategory,
-        DisplayName = AssetCategory,
-        EarningRate = 0,
-        Icon = nil
-
-    local Success, Module = pcall(function()
-        return require(Config)
-    end)
-
-    if Success and Module then
-        Data.DisplayName = Module.DisplayName or AssetCategory
-        Data.EarningRate = Module.EarningRate or 0
-        Data.Icon = Module.Icon
-    end
-
-    Cache.PetData[AssetCategory] = Data
-    return Data
-end
-
-local function FormatMoney(Amount)
-    if type(Amount) ~= "number" then return tostring(Amount) end
-    if Amount >= 1e12 then
-        return string.format("%.2fT", Amount / 1e12)
-    elseif Amount >= 1e9 then
-        return string.format("%.2fB", Amount / 1e9)
-    elseif Amount >= 1e6 then
-        return string.format("%.2fM", Amount / 1e6)
-    elseif Amount >= 1e3 then
-        return string.format("%.2fK", Amount / 1e3)
-    else
-        return tostring(math.floor(Amount))
-    end
-end
-
-local function CalculateRatePerSecond(EarningRate, Scale, Mutations)
-    local PayoutFactor
-    if Scale <= 5 then
-        PayoutFactor = Scale ^ 1.85
-    else
-        PayoutFactor = (Scale / 5) ^ 1.2 * 19.637875755794113
-    end
-
-    local MutationMultiplier = 1
-    if Mutations and #Mutations > 0 and MutationsModule then
-        local Success, Result = pcall(function()
-            return MutationsModule.EarningsFor(Mutations)
-        end)
-        if Success then
-            MutationMultiplier = Result
-        end
-    end
-
-    return math.round(EarningRate * PayoutFactor * MutationMultiplier)
-end
-
-local function FindAssetCategory(EggModel)
-    if not EggModel then return nil end
-
-    local Uid = EggModel.Name
-    if Cache.UidCategory[Uid] then
-        return Cache.UidCategory[Uid]
-    end
-
-    for _, descendant in ipairs(EggModel:GetDescendants()) do
-        if descendant:IsA("MeshPart") and descendant.MeshId ~= "" then
-            local Category = Cache.MeshIdMap[descendant.MeshId]
-            if Category then
-                Cache.UidCategory[Uid] = Category
-                return Category
-            end
-        end
-        if descendant:IsA("SpecialMesh") and descendant.MeshId ~= "" then
-            local Category = Cache.MeshIdMap[descendant.MeshId]
-            if Category then
-                Cache.UidCategory[Uid] = Category
-                return Category
-            end
-        end
-    end
-    return nil
-end
-
-local function ScanEggs()
-    EggList = {}
-
-    for _, child in ipairs(Container:GetChildren()) do
-        if child:IsA("Model") then
-            local AssetCategory = FindAssetCategory(child)
-            if AssetCategory then
-                local Data = GetPetData(AssetCategory)
-                if Data then
-                    local Scale = child:GetAttribute("AssetScale") or 1
-                    local Mutations = child:GetAttribute("Mutations") or {}
-                    local RealRate = CalculateRatePerSecond(Data.EarningRate, Scale, Mutations)
-
-                    table.insert(EggList, {
-                        Id = child.Name,
-                        Category = AssetCategory,
-                        DisplayName = Data.DisplayName,
-                        Icon = Data.Icon,
-                        EarningRate = RealRate,
-                        Model = child
-                end
-            end
-        end
-    end
-
-    table.sort(EggList, function(a, b)
-        return a.EarningRate > b.EarningRate
-    end)
-
-    return EggList
-end
-
-local function EnableAutoFarm()
-    AutoFarmEnabled = true
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function DisableAutoFarm()
-    AutoFarmEnabled = false
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function SelectEgg(EggData)
-    SelectedEgg = EggData
-    print("leak by https://discord.gg/TBBAUZu8cW") .. "/s)")
-end
-
-local function StartTeleport()
-    if not SelectedEgg then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        return
-    end
-
-    local Method = _G.YOKUDO_SelectedMethod or "TeleportFly"
-    local Speed = _G.YOKUDO_TeleportSpeed or 300
-
-    print("leak by https://discord.gg/TBBAUZu8cW"))
-
-    if _G.YOKUDO_TeleportSystem then
-        _G.YOKUDO_TeleportSystem.SetMethod(Method)
-        _G.YOKUDO_TeleportSystem.SetSpeed(Speed)
-        _G.YOKUDO_TeleportSystem.SetTargetId(SelectedEgg.Id)
-        _G.YOKUDO_TeleportSystem.Enable()
-    end
-end
-
-local function StopTeleport()
-    if _G.YOKUDO_TeleportSystem then
-        _G.YOKUDO_TeleportSystem.Disable()
-    end
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-_G.YOKUDO_AutoFarm = {
-    Enable = EnableAutoFarm,
-    Disable = DisableAutoFarm,
-    IsEnabled = function() return AutoFarmEnabled end,
-    ScanEggs = ScanEggs,
-    GetEggList = function() return EggList end,
-    SelectEgg = SelectEgg,
-    StartTeleport = StartTeleport,
-    StopTeleport = StopTeleport,
-    GetSelectedEgg = function() return SelectedEgg end,
-    FormatMoney = FormatMoney,
-
-    ClearCache = function()
-        Cache.UidCategory = {}
-        print("leak by https://discord.gg/TBBAUZu8cW")
-    end,
-
-if _G.YOKUDO_CharacterSystem then
-    _G.YOKUDO_CharacterSystem:RegisterFeature({
-        Name = "AutoFarm",
-        Enable = EnableAutoFarm,
-        Disable = DisableAutoFarm,
-        IsEnabled = function() return AutoFarmEnabled end,
-        OnCharacterAdded = function(Char, Hum, Root)
-            if AutoFarmEnabled and SelectedEgg then
-                task.wait(2)
-                pcall(function()
-                    if _G.YOKUDO_TeleportSystem and _G.YOKUDO_TeleportSystem.IsEnabled() then
-                        StartTeleport()
-                    end
-                end)
-            end
-        end
-end
-
-print("leak by https://discord.gg/TBBAUZu8cW")")
-
-]=]
-
-_MERGED["Features/AutoAttack.lua"] = [=[
-
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local Player = Players.LocalPlayer
-local Backpack = Player:WaitForChild("Backpack")
-
-local function GetBatSwingRemote()
-    local Success, Remote = pcall(function()
-        return ReplicatedStorage.Packages.Networking["RE/BatSwing/Trigger"]
-    end)
-    if Success and Remote then
-        return Remote
-    end
-    return nil
-end
-
-local ATTACK_RANGE = 60
-local FIRE_INTERVAL = 0.01
-
-local AutoEquipEnabled = false
-local AutoHitEnabled = false
-local EquipConnection = nil
-local HitConnection = nil
-local CurrentBat = nil
-local LastFire = 0
-local TraceSequence = 0
-
-local function GetHumanoid()
-    local Char = Player.Character
-    if not Char then return nil, nil end
-    local Hum = Char:FindFirstChildOfClass("Humanoid")
-    local Root = Char:FindFirstChild("HumanoidRootPart")
-    return Hum, Root
-end
-
-local function FindBatTool()
-    for _, tool in ipairs(Backpack:GetChildren()) do
-        if tool:IsA("Tool") then
-            if tool.ToolTip == "Bat" or tool.Name:find("Bat") then
-                return tool
-            end
-        end
-    end
-    local Char = Player.Character
-    if Char then
-        for _, tool in ipairs(Char:GetChildren()) do
-            if tool:IsA("Tool") then
-                if tool.ToolTip == "Bat" or tool.Name:find("Bat") then
-                    return tool
-                end
-            end
-        end
-    end
-    return nil
-end
-
-local function EquipBat()
-    local Bat = FindBatTool()
-    if not Bat then return false end
-    if Bat.Parent == Backpack then
-        local Hum, Root = GetHumanoid()
-        if Hum then
-            Hum:EquipTool(Bat)
-            CurrentBat = Bat
-            return true
-        end
-    elseif Bat.Parent == Player.Character then
-        CurrentBat = Bat
-        return true
-    end
-    return false
-end
-
-local function EnableAutoEquip()
-    if AutoEquipEnabled then return end
-    AutoEquipEnabled = true
-    if EquipConnection then
-        EquipConnection:Disconnect()
-        EquipConnection = nil
-    end
-    EquipConnection = RunService.Heartbeat:Connect(function()
-        if not AutoEquipEnabled then return end
-        local Bat = FindBatTool()
-        if Bat and Bat.Parent == Backpack then
-            EquipBat()
-        end
-    end)
-    EquipBat()
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function DisableAutoEquip()
-    if not AutoEquipEnabled then return end
-    AutoEquipEnabled = false
-    if EquipConnection then
-        EquipConnection:Disconnect()
-        EquipConnection = nil
-    end
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function ToggleAutoEquip()
-    if AutoEquipEnabled then DisableAutoEquip() else EnableAutoEquip() end
-end
-
-local function FindClosestPlayer()
-    local Hum, Root = GetHumanoid()
-    if not Root then return nil end
-
-    local Closest = nil
-    local ClosestDist = ATTACK_RANGE
-
-    for _, otherPlayer in ipairs(Players:GetPlayers()) do
-        if otherPlayer ~= Player then
-            local otherChar = otherPlayer.Character
-            if otherChar then
-                local otherHum = otherChar:FindFirstChildOfClass("Humanoid")
-                local otherRoot = otherChar:FindFirstChild("HumanoidRootPart")
-                if otherHum and otherRoot and otherHum.Health > 0 then
-                    local Dist = (otherRoot.Position - Root.Position).Magnitude
-                    if Dist < ClosestDist then
-                        ClosestDist = Dist
-                        Closest = otherPlayer
-                    end
-                end
-            end
-        end
-    end
-    return Closest
-end
-
-local function FireRemote()
-    local Target = FindClosestPlayer()
-    if not Target then return end
-
-    local Remote = GetBatSwingRemote()
-    if not Remote then return end
-
-    TraceSequence = TraceSequence + 1
-    local TraceId = tostring(Player.UserId) .. ":" .. tostring(TraceSequence) .. ":" .. tostring(math.floor(workspace:GetServerTimeNow() * 1000))
-
-    pcall(function()
-        Remote:FireServer(Target, TraceId)
-    end)
-end
-
-local function EnableAutoHit()
-    if AutoHitEnabled then return end
-    AutoHitEnabled = true
-    if HitConnection then
-        HitConnection:Disconnect()
-        HitConnection = nil
-    end
-    HitConnection = RunService.Heartbeat:Connect(function()
-        if not AutoHitEnabled then return end
-        local now = tick()
-        if now - LastFire < FIRE_INTERVAL then return end
-        LastFire = now
-        FireRemote()
-    end)
-    print("leak by https://discord.gg/TBBAUZu8cW"): ON")
-end
-
-local function DisableAutoHit()
-    if not AutoHitEnabled then return end
-    AutoHitEnabled = false
-    if HitConnection then
-        HitConnection:Disconnect()
-        HitConnection = nil
-    end
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function ToggleAutoHit()
-    if AutoHitEnabled then DisableAutoHit() else EnableAutoHit() end
-end
-
-_G.YOKUDO_AutoAttack = {
-    ToggleAutoEquip = ToggleAutoEquip,
-    EnableAutoEquip = EnableAutoEquip,
-    DisableAutoEquip = DisableAutoEquip,
-    IsAutoEquipEnabled = function() return AutoEquipEnabled end,
-    ToggleAutoHit = ToggleAutoHit,
-    EnableAutoHit = EnableAutoHit,
-    DisableAutoHit = DisableAutoHit,
-    IsAutoHitEnabled = function() return AutoHitEnabled end,
-    FindBatTool = FindBatTool,
-    GetBatSwingRemote = GetBatSwingRemote,
-    FindClosestPlayer = FindClosestPlayer
-
-print("leak by https://discord.gg/TBBAUZu8cW")")
-
-]=]
-
-_MERGED["Features/AFKSystem.lua"] = [=[
-
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-
-local Player = Players.LocalPlayer
-
-local FLY_SPEED = 350
-local ARRIVE_TIMEOUT = 15
-local JUMP_DISTANCE_THRESHOLD = 5
-local JUMP_MAX_ATTEMPTS = 50
-local JUMP_ATTEMPT_WAIT = 0.2
-local DIST_TREADMILL_THRESHOLD = 5
-local DIST_CHECK_INTERVAL = 4
-local SAFE_WAIT_TIME = 1
-local SAFE_ZONE = Vector3.new(533, 70, -366)
-
-local AFKEnabled = false
-local MyPlot = nil
-local MyTreadmill = nil
-local MyTreadmillPos = nil
-local FlyConnection = nil
-local BodyVelocity = nil
-local BodyGyro = nil
-local IsFlying = false
-local DistCheckThread = nil
-
-local function GetHumanoid()
-    local Char = Player.Character
-    if not Char then return nil, nil end
-    local Hum = Char:FindFirstChildOfClass("Humanoid")
-    local Root = Char:FindFirstChild("HumanoidRootPart")
-    return Hum, Root
-end
-
-local function CleanupMovers()
-    if FlyConnection then FlyConnection:Disconnect() FlyConnection = nil end
-    if BodyVelocity then
-        pcall(function()
-            BodyVelocity.Velocity = Vector3.zero
-            BodyVelocity.MaxForce = Vector3.zero
-        end)
-        BodyVelocity:Destroy()
-        BodyVelocity = nil
-    end
-    if BodyGyro then
-        pcall(function() BodyGyro.MaxTorque = Vector3.zero end)
-        BodyGyro:Destroy()
-        BodyGyro = nil
-    end
-
-    local Hum, Root = GetHumanoid()
-    if Root then
-        for _, Child in ipairs(Root:GetChildren()) do
-            if Child.Name == "YokudoBV" or Child.Name == "YokudoBG" then
-                pcall(function() Child:Destroy() end)
-            end
-        end
-    end
-    if Hum then
-        pcall(function()
-            Hum.PlatformStand = false
-            Hum.Sit = false
-        end)
-    end
-    if Root then
-        pcall(function()
-            Root.AssemblyLinearVelocity = Vector3.zero
-            Root.AssemblyAngularVelocity = Vector3.zero
-        end)
-    end
-
-    IsFlying = false
-end
-
-local function FindMyPlotAndTreadmill()
-    local Plots = workspace:FindFirstChild("Plots")
-    if not Plots then return nil, nil end
-
-    for _, plot in ipairs(Plots:GetChildren()) do
-        if plot:IsA("Model") then
-            local PlotSign = plot:FindFirstChild("PlotSign")
-            if PlotSign then
-                local PlayerPlotSign = PlotSign:FindFirstChild("PlayerPlotSign")
-                if PlayerPlotSign then
-                    local Frame = PlayerPlotSign:FindFirstChild("Frame")
-                    if Frame then
-                        local PlayerName = Frame:FindFirstChild("PlayerName")
-                        if PlayerName and PlayerName:IsA("TextLabel") then
-                            if PlayerName.Text == Player.Name
-                            or PlayerName.Text == Player.DisplayName then
-                                local Treadmill = plot:FindFirstChild("TreadmillBottom")
-                                return plot, Treadmill
-                            end
-                        end
-                    end
-                end
-            end
-        end
-    end
-    return nil, nil
-end
-
-local function FlyTP(Destination, Callback)
-    CleanupMovers()
-    IsFlying = true
-
-    local Hum, Root = GetHumanoid()
-    if not Hum or not Root then
-        IsFlying = false
-        if Callback then Callback() end
-        return
-    end
-    if Hum.Health <= 0 then
-        IsFlying = false
-        if Callback then Callback() end
-        return
-    end
-
-    Hum.PlatformStand = true
-
-    BodyVelocity = Instance.new("BodyVelocity")
-    BodyVelocity.Name = "YokudoBV"
-    BodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-    BodyVelocity.P = 1250
-    BodyVelocity.Velocity = Vector3.zero
-    BodyVelocity.Parent = Root
-
-    BodyGyro = Instance.new("BodyGyro")
-    BodyGyro.Name = "YokudoBG"
-    BodyGyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
-    BodyGyro.P = 3000
-    BodyGyro.D = 500
-    BodyGyro.CFrame = Root.CFrame
-    BodyGyro.Parent = Root
-
-    local StartTime = tick()
-
-    FlyConnection = RunService.Heartbeat:Connect(function()
-        if not AFKEnabled then
-            CleanupMovers()
-            return
-        end
-
-        local Hum2, Root2 = GetHumanoid()
-        if not Hum2 or not Root2 then
-            CleanupMovers()
-            return
-        end
-        if Hum2.Health <= 0 then return end
-        if not BodyVelocity or not BodyGyro then CleanupMovers() return end
-
-        local CurrentPos = Root2.Position
-        local Direction = Destination - CurrentPos
-        local TotalDist = math.floor(Direction.Magnitude)
-
-        if TotalDist <= 2 then
-            CleanupMovers()
-            Root2.AssemblyLinearVelocity = Vector3.zero
-            Root2.AssemblyAngularVelocity = Vector3.zero
-            if Callback then Callback() end
-            return
-        end
-
-        if tick() - StartTime > ARRIVE_TIMEOUT then
-            CleanupMovers()
-            if Callback then Callback() end
-            return
-        end
-
-        BodyVelocity.Velocity = Direction.Unit * FLY_SPEED
-        BodyGyro.CFrame = CFrame.new(CurrentPos, Destination)
-    end)
-end
-
-local function JumpOutTreadmill(TreadmillPos, Callback)
-    local Hum, Root = GetHumanoid()
-    if not Hum or not Root or not TreadmillPos then
-        if Callback then Callback() end
-        return
-    end
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-
-    task.spawn(function()
-        local Attempts = 0
-        while AFKEnabled and Attempts < JUMP_MAX_ATTEMPTS do
-            local Hum2, Root2 = GetHumanoid()
-            if not Hum2 or not Root2 then break end
-            if Hum2.Health <= 0 then break end
-
-            local DistToTreadmill = math.floor((Root2.Position - TreadmillPos).Magnitude)
-
-            if DistToTreadmill > JUMP_DISTANCE_THRESHOLD then
-                print("leak by https://discord.gg/TBBAUZu8cW")
-                if Callback then Callback() end
-                return
-            end
-
-            pcall(function() Hum2.Jump = true end)
-            Attempts = Attempts + 1
-            task.wait(JUMP_ATTEMPT_WAIT)
-        end
-
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        if Callback then Callback() end
-    end)
-end
-
-local function StartDistanceCheck()
-    if DistCheckThread then
-        pcall(function() task.cancel(DistCheckThread) end)
-        DistCheckThread = nil
-    end
-
-    DistCheckThread = task.spawn(function()
-        while AFKEnabled do
-            task.wait(DIST_CHECK_INTERVAL)
-            if not AFKEnabled then break end
-
-            local Hum, Root = GetHumanoid()
-            if not Root or not MyTreadmillPos then continue end
-
-            local DistToTreadmill = math.floor((Root.Position - MyTreadmillPos).Magnitude)
-
-            if DistToTreadmill > DIST_TREADMILL_THRESHOLD then
-                print("leak by https://discord.gg/TBBAUZu8cW")
-                FlyTP(MyTreadmillPos)
-            end
-        end
-    end)
-end
-
-local function EnableAFK()
-    if AFKEnabled then return end
-    AFKEnabled = true
-
-    MyPlot, MyTreadmill = FindMyPlotAndTreadmill()
-    if MyTreadmill then
-        MyTreadmillPos = MyTreadmill.Position
-        print("leak by https://discord.gg/TBBAUZu8cW"))
-    else
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        AFKEnabled = false
-        return
-    end
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-    FlyTP(SAFE_ZONE, function()
-        task.wait(SAFE_WAIT_TIME)
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        FlyTP(MyTreadmillPos, function()
-            print("leak by https://discord.gg/TBBAUZu8cW")
-            StartDistanceCheck()
-        end)
-    end)
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function DisableAFK()
-    if not AFKEnabled then return end
-    AFKEnabled = false
-
-    if DistCheckThread then
-        pcall(function() task.cancel(DistCheckThread) end)
-        DistCheckThread = nil
-    end
-
-    CleanupMovers()
-    MyPlot = nil
-    MyTreadmill = nil
-    MyTreadmillPos = nil
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-_G.YOKUDO_AFKSystem = {
-    Enable = EnableAFK,
-    Disable = DisableAFK,
-    IsEnabled = function() return AFKEnabled end,
-    FindMyPlotAndTreadmill = FindMyPlotAndTreadmill,
-    FlyTP = FlyTP,
-    JumpOutTreadmill = JumpOutTreadmill,
-    GetMyTreadmillPos = function() return MyTreadmillPos end,
-    GetMyTreadmill = function() return MyTreadmill end,
-    GetMyPlot = function() return MyPlot end,
-    IsFlying = function() return IsFlying end,
-    SAFE_ZONE = SAFE_ZONE,
-
-print("leak by https://discord.gg/TBBAUZu8cW")")
-
-]=]
-
-_MERGED["Features/VIPTP.lua"] = [=[
-
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
-
-local Player = Players.LocalPlayer
-local Container = workspace:WaitForChild("AreaEggSlotsClient")
-
-local Config = {
-    FirstEggSpeed = 1000,
-    RecoverySpeed = 1000,
-    SafeZoneSpeed = 700,
-
-    NearOffset = 20,
-
-    FlyOffset = 5,
-    ShotDistance = 25,
-    LockAbove = 1,
-    ArriveDistance = 2,
-    SafeStopDistance = 5,
-
-    Timeout = 20,
-    CollectInterval = 0.05,
-    TargetCollectTimeout = 10,
-    MaxRecoveryAttempts = 10000,
-
-    BodyVelocityP = 5000,
-    BodyGyroP = 50000,
-    BodyGyroD = 2000,
-
-    SafeZone = Vector3.new(533, 70, -366),
-    LockPosition = Vector3.new(607.6259155273438, 70.57420349121094, -326.8830261230469),
-
-    MinSafeY = 60,
-    SafeZoneWait = 0.2,
-
-    SearchPrefix = "FirstAreaEgg",
-    PositionThreshold = 1,
-
-    RepeatCheckDelay = 0.05,
-
-local CollectEvent = ReplicatedStorage.Packages.Networking:FindFirstChild("RF/EggWorld/AskFieldEggCarry")
-local ForestStrike = ReplicatedStorage.Packages.Networking:FindFirstChild("RE/GuardPatrol/ForestStrike")
-
-if not CollectEvent then
-    print("leak by https://discord.gg/TBBAUZu8cW")
-    return
-end
-
-print("leak by https://discord.gg/TBBAUZu8cW")
-
-local State = {
-    Running = false,
-    Step = "idle",
-    Mode = "none",
-    TargetUid = nil,
-
-    FlySequence = 0,
-
-    TweenConnection = nil,
-    FlyConnection = nil,
-    LockConnection = nil,
-    BodyVelocity = nil,
-    BodyGyro = nil,
-    ActiveTask = nil,
-
-    FirstEggList = {},
-    FirstEggUid = nil,
-    FirstEggSlotKey = nil,
-
-    SavedTargetPosition = nil,
-    TargetLockedCFrame = nil,
-
-    FlyTargetStarted = false,
-    CollectDone = false,
-    TargetCollected = false,
-    RemotesFired = false,
-    RecoveryTriggered = false,
-    RecoveryAttempts = 0,
-
-    CollectAttempts = 0,
-    CollectTime = 0,
-    TargetCollectStartTime = 0,
-
-    PlayerGui = nil,
-    DropHeldEgg = nil,
-    DropHeldEggConnection = nil,
-
-    RagdollEnabled = false,
-    RagdollConnection = nil,
-    ForceUpConnection = nil,
-
-    SavedWalkSpeed = nil,
-    SavedJumpPower = nil,
-    SavedJumpHeight = nil,
-    SavedUseJumpPower = nil,
-
-local function GetChar()
-    return Player.Character
-end
-
-local function GetRoot()
-    local Char = GetChar()
-    if not Char then return nil end
-    return Char:FindFirstChild("HumanoidRootPart")
-end
-
-local function GetHum()
-    local Char = GetChar()
-    if not Char then return nil end
-    return Char:FindFirstChildOfClass("Humanoid")
-end
-
-local function GetPosition(Object)
-    if not Object then return nil end
-    if Object:IsA("Model") then
-        if Object.PrimaryPart then return Object.PrimaryPart.Position end
-        local Part = Object:FindFirstChildWhichIsA("BasePart")
-        if Part then return Part.Position end
-        for _, Desc in ipairs(Object:GetDescendants()) do
-            if Desc:IsA("BasePart") then return Desc.Position end
-        end
-    elseif Object:IsA("BasePart") then
-        return Object.Position
-    end
-    return nil
-end
-
-local function SaveStats()
-    local Hum = GetHum()
-    if not Hum then return end
-    if State.SavedWalkSpeed == nil then State.SavedWalkSpeed = Hum.WalkSpeed end
-    if State.SavedJumpPower == nil then State.SavedJumpPower = Hum.JumpPower end
-    if State.SavedJumpHeight == nil then State.SavedJumpHeight = Hum.JumpHeight end
-    if State.SavedUseJumpPower == nil then State.SavedUseJumpPower = Hum.UseJumpPower end
-end
-
-local function RestoreStats()
-    local Hum = GetHum()
-    if not Hum then return end
-    if State.SavedWalkSpeed ~= nil then pcall(function() Hum.WalkSpeed = State.SavedWalkSpeed end) end
-    if State.SavedJumpPower ~= nil then pcall(function() Hum.JumpPower = State.SavedJumpPower end) end
-    if State.SavedJumpHeight ~= nil then pcall(function() Hum.JumpHeight = State.SavedJumpHeight end) end
-    if State.SavedUseJumpPower ~= nil then pcall(function() Hum.UseJumpPower = State.SavedUseJumpPower end) end
-end
-
-local function ForceUp()
-    local Hum = GetHum()
-    local Root = GetRoot()
-    if not Hum or not Root then return end
-    pcall(function()
-        if Hum:GetState() == Enum.HumanoidStateType.Physics then
-            Hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-        end
-        Hum:SetStateEnabled(Enum.HumanoidStateType.Physics, false)
-        Hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
-        Hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
-        Hum:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
-        Hum.PlatformStand = false
-        Hum.Sit = false
-        Root.AssemblyLinearVelocity = Vector3.zero
-        Root.AssemblyAngularVelocity = Vector3.zero
-        Root.CanCollide = true
-        Hum.BreakJointsOnDeath = false
-        Hum.RequiresNeck = false
-    end)
-end
-
-local function CleanupRagdollConstraints()
-    local Char = GetChar()
-    if not Char then return end
-    pcall(function()
-        for _, d in ipairs(Char:GetDescendants()) do
-            if d.Name:find("RagdollConstraint") or d.Name:find("RagdollAttachment") then
-                d:Destroy()
-            end
-        end
-        for _, d in ipairs(Char:GetDescendants()) do
-            if d:IsA("Motor6D") then d.Enabled = true end
-        end
-    end)
-end
-
-local function EnableRagdollBypass()
-    if State.RagdollEnabled then return end
-    State.RagdollEnabled = true
-
-    State.RagdollConnection = RunService.Heartbeat:Connect(function()
-        if not State.RagdollEnabled then return end
-        ForceUp()
-    end)
-
-    State.ForceUpConnection = task.spawn(function()
-        while State.RagdollEnabled do
-            task.wait(0.1)
-            ForceUp()
-            CleanupRagdollConstraints()
-        end
-    end)
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function DisableRagdollBypass()
-    if not State.RagdollEnabled then return end
-    State.RagdollEnabled = false
-    if State.RagdollConnection then
-        State.RagdollConnection:Disconnect()
-        State.RagdollConnection = nil
-    end
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function CleanupMovers(KeepPlatformStand)
-    if State.TweenConnection then
-        pcall(function() State.TweenConnection:Cancel() end)
-        State.TweenConnection = nil
-    end
-    if State.FlyConnection then
-        State.FlyConnection:Disconnect()
-        State.FlyConnection = nil
-    end
-    if State.LockConnection then
-        State.LockConnection:Disconnect()
-        State.LockConnection = nil
-    end
-    if State.BodyVelocity then
-        pcall(function()
-            State.BodyVelocity.Velocity = Vector3.zero
-            State.BodyVelocity.MaxForce = Vector3.zero
-        end)
-        State.BodyVelocity:Destroy()
-        State.BodyVelocity = nil
-    end
-    if State.BodyGyro then
-        pcall(function() State.BodyGyro.MaxTorque = Vector3.zero end)
-        State.BodyGyro:Destroy()
-        State.BodyGyro = nil
-    end
-
-    local Hum = GetHum()
-    local Root = GetRoot()
-    if Root then
-        for _, c in ipairs(Root:GetChildren()) do
-            if c.Name == "YokudoBV" or c.Name == "YokudoBG" then
-                pcall(function() c:Destroy() end)
-            end
-        end
-    end
-
-    if Hum and not KeepPlatformStand then
-        pcall(function()
-            Hum.PlatformStand = false
-            Hum.Sit = false
-        end)
-    end
-
-    if Root then
-        pcall(function()
-            Root.CanCollide = true
-            Root.AssemblyLinearVelocity = Vector3.zero
-            Root.AssemblyAngularVelocity = Vector3.zero
-        end)
-    end
-end
-
-local function StartLock(Position)
-    if not Position then return end
-    State.TargetLockedCFrame = CFrame.new(Position + Vector3.new(0, Config.LockAbove, 0))
-
-    if State.LockConnection then State.LockConnection:Disconnect() end
-
-    State.LockConnection = RunService.Heartbeat:Connect(function()
-        if not State.Running then
-            if State.LockConnection then State.LockConnection:Disconnect() State.LockConnection = nil end
-            return
-        end
-        local Root = GetRoot()
-        if not Root then return end
-        Root.CFrame = State.TargetLockedCFrame
-        Root.AssemblyLinearVelocity = Vector3.zero
-        Root.AssemblyAngularVelocity = Vector3.zero
-    end)
-end
-
-local function TweenTeleportDirect(Destination, Speed, Callback)
-    State.FlySequence = State.FlySequence + 1
-    local Seq = State.FlySequence
-
-    CleanupMovers()
-
-    local Hum = GetHum()
-    local Root = GetRoot()
-    if not Hum or not Root or Hum.Health <= 0 then
-        if Callback then Callback() end
-        return
-    end
-
-    local FlyPos = Vector3.new(Destination.X, Destination.Y + Config.FlyOffset, Destination.Z)
-    local TargetCFrame = CFrame.new(FlyPos)
-
-    Hum.PlatformStand = true
-
-    local Distance = (FlyPos - Root.Position).Magnitude
-    local Duration = Distance / Speed
-
-    print(string.format("[VIPTP] Tween Direct | Dist: %.0f | Speed: %d | Duration: %.3fs",
-        Distance, Speed, Duration))
-
-    local Tween = TweenService:Create(
-        Root,
-        TweenInfo.new(Duration, Enum.EasingStyle.Linear, Enum.EasingDirection.Out),
-        { CFrame = TargetCFrame }
-    State.TweenConnection = Tween
-    Tween:Play()
-
-    Tween.Completed:Wait()
-
-    if Seq ~= State.FlySequence then return end
-    if not State.Running then CleanupMovers() return end
-
-    local Hum2 = GetHum()
-    local Root2 = GetRoot()
-    if not Hum2 or not Root2 or Hum2.Health <= 0 then CleanupMovers() return end
-
-    Root2.CFrame = TargetCFrame
-    Root2.AssemblyLinearVelocity = Vector3.zero
-    Root2.AssemblyAngularVelocity = Vector3.zero
-
-    task.wait(0.05)
-
-    CleanupMovers(true)
-
-    if Callback then Callback() end
-end
-
-local function FlyTP(Destination, Speed, UseShotTP, IsSafeZone, Callback)
-    State.FlySequence = State.FlySequence + 1
-    local Seq = State.FlySequence
-
-    CleanupMovers()
-
-    local Hum = GetHum()
-    local Root = GetRoot()
-    if not Hum or not Root or Hum.Health <= 0 then return end
-
-    local FlyPos = Vector3.new(Destination.X, Destination.Y + Config.FlyOffset, Destination.Z)
-    local LockCFrame = CFrame.new(Destination + Vector3.new(0, Config.LockAbove, 0))
-
-    Hum.PlatformStand = true
-
-    local StartPos = Root.Position
-    local Direction = (FlyPos - StartPos)
-    local TotalDist = Direction.Magnitude
-    local DirUnit = TotalDist > 0 and Direction.Unit or Vector3.new(0, 0, -1)
-
-    local NearPos = FlyPos - (DirUnit * Config.NearOffset)
-    local NearDist = (NearPos - StartPos).Magnitude
-    local NearDuration = NearDist / Speed
-
-    print(string.format("[VIPTP] Tween Near | Dist: %.0f | Speed: %d | Duration: %.3fs",
-        NearDist, Speed, NearDuration))
-
-    local TweenNear = TweenService:Create(
-        Root,
-        TweenInfo.new(NearDuration, Enum.EasingStyle.Linear, Enum.EasingDirection.Out),
-        { CFrame = CFrame.new(NearPos, FlyPos) }
-    State.TweenConnection = TweenNear
-    TweenNear:Play()
-
-    task.spawn(function()
-        TweenNear.Completed:Wait()
-
-        if Seq ~= State.FlySequence then return end
-        if not State.Running then CleanupMovers() return end
-
-        task.wait(0.03)
-
-        local Hum2 = GetHum()
-        local Root2 = GetRoot()
-        if not Hum2 or not Root2 or Hum2.Health <= 0 then CleanupMovers() return end
-
-        State.BodyVelocity = Instance.new("BodyVelocity")
-        State.BodyVelocity.Name = "YokudoBV"
-        State.BodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-        State.BodyVelocity.P = Config.BodyVelocityP
-        State.BodyVelocity.Velocity = Vector3.zero
-        State.BodyVelocity.Parent = Root2
-
-        State.BodyGyro = Instance.new("BodyGyro")
-        State.BodyGyro.Name = "YokudoBG"
-        State.BodyGyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
-        State.BodyGyro.P = Config.BodyGyroP
-        State.BodyGyro.D = Config.BodyGyroD
-        State.BodyGyro.CFrame = Root2.CFrame
-        State.BodyGyro.Parent = Root2
-
-        local InitDir = (FlyPos - Root2.Position)
-        if InitDir.Magnitude > 1 then
-            State.BodyVelocity.Velocity = InitDir.Unit * Speed
-        end
-
-        local StartTime = tick()
-        local ShotDone = false
-
-        State.FlyConnection = RunService.Heartbeat:Connect(function()
-            if Seq ~= State.FlySequence then
-                if State.FlyConnection then State.FlyConnection:Disconnect() State.FlyConnection = nil end
-                return
-            end
-
-            if not State.Running then CleanupMovers() return end
-
-            local Hum3 = GetHum()
-            local Root3 = GetRoot()
-            if not Hum3 or not Root3 or Hum3.Health <= 0 then CleanupMovers() return end
-            if not State.BodyVelocity or not State.BodyGyro then CleanupMovers() return end
-
-            local CurrentPos = Root3.Position
-            local Dir = FlyPos - CurrentPos
-            local HorizDist = Vector3.new(Dir.X, 0, Dir.Z).Magnitude
-            local VertDist = math.abs(Dir.Y)
-            local TotalDist2 = Dir.Magnitude
-
-            if IsSafeZone and HorizDist <= Config.SafeStopDistance then
-                if State.BodyVelocity then
-                    State.BodyVelocity.Velocity = Vector3.zero
-                    State.BodyVelocity.MaxForce = Vector3.zero
-                end
-                if State.BodyGyro then State.BodyGyro.MaxTorque = Vector3.zero end
-                if State.FlyConnection then State.FlyConnection:Disconnect() State.FlyConnection = nil end
-
-                Root3.CFrame = CFrame.new(Config.SafeZone)
-                Root3.AssemblyLinearVelocity = Vector3.zero
-                Root3.AssemblyAngularVelocity = Vector3.zero
-                Root3.CanCollide = true
-
-                task.spawn(function()
-                    task.wait(Config.SafeZoneWait)
-
-                    local Root4 = GetRoot()
-                    if Root4 and Root4.Position.Y < Config.MinSafeY then
-                        Root4.CFrame = CFrame.new(Config.SafeZone)
-                        Root4.AssemblyLinearVelocity = Vector3.zero
-                        Root4.AssemblyAngularVelocity = Vector3.zero
-                    end
-
-                    task.wait(0.1)
-
-                    CleanupMovers()
-                    if Callback then Callback() end
-                end)
-                return
-            end
-
-            if not IsSafeZone and UseShotTP and not ShotDone and HorizDist <= Config.ShotDistance then
-                ShotDone = true
-                if State.BodyVelocity then
-                    State.BodyVelocity.Velocity = Vector3.zero
-                    State.BodyVelocity.MaxForce = Vector3.zero
-                end
-                if State.BodyGyro then State.BodyGyro.MaxTorque = Vector3.zero end
-                if State.FlyConnection then State.FlyConnection:Disconnect() State.FlyConnection = nil end
-
-                task.spawn(function()
-                    task.wait(0.05)
-                    CleanupMovers(true)
-                    Root3.CFrame = LockCFrame
-                    Root3.AssemblyLinearVelocity = Vector3.zero
-                    Root3.AssemblyAngularVelocity = Vector3.zero
-                    task.wait(0.05)
-                    StartLock(Destination)
-                    if Callback then Callback() end
-                end)
-                return
-            end
-
-            if HorizDist <= Config.ArriveDistance and VertDist <= 2 then
-                if State.BodyVelocity then
-                    State.BodyVelocity.Velocity = Vector3.zero
-                    State.BodyVelocity.MaxForce = Vector3.zero
-                end
-                if State.BodyGyro then State.BodyGyro.MaxTorque = Vector3.zero end
-                if State.FlyConnection then State.FlyConnection:Disconnect() State.FlyConnection = nil end
-
-                task.spawn(function()
-                    task.wait(0.05)
-                    CleanupMovers(true)
-                    Root3.CFrame = LockCFrame
-                    Root3.AssemblyLinearVelocity = Vector3.zero
-                    Root3.AssemblyAngularVelocity = Vector3.zero
-                    task.wait(0.05)
-                    StartLock(Destination)
-                    if Callback then Callback() end
-                end)
-                return
-            end
-
-            if tick() - StartTime > Config.Timeout then
-                CleanupMovers()
-                if Callback then Callback() end
-                return
-            end
-
-            if TotalDist2 > 1 then
-                State.BodyVelocity.Velocity = Dir.Unit * Speed
-            else
-                State.BodyVelocity.Velocity = Vector3.zero
-            end
-
-            State.BodyGyro.CFrame = CFrame.new(CurrentPos, CurrentPos + Vector3.new(Dir.X, 0, Dir.Z))
-        end)
-    end)
-end
-
-local function InstantTP(Destination, Callback)
-    if not Destination then if Callback then Callback() end return end
-
-    State.FlySequence = State.FlySequence + 1
-    CleanupMovers()
-
-    local Hum = GetHum()
-    local Root = GetRoot()
-    if not Hum or not Root or Hum.Health <= 0 then return end
-
-    local LockCFrame = CFrame.new(Destination + Vector3.new(0, Config.LockAbove, 0))
-    Hum.PlatformStand = true
-
-    task.spawn(function()
-        task.wait(0.03)
-        Root.CFrame = LockCFrame
-        Root.AssemblyLinearVelocity = Vector3.zero
-        Root.AssemblyAngularVelocity = Vector3.zero
-        task.wait(0.1)
-        StartLock(Destination)
-        if Callback then Callback() end
-    end)
-end
-
-local function RemoteCollectFirst()
-    if not CollectEvent or not State.FirstEggSlotKey or not State.FirstEggUid then return false end
-    local success = pcall(function()
-        return CollectEvent:InvokeServer({
-            FirstAreaSlotKey = State.FirstEggSlotKey,
-            Uid = State.FirstEggUid
-    end)
-    return success
-end
-
-local function RemoteCollectTarget()
-    if not CollectEvent or not State.TargetUid then return false end
-    local success = pcall(function()
-        return CollectEvent:InvokeServer({ Uid = State.TargetUid })
-    end)
-    return success
-end
-
-local function FireForestStrike()
-    if State.RemotesFired then return end
-    State.RemotesFired = true
-    EnableRagdollBypass()
-
-    pcall(function()
-        ForestStrike:FireServer({
-            EggUid = State.FirstEggUid,
-            GuardCFrame = CFrame.new(Config.LockPosition)
-    end)
-
-    task.spawn(function()
-        for i = 1, 10 do
-            task.wait(0.05)
-            ForceUp()
-            CleanupRagdollConstraints()
-        end
-    end)
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function SetupDropHeldEgg()
-    State.PlayerGui = Player:FindFirstChild("PlayerGui") or Player:WaitForChild("PlayerGui", 5)
-    if not State.PlayerGui then return end
-
-    State.DropHeldEgg = State.PlayerGui:FindFirstChild("DropHeldEgg")
-    if not State.DropHeldEgg then print("leak by https://discord.gg/TBBAUZu8cW") return end
-
-    if State.DropHeldEggConnection then State.DropHeldEggConnection:Disconnect() end
-    State.DropHeldEggConnection = State.DropHeldEgg:GetPropertyChangedSignal("Enabled"):Connect(function()
-        print("leak by https://discord.gg/TBBAUZu8cW")
-    end)
-end
-
-local function IsTargetCollected()
-    return State.DropHeldEgg and State.DropHeldEgg.Enabled == true
-end
-
-local function SearchFirstEggs()
-    State.FirstEggList = {}
-    if not Container then return end
-
-    for _, Slot in ipairs(Container:GetChildren()) do
-        if string.find(Slot.Name, Config.SearchPrefix) then
-            local SlotNum = string.match(Slot.Name, "Slot_(%d+)")
-            if SlotNum then
-                table.insert(State.FirstEggList, {
-                    Slot = Slot,
-                    Uid = Slot.Name,
-                    SlotKey = "Forest:Slot_" .. SlotNum,
-            end
-        end
-    end
-end
-
-local function FindClosestEgg()
-    local Root = GetRoot()
-    if not Root then return nil end
-
-    local Closest, ClosestDist = nil, 9999
-    for _, Egg in ipairs(State.FirstEggList) do
-        local Pos = GetPosition(Egg.Slot)
-        if Pos then
-            local Dist = (Pos - Root.Position).Magnitude
-            if Dist < ClosestDist then
-                ClosestDist = Dist
-                Closest = Egg
-            end
-        end
-    end
-
-    if Closest then
-        State.FirstEggUid = Closest.Uid
-        State.FirstEggSlotKey = Closest.SlotKey
-    end
-    return Closest
-end
-
-local function IsFirstEggInWorkspace()
-    return State.FirstEggUid and workspace:FindFirstChild(State.FirstEggUid) ~= nil
-end
-
-local function IsFirstEggInContainer()
-    return State.FirstEggUid and Container and Container:FindFirstChild(State.FirstEggUid) ~= nil
-end
-
-local function CheckTargetUID(TargetUid, Mode)
-    if not TargetUid then return "none" end
-    Mode = Mode or "spawn_only"
-
-    local InContainer = false
-    if Container then
-        InContainer = Container:FindFirstChild(TargetUid) ~= nil
-    end
-
-    if InContainer then return "spawn" end
-
-    if Mode == "both" then
-        local InWorkspace = workspace:FindFirstChild(TargetUid) ~= nil
-        if InWorkspace then return "workspace" end
-    end
-
-    return "none"
-end
-
-local function ResetForRepeat(Location)
-    State.Step = "search"
-    State.FlySequence = State.FlySequence + 1
-
-    State.FlyTargetStarted = false
-    State.CollectDone = false
-    State.TargetCollected = false
-    State.RemotesFired = false
-    State.RecoveryTriggered = false
-    State.RecoveryAttempts = 0
-    State.CollectAttempts = 0
-    State.CollectTime = 0
-    State.TargetCollectStartTime = 0
-
-    State.FirstEggList = {}
-    State.FirstEggUid = nil
-    State.FirstEggSlotKey = nil
-
-    if Location == "spawn" then
-        State.Mode = "spawn"
-        State.SavedTargetPosition = nil
-    elseif Location == "workspace" then
-        State.Mode = "workspace"
-        local Egg = workspace:FindFirstChild(State.TargetUid)
-        if Egg then State.SavedTargetPosition = GetPosition(Egg) end
-    end
-
-    if State.LockConnection then
-        State.LockConnection:Disconnect()
-        State.LockConnection = nil
-    end
-end
-
-local function AutoStop()
-    if State.LockConnection then State.LockConnection:Disconnect() State.LockConnection = nil end
-    State.TargetLockedCFrame = nil
-
-    if State.ActiveTask then
-        pcall(function() task.cancel(State.ActiveTask) end)
-        State.ActiveTask = nil
-    end
-
-    CleanupMovers()
-    DisableRagdollBypass()
-    RestoreStats()
-
-    State.Running = false
-    State.Step = "done"
-    State.FlySequence = State.FlySequence + 1
-
-    State.FirstEggList = {}
-    State.FirstEggUid = nil
-    State.FirstEggSlotKey = nil
-    State.CollectAttempts = 0
-    State.CollectTime = 0
-    State.TargetCollectStartTime = 0
-    State.FlyTargetStarted = false
-    State.CollectDone = false
-    State.TargetCollected = false
-    State.RemotesFired = false
-    State.RecoveryTriggered = false
-    State.RecoveryAttempts = 0
-    State.SavedTargetPosition = nil
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-
-    task.spawn(function()
-        task.wait(0.2)
-        if _G.YOKUDO_FarmingManager then
-            if type(_G.YOKUDO_FarmingManager.OnVIPTPComplete) == "function" then
-                local Success, Err = pcall(function()
-                    _G.YOKUDO_FarmingManager.OnVIPTPComplete()
-                end)
-                if not Success then
-                    print("leak by https://discord.gg/TBBAUZu8cW")
-                end
-            else
-                print("leak by https://discord.gg/TBBAUZu8cW")")
-            end
-        else
-            print("leak by https://discord.gg/TBBAUZu8cW")
-        end
-    end)
-end
-
-local function StartFlyToTarget()
-    if State.FlyTargetStarted then return end
-    State.FlyTargetStarted = true
-    State.Step = "to_target"
-
-    local Location = CheckTargetUID(State.TargetUid, "spawn_only")
-
-    local TargetPos
-    if Location == "spawn" then
-        State.Mode = "spawn"
-        local Egg = Container and Container:FindFirstChild(State.TargetUid)
-        if Egg then TargetPos = GetPosition(Egg) end
-    end
-
-    if not TargetPos then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        AutoStop()
-        return
-    end
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-
-    InstantTP(TargetPos, function()
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        State.TargetCollected = false
-        State.CollectTime = 0
-        State.CollectAttempts = 0
-        State.RecoveryTriggered = false
-        State.TargetCollectStartTime = tick()
-        State.Step = "collect_target"
-    end)
-end
-
-local function FlyToTargetAgain()
-    State.RecoveryAttempts = State.RecoveryAttempts + 1
-    if State.RecoveryAttempts > Config.MaxRecoveryAttempts then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        AutoStop()
-        return
-    end
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-    State.Step = "recovery"
-
-    State.FlySequence = State.FlySequence + 1
-    CleanupMovers()
-
-    local TargetPos
-    local Location = CheckTargetUID(State.TargetUid, "both")
-
-    if Location == "workspace" then
-        State.Mode = "workspace"
-        local Egg = workspace:FindFirstChild(State.TargetUid)
-        if Egg then
-            TargetPos = GetPosition(Egg)
-            State.SavedTargetPosition = TargetPos
-        end
-    elseif Location == "spawn" then
-        State.Mode = "spawn"
-        local Egg = Container:FindFirstChild(State.TargetUid)
-        if Egg then TargetPos = GetPosition(Egg) end
-    else
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        AutoStop()
-        return
-    end
-
-    if not TargetPos then AutoStop() return end
-
-    State.RecoveryTriggered = false
-    State.TargetCollected = false
-
-    print("leak by https://discord.gg/TBBAUZu8cW")")
-    TweenTeleportDirect(TargetPos, Config.RecoverySpeed, function()
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        State.TargetCollected = false
-        State.CollectTime = 0
-        State.CollectAttempts = 0
-        State.RecoveryTriggered = false
-        State.RemotesFired = false
-        State.TargetCollectStartTime = tick()
-        State.Step = "collect_target"
-    end)
-end
-
-local function FlyToSafeZone()
-    State.Step = "to_safe"
-    State.RecoveryTriggered = false
-    State.TargetCollected = false
-
-    print("leak by https://discord.gg/TBBAUZu8cW")")
-
-    FlyTP(Config.SafeZone, Config.SafeZoneSpeed, false, true, function()
-        print("leak by https://discord.gg/TBBAUZu8cW")
-
-        task.spawn(function()
-            task.wait(Config.RepeatCheckDelay)
-
-            print("leak by https://discord.gg/TBBAUZu8cW")
-
-            local NewUid = nil
-            local NewLocation = "none"
-
-            if _G.YOKUDO_FarmingManager and _G.YOKUDO_FarmingManager.FindBestEgg then
-                local BestEgg = _G.YOKUDO_FarmingManager.FindBestEgg()
-                if BestEgg then
-                    NewUid = BestEgg.Uid
-                    NewLocation = CheckTargetUID(NewUid, "spawn_only")
-                    print("leak by https://discord.gg/TBBAUZu8cW")
-                end
-            end
-
-            if NewUid and NewLocation ~= "none" then
-                print("leak by https://discord.gg/TBBAUZu8cW")
-
-                State.TargetUid = NewUid
-                State.SavedTargetPosition = nil
-
-                ResetForRepeat(NewLocation)
-                task.wait(0.05)
-                StartProcess()
-            else
-                print("leak by https://discord.gg/TBBAUZu8cW")
-                AutoStop()
-            end
-        end)
-    end)
-end
-
-local function StartActiveTask()
-    if State.ActiveTask then
-        pcall(function() task.cancel(State.ActiveTask) end)
-        State.ActiveTask = nil
-    end
-
-    State.ActiveTask = task.spawn(function()
-        while State.Running do
-            task.wait(0.05)
-
-            local Hum = GetHum()
-            local Root = GetRoot()
-            if not Hum or not Root or Hum.Health <= 0 then break end
-
-            if State.Step == "collect_first" and not State.CollectDone then
-                if IsFirstEggInWorkspace() then
-                    State.CollectDone = true
-                    FireForestStrike()
-                    State.Step = "wait_spawn_back"
-                elseif tick() - State.CollectTime > Config.CollectInterval then
-                    State.CollectTime = tick()
-                    if IsFirstEggInContainer() then
-                        RemoteCollectFirst()
-                        State.CollectAttempts = State.CollectAttempts + 1
-                    elseif IsFirstEggInWorkspace() then
-                        State.CollectDone = true
-                        FireForestStrike()
-                        State.Step = "wait_spawn_back"
-                    end
-                end
-            end
-
-            if State.Step == "wait_spawn_back" and not State.FlyTargetStarted then
-                if IsFirstEggInContainer() then
-                    task.spawn(function() StartFlyToTarget() end)
-                end
-            end
-
-            if State.Step == "collect_target" and not State.TargetCollected then
-                if IsTargetCollected() then
-                    print("leak by https://discord.gg/TBBAUZu8cW")")
-                    State.TargetCollected = true
-                    State.RecoveryTriggered = false
-                    task.spawn(function() FlyToSafeZone() end)
-                else
-                    if State.Mode == "spawn" then
-                        if workspace:FindFirstChild(State.TargetUid) then
-                            State.TargetCollected = true
-                            task.spawn(function() FlyToSafeZone() end)
-                        end
-                    elseif State.Mode == "workspace" and State.SavedTargetPosition then
-                        local Egg = workspace:FindFirstChild(State.TargetUid)
-                        if Egg then
-                            local Pos = GetPosition(Egg)
-                            if Pos and (Pos - State.SavedTargetPosition).Magnitude >= Config.PositionThreshold then
-                                State.TargetCollected = true
-                                task.spawn(function() FlyToSafeZone() end)
-                            end
-                        end
-                    end
-
-                    if tick() - State.CollectTime > Config.CollectInterval then
-                        State.CollectTime = tick()
-                        RemoteCollectTarget()
-                        State.CollectAttempts = State.CollectAttempts + 1
-                    end
-
-                    if tick() - State.TargetCollectStartTime > Config.TargetCollectTimeout then
-                        print("leak by https://discord.gg/TBBAUZu8cW")
-                        if not State.RecoveryTriggered then
-                            State.RecoveryTriggered = true
-                            task.spawn(function() FlyToTargetAgain() end)
-                        end
-                    end
-                end
-            end
-
-            if State.Step == "to_safe" then
-                if not IsTargetCollected() then
-                    if not State.RecoveryTriggered then
-                        State.RecoveryTriggered = true
-                        print("leak by https://discord.gg/TBBAUZu8cW")
-                        task.spawn(function() FlyToTargetAgain() end)
-                    end
-                else
-                    State.RecoveryTriggered = false
-                end
-            end
-        end
-    end)
-end
-
-function StartProcess()
-    State.Running = true
-    State.Step = "search"
-    State.FlySequence = 0
-
-    State.CollectAttempts = 0
-    State.CollectTime = 0
-    State.TargetCollectStartTime = 0
-    State.FlyTargetStarted = false
-    State.CollectDone = false
-    State.TargetCollected = false
-    State.RemotesFired = false
-    State.RecoveryTriggered = false
-    State.RecoveryAttempts = 0
-
-    SetupDropHeldEgg()
-    SaveStats()
-    EnableRagdollBypass()
-
-    local Location = CheckTargetUID(State.TargetUid, "spawn_only")
-    print("leak by https://discord.gg/TBBAUZu8cW")
-
-    if Location == "spawn" then
-        State.Mode = "spawn"
-    else
-        local Waited = 0
-        while State.Running and CheckTargetUID(State.TargetUid, "spawn_only") == "none" do
-            task.wait(0.1)
-            Waited = Waited + 0.1
-            if Waited > 3 then
-                print("leak by https://discord.gg/TBBAUZu8cW")
-                AutoStop()
-                return
-            end
-        end
-        State.Mode = "spawn"
-    end
-
-    SearchFirstEggs()
-
-    if #State.FirstEggList == 0 then
-        task.wait(0.3)
-        SearchFirstEggs()
-        if #State.FirstEggList == 0 then
-            AutoStop()
-            return
-        end
-    end
-
-    local Closest = FindClosestEgg()
-    if not Closest then AutoStop() return end
-
-    local EggPos = GetPosition(Closest.Slot)
-    if not EggPos then AutoStop() return end
-
-    State.Step = "fly_first"
-    StartActiveTask()
-
-    print("leak by https://discord.gg/TBBAUZu8cW")")
-    FlyTP(EggPos, Config.FirstEggSpeed, true, false, function()
-        State.CollectDone = false
-        State.CollectTime = 0
-        State.Step = "collect_first"
-    end)
-end
-
-local function FullReset()
-    if State.LockConnection then State.LockConnection:Disconnect() State.LockConnection = nil end
-    State.TargetLockedCFrame = nil
-
-    if State.ActiveTask then
-        pcall(function() task.cancel(State.ActiveTask) end)
-        State.ActiveTask = nil
-    end
-
-    if State.DropHeldEggConnection then
-        State.DropHeldEggConnection:Disconnect()
-        State.DropHeldEggConnection = nil
-    end
-    State.DropHeldEgg = nil
-    State.PlayerGui = nil
-
-    CleanupMovers()
-    DisableRagdollBypass()
-    RestoreStats()
-
-    State.Running = false
-    State.Step = "idle"
-    State.Mode = "none"
-    State.FlySequence = State.FlySequence + 1
-
-    State.FirstEggList = {}
-    State.FirstEggUid = nil
-    State.FirstEggSlotKey = nil
-    State.CollectAttempts = 0
-    State.CollectTime = 0
-    State.TargetCollectStartTime = 0
-    State.FlyTargetStarted = false
-    State.CollectDone = false
-    State.TargetCollected = false
-    State.RemotesFired = false
-    State.RecoveryTriggered = false
-    State.RecoveryAttempts = 0
-    State.SavedTargetPosition = nil
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function Enable()
-    if State.Running then return end
-    if not CollectEvent then print("leak by https://discord.gg/TBBAUZu8cW") return end
-    if not State.TargetUid then print("leak by https://discord.gg/TBBAUZu8cW") return end
-
-    FullReset()
-    StartProcess()
-
-    print("leak by https://discord.gg/TBBAUZu8cW"))
-end
-
-local function Disable()
-    FullReset()
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function SetTargetId(Id)
-    State.TargetUid = Id
-    print("leak by https://discord.gg/TBBAUZu8cW"))
-end
-
-_G.YOKUDO_VIPTP = {
-    Enable = Enable,
-    Disable = Disable,
-    SetTargetId = SetTargetId,
-    IsEnabled = function() return State.Running end,
-    GetTargetId = function() return State.TargetUid end,
-    GetMode = function() return State.Mode end,
-    FIRST_EGG_SPEED = Config.FirstEggSpeed,
-    RECOVERY_SPEED = Config.RecoverySpeed,
-    SAFE_ZONE_SPEED = Config.SafeZoneSpeed,
-    FLY_OFFSET = Config.FlyOffset,
-    SAFE_ZONE = Config.SafeZone,
-
-print("leak by https://discord.gg/TBBAUZu8cW")")
-
-]=]
-
-_MERGED["Features/AttackDrone.lua"] = [=[
-
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local Player = Players.LocalPlayer
-
-local ATTACK_RANGE = 16
-local ATTACK_INTERVAL = 0.05
-local FOLLOW_SPEED = 500
-local FOLLOW_BEHIND_DISTANCE = 3
-local SHORT_TP_DISTANCE = 20
-local SPAWN_POSITION_1 = Vector3.new(2140, 77, -367)
-local SPAWN_POSITION_2 = Vector3.new(5723, 77, -376)
-local SAFE_ZONE = Vector3.new(533, 70, -366)
-local POINT_1 = Vector3.new(559, 70, -370)
-local SAFE_WAIT_TIME = 1
-local SPAWN_WAIT_TIME = 2
-local ARRIVE_TIMEOUT = 15
-local CONTAINER_NAME = "ScrambleLocalVisuals"
-local SEARCH_PREFIXES = { "DroneVisual_", "PersonalDrone_" }
-
-local TIER_PRIORITY = {
-    ["AugmentedDrone"] = 1,
-    ["ReactorDrone"] = 2,
-    ["ScrapDrone"] = 3,
-local MAX_ALLOWED_PRIORITY = 3
-
-local AttackDroneEnabled = false
-local AttackConnection = nil
-local FollowConnection = nil
-local LockConnection = nil
-local BodyVelocity = nil
-local BodyGyro = nil
-local CurrentTarget = nil
-local CurrentTargetPriority = nil
-local LastFire = 0
-local TraceSequence = 0
-local IsLocked = false
-local LockCFrame = nil
-local Phase = "idle"
-local CurrentSpawnIndex = 1
-local IsFlying = false
-local SpawnLoopRunning = false
-
-local SavedStats = {
-    WalkSpeed = nil,
-    JumpPower = nil,
-    JumpHeight = nil,
-    UseJumpPower = nil,
-    Humanoid = nil,
-
-local StartFollow
-local FlyTPToPosition
-local StartAttackLoop
-local SpawnLoop
-local StopAttack
-local InitialFlyAndStartLoop
-
-local function GetHumanoid()
-    local Char = Player.Character
-    if not Char then return nil, nil end
-    local Hum = Char:FindFirstChildOfClass("Humanoid")
-    local Root = Char:FindFirstChild("HumanoidRootPart")
-    return Hum, Root
-end
-
-local function GetBatSwingRemote()
-    local Success, Remote = pcall(function()
-        return ReplicatedStorage.Packages.Networking["RE/BatSwing/Trigger"]
-    end)
-    if Success and Remote then return Remote end
-    return nil
-end
-
-local function SaveLiveStats()
-    local Hum = GetHumanoid()
-    if not Hum then return end
-    SavedStats.Humanoid = Hum
-    SavedStats.WalkSpeed = Hum.WalkSpeed
-    SavedStats.JumpPower = Hum.JumpPower
-    SavedStats.JumpHeight = Hum.JumpHeight
-    SavedStats.UseJumpPower = Hum.UseJumpPower
-end
-
-local function RestoreLiveStats()
-    local Hum = GetHumanoid()
-    if not Hum then return end
-    if SavedStats.WalkSpeed ~= nil then pcall(function() Hum.WalkSpeed = SavedStats.WalkSpeed end) end
-    if SavedStats.JumpPower ~= nil then pcall(function() Hum.JumpPower = SavedStats.JumpPower end) end
-    if SavedStats.JumpHeight ~= nil then pcall(function() Hum.JumpHeight = SavedStats.JumpHeight end) end
-    if SavedStats.UseJumpPower ~= nil then pcall(function() Hum.UseJumpPower = SavedStats.UseJumpPower end) end
-end
-
-local function EnsureStatsAlive()
-    local Hum = GetHumanoid()
-    if not Hum then return end
-    if SavedStats.Humanoid ~= Hum then
-        SavedStats.Humanoid = Hum
-        SavedStats.WalkSpeed = Hum.WalkSpeed
-        SavedStats.JumpPower = Hum.JumpPower
-        SavedStats.JumpHeight = Hum.JumpHeight
-        SavedStats.UseJumpPower = Hum.UseJumpPower
-    end
-end
-
-local function CleanupMovers()
-    if FollowConnection then FollowConnection:Disconnect() FollowConnection = nil end
-    if LockConnection then LockConnection:Disconnect() LockConnection = nil end
-    if BodyVelocity then
-        pcall(function()
-            BodyVelocity.Velocity = Vector3.zero
-            BodyVelocity.MaxForce = Vector3.zero
-        end)
-        BodyVelocity:Destroy()
-        BodyVelocity = nil
-    end
-    if BodyGyro then
-        pcall(function() BodyGyro.MaxTorque = Vector3.zero end)
-        BodyGyro:Destroy()
-        BodyGyro = nil
-    end
-
-    local Hum, Root = GetHumanoid()
-    if Root then
-        for _, Child in ipairs(Root:GetChildren()) do
-            if Child.Name == "YokudoBV" or Child.Name == "YokudoBG" then
-                pcall(function() Child:Destroy() end)
-            end
-        end
-    end
-    if Hum then
-        pcall(function()
-            Hum.PlatformStand = false
-            Hum.Sit = false
-        end)
-    end
-    if Root then
-        pcall(function()
-            Root.AssemblyLinearVelocity = Vector3.zero
-            Root.AssemblyAngularVelocity = Vector3.zero
-        end)
-    end
-
-    IsLocked = false
-    LockCFrame = nil
-end
-
-local function GetPosition(Object)
-    if not Object then return nil end
-    if Object:IsA("Model") then
-        if Object.PrimaryPart then return Object.PrimaryPart.Position end
-        local Part = Object:FindFirstChildWhichIsA("BasePart")
-        if Part then return Part.Position end
-        for _, Desc in ipairs(Object:GetDescendants()) do
-            if Desc:IsA("BasePart") then return Desc.Position end
-        end
-    elseif Object:IsA("BasePart") then
-        return Object.Position
-    end
-    return nil
-end
-
-local function GetLookVector(Object)
-    if not Object then return Vector3.new(0, 0, -1) end
-    local Part = nil
-    if Object:IsA("Model") then
-        Part = Object.PrimaryPart or Object:FindFirstChildWhichIsA("BasePart")
-        if not Part then
-            for _, Desc in ipairs(Object:GetDescendants()) do
-                if Desc:IsA("BasePart") then Part = Desc break end
-            end
-        end
-    elseif Object:IsA("BasePart") then
-        Part = Object
-    end
-    if Part then return Part.CFrame.LookVector end
-    return Vector3.new(0, 0, -1)
-end
-
-local function FindAllDrones()
-    local Container = workspace:FindFirstChild(CONTAINER_NAME)
-    if not Container then return {} end
-    local Drones = {}
-    for _, obj in ipairs(Container:GetChildren()) do
-        for _, prefix in ipairs(SEARCH_PREFIXES) do
-            if string.sub(obj.Name, 1, #prefix) == prefix then
-                table.insert(Drones, obj)
-                break
-            end
-        end
-    end
-    return Drones
-end
-
-local function GetDroneTier(Drone)
-    if not Drone then return nil end
-    local Tier = nil
-    pcall(function() Tier = Drone:GetAttribute("ScrambleTier") end)
-    return Tier
-end
-
-local function GetDronePriority(Drone)
-    local Tier = GetDroneTier(Drone)
-    if not Tier then return nil end
-    return TIER_PRIORITY[Tier]
-end
-
-local function FindBestDrone()
-    local Drones = FindAllDrones()
-    if #Drones == 0 then return nil end
-    local CurrentSpawn = (CurrentSpawnIndex == 1) and SPAWN_POSITION_1 or SPAWN_POSITION_2
-    local Best = nil
-    local BestPriority = math.huge
-    local BestDist = math.huge
-
-    for _, Drone in ipairs(Drones) do
-        local Priority = GetDronePriority(Drone)
-        if Priority and Priority <= MAX_ALLOWED_PRIORITY then
-            local Pos = GetPosition(Drone)
-            if Pos then
-                local Dist = math.floor((Pos - CurrentSpawn).Magnitude)
-                if Priority < BestPriority or (Priority == BestPriority and Dist < BestDist) then
-                    BestPriority = Priority
-                    BestDist = Dist
-                    Best = Drone
-                end
-            end
-        end
-    end
-    return Best, BestPriority, BestDist
-end
-
-local function GetBehindPosition(Target)
-    local TargetPos = GetPosition(Target)
-    if not TargetPos then return nil end
-    local LookVector = GetLookVector(Target)
-    local BehindPos = TargetPos - (LookVector * FOLLOW_BEHIND_DISTANCE)
-    BehindPos = Vector3.new(BehindPos.X, TargetPos.Y + 1, BehindPos.Z)
-    return BehindPos
-end
-
-local function StartLock(Position, LookAt)
-    LockCFrame = CFrame.new(Position, LookAt or (Position + Vector3.new(0, 0, -1)))
-    if LockConnection then LockConnection:Disconnect() end
-    IsLocked = true
-
-    LockConnection = RunService.Heartbeat:Connect(function()
-        if not AttackDroneEnabled then
-            if LockConnection then LockConnection:Disconnect() LockConnection = nil end
-            IsLocked = false
-            return
-        end
-        local Hum, Root = GetHumanoid()
-        if not Root then return end
-        if CurrentTarget and CurrentTarget.Parent then
-            local NewBehind = GetBehindPosition(CurrentTarget)
-            local NewTargetPos = GetPosition(CurrentTarget)
-            if NewBehind and NewTargetPos then
-                LockCFrame = CFrame.new(NewBehind, NewTargetPos)
-            end
-        end
-        Root.CFrame = LockCFrame
-        Root.AssemblyLinearVelocity = Vector3.zero
-        Root.AssemblyAngularVelocity = Vector3.zero
-    end)
-end
-
-function StartFollow()
-    CleanupMovers()
-    local Hum, Root = GetHumanoid()
-    if not Hum or not Root then return end
-    if Hum.Health <= 0 then return end
-
-    Hum.PlatformStand = true
-
-    BodyVelocity = Instance.new("BodyVelocity")
-    BodyVelocity.Name = "YokudoBV"
-    BodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-    BodyVelocity.P = 1250
-    BodyVelocity.Velocity = Vector3.zero
-    BodyVelocity.Parent = Root
-
-    BodyGyro = Instance.new("BodyGyro")
-    BodyGyro.Name = "YokudoBG"
-    BodyGyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
-    BodyGyro.P = 3000
-    BodyGyro.D = 500
-    BodyGyro.CFrame = Root.CFrame
-    BodyGyro.Parent = Root
-
-    FollowConnection = RunService.Heartbeat:Connect(function()
-        if not AttackDroneEnabled then CleanupMovers() return end
-        local Hum2, Root2 = GetHumanoid()
-        if not Hum2 or not Root2 then CleanupMovers() return end
-        if Hum2.Health <= 0 then return end
-        if not BodyVelocity or not BodyGyro then CleanupMovers() return end
-        if not CurrentTarget or not CurrentTarget.Parent then CleanupMovers() return end
-
-        local TargetPos = GetPosition(CurrentTarget)
-        if not TargetPos then CleanupMovers() return end
-        local BehindPos = GetBehindPosition(CurrentTarget)
-        if not BehindPos then CleanupMovers() return end
-
-        local CurrentPos = Root2.Position
-        local Direction = BehindPos - CurrentPos
-        local TotalDist = math.floor(Direction.Magnitude)
-
-        if TotalDist <= SHORT_TP_DISTANCE then
-            if BodyVelocity then
-                BodyVelocity.Velocity = Vector3.zero
-                BodyVelocity.MaxForce = Vector3.zero
-            end
-            if BodyGyro then
-                BodyGyro.MaxTorque = Vector3.zero
-            end
-
-            task.wait(0.1)
-            CleanupMovers()
-
-            Root2.CFrame = CFrame.new(BehindPos, TargetPos)
-            Root2.AssemblyLinearVelocity = Vector3.zero
-            Root2.AssemblyAngularVelocity = Vector3.zero
-            StartLock(BehindPos, TargetPos)
-            return
-        end
-
-        BodyVelocity.Velocity = Direction.Unit * FOLLOW_SPEED
-        BodyGyro.CFrame = CFrame.new(CurrentPos, TargetPos)
-    end)
-end
-
-function FlyTPToPosition(Destination, Callback)
-    CleanupMovers()
-    IsFlying = true
-
-    local Hum, Root = GetHumanoid()
-    if not Hum or not Root then IsFlying = false if Callback then Callback() end return end
-    if Hum.Health <= 0 then IsFlying = false if Callback then Callback() end return end
-
-    Hum.PlatformStand = true
-
-    BodyVelocity = Instance.new("BodyVelocity")
-    BodyVelocity.Name = "YokudoBV"
-    BodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-    BodyVelocity.P = 1250
-    BodyVelocity.Velocity = Vector3.zero
-    BodyVelocity.Parent = Root
-
-    BodyGyro = Instance.new("BodyGyro")
-    BodyGyro.Name = "YokudoBG"
-    BodyGyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
-    BodyGyro.P = 3000
-    BodyGyro.D = 500
-    BodyGyro.CFrame = Root.CFrame
-    BodyGyro.Parent = Root
-
-    local StartTime = tick()
-
-    FollowConnection = RunService.Heartbeat:Connect(function()
-        if not AttackDroneEnabled then CleanupMovers() IsFlying = false return end
-        local Hum2, Root2 = GetHumanoid()
-        if not Hum2 or not Root2 then CleanupMovers() IsFlying = false return end
-        if Hum2.Health <= 0 then return end
-        if not BodyVelocity or not BodyGyro then CleanupMovers() IsFlying = false return end
-
-        local CurrentPos = Root2.Position
-        local Direction = Destination - CurrentPos
-        local TotalDist = math.floor(Direction.Magnitude)
-
-        if TotalDist <= 2 then
-            if BodyVelocity then
-                BodyVelocity.Velocity = Vector3.zero
-                BodyVelocity.MaxForce = Vector3.zero
-            end
-            if BodyGyro then
-                BodyGyro.MaxTorque = Vector3.zero
-            end
-
-            task.wait(0.1)
-            CleanupMovers()
-            IsFlying = false
-
-            Root2.CFrame = CFrame.new(Destination)
-            Root2.AssemblyLinearVelocity = Vector3.zero
-            Root2.AssemblyAngularVelocity = Vector3.zero
-
-            if Callback then Callback() end
-            return
-        end
-
-        if tick() - StartTime > ARRIVE_TIMEOUT then
-            CleanupMovers()
-            IsFlying = false
-            if Callback then Callback() end
-            return
-        end
-
-        BodyVelocity.Velocity = Direction.Unit * FOLLOW_SPEED
-        BodyGyro.CFrame = CFrame.new(CurrentPos, Destination)
-    end)
-end
-
-function StopAttack()
-    print("leak by https://discord.gg/TBBAUZu8cW")
-    CleanupMovers()
-    CurrentTarget = nil
-    CurrentTargetPriority = nil
-    SpawnLoopRunning = false
-end
-
-function SpawnLoop()
-    if SpawnLoopRunning then return end
-    SpawnLoopRunning = true
-
-    task.spawn(function()
-        while AttackDroneEnabled do
-            local CurrentSpawn = (CurrentSpawnIndex == 1) and SPAWN_POSITION_1 or SPAWN_POSITION_2
-
-            if CurrentTarget and CurrentTarget.Parent then
-                task.wait(0.5)
-                continue
-            end
-
-            print("leak by https://discord.gg/TBBAUZu8cW")
-
-            local Arrived = false
-            FlyTPToPosition(CurrentSpawn, function() Arrived = true end)
-
-            local WaitTime = 0
-            while AttackDroneEnabled and not Arrived and WaitTime < ARRIVE_TIMEOUT do
-                task.wait(0.1)
-                WaitTime = WaitTime + 0.1
-            end
-
-            if not AttackDroneEnabled then break end
-            task.wait(SPAWN_WAIT_TIME)
-            if not AttackDroneEnabled then break end
-
-            local Found = FindBestDrone()
-            if Found and Found.Parent then
-                print("leak by https://discord.gg/TBBAUZu8cW")) .. " at Spawn " .. CurrentSpawnIndex)
-                CurrentTarget = Found
-                StartFollow()
-                while AttackDroneEnabled and CurrentTarget and CurrentTarget.Parent do
-                    task.wait(0.5)
-                end
-                print("leak by https://discord.gg/TBBAUZu8cW")
-                CurrentSpawnIndex = 1
-            else
-                print("leak by https://discord.gg/TBBAUZu8cW")
-                CurrentSpawnIndex = (CurrentSpawnIndex == 1) and 2 or 1
-            end
-
-            task.wait(0.2)
-        end
-        SpawnLoopRunning = false
-    end)
-end
-
-local function FireAtDrone(Drone)
-    if not Drone or not Drone.Parent then return end
-
-    local isDrone = false
-    for _, prefix in ipairs(SEARCH_PREFIXES) do
-        if string.sub(Drone.Name, 1, #prefix) == prefix then
-            isDrone = true
-            break
-        end
-    end
-    if not isDrone then return end
-
-    local Remote = GetBatSwingRemote()
-    if not Remote then return end
-
-    local Hum, Root = GetHumanoid()
-    if not Root then return end
-
-    local DronePos = GetPosition(Drone)
-    if not DronePos then return end
-
-    local Dist = math.floor((DronePos - Root.Position).Magnitude)
-    if Dist > ATTACK_RANGE then return end
-
-    TraceSequence = TraceSequence + 1
-    local TraceId = tostring(Player.UserId) .. ":" .. tostring(TraceSequence) .. ":" .. tostring(math.floor(workspace:GetServerTimeNow() * 1000))
-
-    pcall(function() Remote:FireServer(Drone, TraceId) end)
-end
-
-function StartAttackLoop()
-    if AttackConnection then AttackConnection:Disconnect() AttackConnection = nil end
-
-    AttackConnection = RunService.Heartbeat:Connect(function()
-        if not AttackDroneEnabled then return end
-        if IsFlying then return end
-
-        local Hum, Root = GetHumanoid()
-        if not Hum or not Root then return end
-        if Hum.Health <= 0 then return end
-
-        EnsureStatsAlive()
-
-        if not CurrentTarget or not CurrentTarget.Parent then
-            local NewTarget, NewPriority = FindBestDrone()
-            if NewTarget then
-                CurrentTarget = NewTarget
-                CurrentTargetPriority = NewPriority
-                StartFollow()
-            end
-            return
-        end
-
-        local CurrentPriority = GetDronePriority(CurrentTarget)
-        local BestDrone, BestPriority = FindBestDrone()
-
-        if BestDrone and BestPriority and CurrentPriority and BestPriority < CurrentPriority then
-            print("leak by https://discord.gg/TBBAUZu8cW")
-            CurrentTarget = BestDrone
-            CurrentTargetPriority = BestPriority
-            StartFollow()
-            return
-        end
-
-        local now = tick()
-        if now - LastFire >= ATTACK_INTERVAL then
-            LastFire = now
-            FireAtDrone(CurrentTarget)
-        end
-    end)
-end
-
-function InitialFlyAndStartLoop()
-    local Hum, Root = GetHumanoid()
-    if not Root then return end
-
-    local PlayerPos = Root.Position
-    local PlayerToPoint1Signed = math.floor(PlayerPos.X - POINT_1.X)
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-    print("leak by https://discord.gg/TBBAUZu8cW")")
-    print("leak by https://discord.gg/TBBAUZu8cW")
-    print("leak by https://discord.gg/TBBAUZu8cW"):     ", PlayerToPoint1Signed)
-    print("leak by https://discord.gg/TBBAUZu8cW")
-
-    if PlayerToPoint1Signed > 0 then
-        print("leak by https://discord.gg/TBBAUZu8cW") → Fly to Spawn 1")
-        CurrentSpawnIndex = 1
-        SpawnLoop()
-    else
-        print("leak by https://discord.gg/TBBAUZu8cW") → Fly to Safe first")
-        local SafeArrived = false
-        FlyTPToPosition(SAFE_ZONE, function()
-            SafeArrived = true
-            print("leak by https://discord.gg/TBBAUZu8cW")
-        end)
-
-        local WaitTime = 0
-        while AttackDroneEnabled and not SafeArrived and WaitTime < ARRIVE_TIMEOUT do
-            task.wait(0.1)
-            WaitTime = WaitTime + 0.1
-        end
-
-        if not AttackDroneEnabled then return end
-        task.wait(SAFE_WAIT_TIME)
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        CurrentSpawnIndex = 1
-        SpawnLoop()
-    end
-end
-
-local function StartAttack()
-    if AttackDroneEnabled then return end
-    AttackDroneEnabled = true
-
-    SaveLiveStats()
-
-    if _G.YOKUDO_AutoAttack then
-        _G.YOKUDO_AutoAttack.EnableAutoEquip()
-    end
-
-    StartAttackLoop()
-
-    print("leak by https://discord.gg/TBBAUZu8cW")")
-
-    task.spawn(function()
-        InitialFlyAndStartLoop()
-    end)
-end
-
-local function StopAttackDrone()
-    if not AttackDroneEnabled then return end
-    AttackDroneEnabled = false
-
-    if AttackConnection then AttackConnection:Disconnect() AttackConnection = nil end
-
-    CleanupMovers()
-    CurrentTarget = nil
-    CurrentTargetPriority = nil
-    CurrentSpawnIndex = 1
-    IsFlying = false
-    SpawnLoopRunning = false
-
-    RestoreLiveStats()
-
-    if _G.YOKUDO_AutoAttack then
-        _G.YOKUDO_AutoAttack.DisableAutoEquip()
-    end
-
-    local Hum, Root = GetHumanoid()
-    if Root then
-        pcall(function()
-            Root.AssemblyLinearVelocity = Vector3.zero
-            Root.AssemblyAngularVelocity = Vector3.zero
-        end)
-    end
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-_G.YOKUDO_AttackDrone = {
-    Start = StartAttack,
-    Stop = StopAttackDrone,
-    Enable = StartAttack,
-    Disable = StopAttackDrone,
-    Toggle = function()
-        if AttackDroneEnabled then StopAttackDrone() else StartAttack() end
-    end,
-    IsEnabled = function() return AttackDroneEnabled end,
-    StopAttack = StopAttack,
-    SpawnLoop = SpawnLoop,
-    InitialFlyAndStartLoop = InitialFlyAndStartLoop,
-    FindAllDrones = FindAllDrones,
-    FindBestDrone = FindBestDrone,
-    GetDronePriority = GetDronePriority,
-    GetBatSwingRemote = GetBatSwingRemote,
-    GetSavedStats = function() return SavedStats end,
-    SPAWN_POSITION_1 = SPAWN_POSITION_1,
-    SPAWN_POSITION_2 = SPAWN_POSITION_2,
-    SAFE_ZONE = SAFE_ZONE,
-    POINT_1 = POINT_1,
-    TIER_PRIORITY = TIER_PRIORITY,
-    MAX_ALLOWED_PRIORITY = MAX_ALLOWED_PRIORITY,
-    FOLLOW_SPEED = FOLLOW_SPEED
-
-print("leak by https://discord.gg/TBBAUZu8cW")")
-
-]=]
-
-_MERGED["Features/ManagerDrone.lua"] = [=[
-
-local Players = game:GetService("Players")
-
-local Player = Players.LocalPlayer
-
-local EVENT_CHECK_INTERVAL = 1
-local EVENT_STOP_ATTACK_THRESHOLD = 10
-local SAFE_WAIT_TIME = 1
-local SAFE_ZONE = Vector3.new(533, 70, -366)
-local AFK_JUMP_WAIT = 0.5
-
-local ManagerEnabled = false
-local LastEventSec = 0
-local LastEventText = ""
-local ManagerThread = nil
-
-local function GetEventInfo()
-    local Success, Value = pcall(function()
-        return game:GetService("Players").LocalPlayer.PlayerGui
-    end)
-    if not Success or not Value then
-        return 0, "", false
-    end
-
-    local Text = tostring(Value)
-
-    local HasEventEnds = string.find(Text, "Event ends") ~= nil
-    local IsEventActive = HasEventEnds
-
-    local M = tonumber(string.match(Text, "(%d+)m")) or 0
-    local S = tonumber(string.match(Text, "(%d+)s")) or 0
-    local TotalSec = M * 60 + S
-
-    return TotalSec, Text, IsEventActive
-end
-
-local function ForceStopAll()
-    print("leak by https://discord.gg/TBBAUZu8cW")
-
-    if _G.YOKUDO_AttackDrone then
-        pcall(function() _G.YOKUDO_AttackDrone.Stop() end)
-    end
-    if _G.YOKUDO_AFKSystem then
-        pcall(function() _G.YOKUDO_AFKSystem.Disable() end)
-    end
-end
-
-local function SwitchAFKToAttack()
-    print("leak by https://discord.gg/TBBAUZu8cW")
-
-    local TreadmillPos = nil
-    if _G.YOKUDO_AFKSystem then
-        TreadmillPos = _G.YOKUDO_AFKSystem.GetMyTreadmillPos()
-    end
-
-    if not TreadmillPos and _G.YOKUDO_AFKSystem then
-        local _, Treadmill = _G.YOKUDO_AFKSystem.FindMyPlotAndTreadmill()
-        if Treadmill then
-            TreadmillPos = Treadmill.Position
-        end
-    end
-
-    if not TreadmillPos then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        if _G.YOKUDO_AFKSystem then
-            _G.YOKUDO_AFKSystem.Disable()
-        end
-        task.wait(0.5)
-        if _G.YOKUDO_AttackDrone then
-            _G.YOKUDO_AttackDrone.Start()
-        end
-        return
-    end
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-    _G.YOKUDO_AFKSystem.JumpOutTreadmill(TreadmillPos, function()
-        print("leak by https://discord.gg/TBBAUZu8cW")
-
-        if _G.YOKUDO_AFKSystem then
-            _G.YOKUDO_AFKSystem.Disable()
-        end
-
-        task.wait(AFK_JUMP_WAIT)
-
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        if _G.YOKUDO_AttackDrone then
-            _G.YOKUDO_AttackDrone.Start()
-        end
-    end)
-end
-
-local function MainLoop()
-    while ManagerEnabled do
-        local EventSec, EventText, IsEventActive = GetEventInfo()
-
-        local EventNotActive = not IsEventActive
-        local EventStopAttack = IsEventActive and EventSec > 0 and EventSec <= EVENT_STOP_ATTACK_THRESHOLD
-        local EventActive = IsEventActive and EventSec > EVENT_STOP_ATTACK_THRESHOLD
-
-        print("leak by https://discord.gg/TBBAUZu8cW")
-
-        if EventNotActive then
-            if _G.YOKUDO_AttackDrone and _G.YOKUDO_AttackDrone.IsEnabled() then
-                print("leak by https://discord.gg/TBBAUZu8cW")
-                _G.YOKUDO_AttackDrone.Stop()
-            end
-
-            if _G.YOKUDO_AFKSystem and not _G.YOKUDO_AFKSystem.IsEnabled() then
-                print("leak by https://discord.gg/TBBAUZu8cW")
-                _G.YOKUDO_AFKSystem.Enable()
-            end
-        elseif EventStopAttack then
-            if _G.YOKUDO_AttackDrone and _G.YOKUDO_AttackDrone.IsEnabled() then
-                print("leak by https://discord.gg/TBBAUZu8cW")
-                _G.YOKUDO_AttackDrone.Stop()
-            end
-
-            if _G.YOKUDO_AFKSystem and not _G.YOKUDO_AFKSystem.IsEnabled() then
-                _G.YOKUDO_AFKSystem.Enable()
-            end
-        elseif EventActive then
-            if _G.YOKUDO_AFKSystem and _G.YOKUDO_AFKSystem.IsEnabled() then
-                print("leak by https://discord.gg/TBBAUZu8cW")
-                SwitchAFKToAttack()
-            elseif _G.YOKUDO_AttackDrone and not _G.YOKUDO_AttackDrone.IsEnabled() then
-                print("leak by https://discord.gg/TBBAUZu8cW")
-                _G.YOKUDO_AttackDrone.Start()
-            end
-        end
-
-        LastEventSec = EventSec
-        LastEventText = EventText
-        task.wait(EVENT_CHECK_INTERVAL)
-    end
-
-    ForceStopAll()
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function EnableManager()
-    if ManagerEnabled then return end
-    ManagerEnabled = true
-
-    if ManagerThread then
-        pcall(function() task.cancel(ManagerThread) end)
-        ManagerThread = nil
-    end
-
-    ManagerThread = task.spawn(function() MainLoop() end)
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function DisableManager()
-    if not ManagerEnabled then return end
-    ManagerEnabled = false
-
-    if ManagerThread then
-        pcall(function() task.cancel(ManagerThread) end)
-        ManagerThread = nil
-    end
-
-    ForceStopAll()
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function ToggleManager()
-    if ManagerEnabled then
-        DisableManager()
-    else
-        EnableManager()
-    end
-end
-
-Player.CharacterAdded:Connect(function(Char)
-    if ManagerEnabled then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        task.wait(1)
-
-        LastEventSec = 0
-        LastEventText = ""
-
-        if ManagerThread then
-            pcall(function() task.cancel(ManagerThread) end)
-            ManagerThread = nil
-        end
-
-        ManagerThread = task.spawn(function() MainLoop() end)
-
-        print("leak by https://discord.gg/TBBAUZu8cW")
-    end
-end)
-
-_G.YOKUDO_ManagerDrone = {
-    Enable = EnableManager,
-    Disable = DisableManager,
-    Toggle = ToggleManager,
-    IsEnabled = function() return ManagerEnabled end,
-    GetEventInfo = GetEventInfo,
-    ForceStopAll = ForceStopAll,
-    SwitchAFKToAttack = SwitchAFKToAttack,
-
-print("leak by https://discord.gg/TBBAUZu8cW")")
-
-]=]
-
-_MERGED["Features/ManualFastClick.lua"] = [=[
-
-local ProximityPromptService = game:GetService("ProximityPromptService")
-local RunService = game:GetService("RunService")
-
-local ManualFastClickEnabled = false
-local PromptConnection = nil
-local HeartbeatConnection = nil
-
-local function ApplyHoldDuration(prompt)
-    if not prompt then return end
-    pcall(function()
-        prompt.HoldDuration = 0
-    end)
-end
-
-local function ScanAllPrompts()
-    for _, descendant in ipairs(workspace:GetDescendants()) do
-        if descendant:IsA("ProximityPrompt") then
-            ApplyHoldDuration(descendant)
-        end
-    end
-
-    local Player = game.Players.LocalPlayer
-    if Player then
-        local PlayerGui = Player:FindFirstChild("PlayerGui")
-        if PlayerGui then
-            for _, descendant in ipairs(PlayerGui:GetDescendants()) do
-                if descendant:IsA("ProximityPrompt") then
-                    ApplyHoldDuration(descendant)
-                end
-            end
-        end
-    end
-end
-
-local function EnableManualFastClick()
-    if ManualFastClickEnabled then return end
-    ManualFastClickEnabled = true
-
-    ScanAllPrompts()
-
-    if PromptConnection then
-        PromptConnection:Disconnect()
-        PromptConnection = nil
-    end
-    PromptConnection = ProximityPromptService.PromptShown:Connect(function(prompt)
-        if not ManualFastClickEnabled then return end
-        ApplyHoldDuration(prompt)
-    end)
-
-    if HeartbeatConnection then
-        HeartbeatConnection:Disconnect()
-        HeartbeatConnection = nil
-    end
-    local Counter = 0
-    HeartbeatConnection = RunService.Heartbeat:Connect(function()
-        if not ManualFastClickEnabled then return end
-        Counter = Counter + 1
-        if Counter >= 30 then
-            Counter = 0
-            ScanAllPrompts()
-        end
-    end)
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function DisableManualFastClick()
-    if not ManualFastClickEnabled then return end
-    ManualFastClickEnabled = false
-
-    if PromptConnection then
-        PromptConnection:Disconnect()
-        PromptConnection = nil
-    end
-    if HeartbeatConnection then
-        HeartbeatConnection:Disconnect()
-        HeartbeatConnection = nil
-    end
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function ToggleManualFastClick()
-    if ManualFastClickEnabled then
-        DisableManualFastClick()
-    else
-        EnableManualFastClick()
-    end
-end
-
-_G.YOKUDO_ManualFastClick = {
-    Enable = EnableManualFastClick,
-    Disable = DisableManualFastClick,
-    Toggle = ToggleManualFastClick,
-    IsEnabled = function() return ManualFastClickEnabled end,
-    ScanAllPrompts = ScanAllPrompts,
-    ApplyHoldDuration = ApplyHoldDuration
-
-print("leak by https://discord.gg/TBBAUZu8cW")
-
-]=]
-
-_MERGED["Features/FarmingManager.lua"] = [=[
-
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
-
-local Player = Players.LocalPlayer
-
-local AreaEggCycle = nil
-pcall(function()
-    AreaEggCycle = require(ReplicatedStorage.Shared.Util.AreaEggCycle)
-end)
-
-if not AreaEggCycle then
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local NIGHT_CHECK_INTERVAL = 0.03
-local DAY_CHECK_INTERVAL = 0.05
-local SAFE_ZONE = Vector3.new(533, 70, -366)
-local SAFE_ZONE_DIST = 5
-local SAFE_WAIT_AFTER_REACH = 1
-local FLY_SPEED = 1000
-local SAFE_FLY_SPEED = 500
-local RETURN_SPEED = 800
-local FLY_OFFSET = 15
-local METHOD = "InstantTeleport"
-
-local Cache = {
-    MeshIdMap = {},
-    MeshIdMapBuilt = false,
-    PetData = {},
-    UidCategory = {},
-
-local SelectedRarities = { Divine = true, Eternal = true, Secret = true }
-
-local RARITY_PRIORITY = {
-    Divine = 1,
-    Eternal = 2,
-    Secret = 3
-
-local function BuildMeshIdMap()
-    if Cache.MeshIdMapBuilt then return end
-
-    local Assets = ReplicatedStorage:FindFirstChild("Data")
-    if not Assets then return end
-    Assets = Assets:FindFirstChild("Assets")
-    if not Assets then return end
-    local Configs = Assets:FindFirstChild("Configs")
-    local EggModels = ReplicatedStorage:FindFirstChild("Assets")
-    if EggModels then EggModels = EggModels:FindFirstChild("Models") end
-    if EggModels then EggModels = EggModels:FindFirstChild("Eggs") end
-    if not Configs or not EggModels then return end
-
-    for _, Config in ipairs(Configs:GetChildren()) do
-        local Success, Module = pcall(function() return require(Config) end)
-        if Success and Module and Module.Egg then
-            local ModelName = Module.Egg.ModelName or Config.Name
-            local Template = EggModels:FindFirstChild(ModelName)
-            if Template then
-                for _, Desc in ipairs(Template:GetDescendants()) do
-                    if Desc:IsA("MeshPart") and Desc.MeshId ~= "" then
-                        Cache.MeshIdMap[Desc.MeshId] = Config.Name
-                    end
-                    if Desc:IsA("SpecialMesh") and Desc.MeshId ~= "" then
-                        Cache.MeshIdMap[Desc.MeshId] = Config.Name
-                    end
-                end
-            end
-        end
-    end
-
-    Cache.MeshIdMapBuilt = true
-    print("leak by https://discord.gg/TBBAUZu8cW")")
-end
-
-local function GetPetData(AssetCategory)
-    if not AssetCategory then return nil end
-
-    if Cache.PetData[AssetCategory] then
-        return Cache.PetData[AssetCategory]
-    end
-
-    local Assets = ReplicatedStorage:FindFirstChild("Data")
-    if not Assets then return nil end
-    Assets = Assets:FindFirstChild("Assets")
-    if not Assets then return nil end
-    local Configs = Assets:FindFirstChild("Configs")
-    if not Configs then return nil end
-
-    local Config = Configs:FindFirstChild(AssetCategory)
-    if not Config then return nil end
-
-    local Success, Module = pcall(function() return require(Config) end)
-    if not Success or not Module then return nil end
-
-    local Data = {
-        Rarity = Module.Rarity and (Module.Rarity._id or Module.Rarity.RarityId) or nil,
-        EarningRate = Module.EarningRate or 0,
-        DisplayName = Module.DisplayName or AssetCategory
-
-    Cache.PetData[AssetCategory] = Data
-    return Data
-end
-
-local function FindAssetCategory(EggModel)
-    if not EggModel then return nil end
-
-    local Uid = EggModel.Name
-    if Cache.UidCategory[Uid] then
-        return Cache.UidCategory[Uid]
-    end
-
-    if not Cache.MeshIdMapBuilt then BuildMeshIdMap() end
-
-    for _, Desc in ipairs(EggModel:GetDescendants()) do
-        if Desc:IsA("MeshPart") and Desc.MeshId ~= "" then
-            local Cat = Cache.MeshIdMap[Desc.MeshId]
-            if Cat then
-                Cache.UidCategory[Uid] = Cat
-                return Cat
-            end
-        end
-        if Desc:IsA("SpecialMesh") and Desc.MeshId ~= "" then
-            local Cat = Cache.MeshIdMap[Desc.MeshId]
-            if Cat then
-                Cache.UidCategory[Uid] = Cat
-                return Cat
-            end
-        end
-    end
-
-    return nil
-end
-
-local function SortEggs(EggList)
-    table.sort(EggList, function(a, b)
-        local Pa = RARITY_PRIORITY[a.Rarity] or 999
-        local Pb = RARITY_PRIORITY[b.Rarity] or 999
-        if Pa ~= Pb then return Pa < Pb end
-        return a.EarningRate > b.EarningRate
-    end)
-end
-
-local function FindBestEgg()
-    local EggList = {}
-
-    local Container = workspace:FindFirstChild("AreaEggSlotsClient")
-    if Container then
-        for _, Slot in ipairs(Container:GetChildren()) do
-            if Slot:IsA("Model") then
-                local Category = FindAssetCategory(Slot)
-                if Category then
-                    local Data = GetPetData(Category)
-                    if Data and SelectedRarities[Data.Rarity] then
-                        table.insert(EggList, {
-                            Slot = Slot,
-                            Uid = Slot.Name,
-                            Rarity = Data.Rarity,
-                            EarningRate = Data.EarningRate,
-                            DisplayName = Data.DisplayName,
-                            Location = "spawn"
-                    end
-                end
-            end
-        end
-    end
-
-    if #EggList > 0 then
-        SortEggs(EggList)
-        return EggList[1]
-    end
-
-    for _, Obj in ipairs(workspace:GetChildren()) do
-        if Obj:IsA("Model") and string.find(Obj.Name, "FirstAreaEgg") then
-            local Category = FindAssetCategory(Obj)
-            if Category then
-                local Data = GetPetData(Category)
-                if Data and SelectedRarities[Data.Rarity] then
-                    table.insert(EggList, {
-                        Slot = Obj,
-                        Uid = Obj.Name,
-                        Rarity = Data.Rarity,
-                        EarningRate = Data.EarningRate,
-                        DisplayName = Data.DisplayName,
-                        Location = "workspace"
-                end
-            end
-        end
-    end
-
-    if #EggList == 0 then return nil end
-    SortEggs(EggList)
-    return EggList[1]
-end
-
-local function SetRarities(List)
-    SelectedRarities = {}
-    for _, r in ipairs(List) do
-        SelectedRarities[r] = true
-    end
-    print("leak by https://discord.gg/TBBAUZu8cW"))
-end
-
-local FarmingEnabled = false
-local CurrentState = "IDLE"
-local CurrentPhase = "UNKNOWN"
-local FarmingThread = nil
-local AFKStarted = false
-local PendingEggUid = nil
-local WaitingForVIPTP = false
-
-local FlyConnection = nil
-local BodyVelocity = nil
-local BodyGyro = nil
-
-local function GetChar()
-    return Player.Character
-end
-
-local function GetRoot()
-    local Char = GetChar()
-    if not Char then return nil end
-    return Char:FindFirstChild("HumanoidRootPart")
-end
-
-local function GetHum()
-    local Char = GetChar()
-    if not Char then return nil end
-    return Char:FindFirstChildOfClass("Humanoid")
-end
-
-local function CleanupFly()
-    if FlyConnection then
-        FlyConnection:Disconnect()
-        FlyConnection = nil
-    end
-    if BodyVelocity then
-        pcall(function()
-            BodyVelocity.Velocity = Vector3.zero
-            BodyVelocity.MaxForce = Vector3.zero
-        end)
-        BodyVelocity:Destroy()
-        BodyVelocity = nil
-    end
-    if BodyGyro then
-        pcall(function() BodyGyro.MaxTorque = Vector3.zero end)
-        BodyGyro:Destroy()
-        BodyGyro = nil
-    end
-    local Hum = GetHum()
-    local Root = GetRoot()
-    if Hum then
-        pcall(function()
-            Hum.PlatformStand = false
-            Hum.Sit = false
-        end)
-    end
-    if Root then
-        pcall(function()
-            Root.AssemblyLinearVelocity = Vector3.zero
-            Root.AssemblyAngularVelocity = Vector3.zero
-        end)
-    end
-end
-
-local function SelfFlyTP(Destination, Speed, Callback)
-    CleanupFly()
-
-    local Hum = GetHum()
-    local Root = GetRoot()
-    if not Hum or not Root then
-        if Callback then Callback() end
-        return
-    end
-    if Hum.Health <= 0 then
-        if Callback then Callback() end
-        return
-    end
-
-    Hum.PlatformStand = true
-
-    BodyVelocity = Instance.new("BodyVelocity")
-    BodyVelocity.Name = "YokudoBV"
-    BodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-    BodyVelocity.P = 1250
-    BodyVelocity.Velocity = Vector3.zero
-    BodyVelocity.Parent = Root
-
-    BodyGyro = Instance.new("BodyGyro")
-    BodyGyro.Name = "YokudoBG"
-    BodyGyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
-    BodyGyro.P = 3000
-    BodyGyro.D = 500
-    BodyGyro.CFrame = Root.CFrame
-    BodyGyro.Parent = Root
-
-    local StartTime = tick()
-
-    FlyConnection = RunService.Heartbeat:Connect(function()
-        if not FarmingEnabled then
-            CleanupFly()
-            return
-        end
-
-        local Hum2 = GetHum()
-        local Root2 = GetRoot()
-        if not Hum2 or not Root2 then
-            CleanupFly()
-            return
-        end
-        if Hum2.Health <= 0 then return end
-        if not BodyVelocity or not BodyGyro then CleanupFly() return end
-
-        local CurrentPos = Root2.Position
-        local Direction = Destination - CurrentPos
-        local TotalDist = Direction.Magnitude
-
-        if TotalDist <= 3 then
-            CleanupFly()
-            Root2.CFrame = CFrame.new(Destination)
-            Root2.AssemblyLinearVelocity = Vector3.zero
-            Root2.AssemblyAngularVelocity = Vector3.zero
-            if Callback then Callback() end
-            return
-        end
-
-        if tick() - StartTime > 30 then
-            CleanupFly()
-            if Callback then Callback() end
-            return
-        end
-
-        BodyVelocity.Velocity = Direction.Unit * Speed
-        BodyGyro.CFrame = CFrame.new(CurrentPos, Destination)
-    end)
-end
-
-local function GetPhase()
-    if AreaEggCycle then
-        local Success, IsNight = pcall(function()
-            return AreaEggCycle.IsNightPhase(Workspace:GetServerTimeNow())
-        end)
-        if Success then
-            return IsNight and "Night" or "Day"
-        end
-    end
-
-    local Success, Text = pcall(function()
-        return Player.PlayerGui.HUD.GameHUD.BottomRight.NightTimer.Value.Text
-    end)
-    if Success and Text then
-        local M = tonumber(string.match(Text, "(%d+)m")) or 0
-        local S = tonumber(string.match(Text, "(%d+)s")) or 0
-        local Sec = M * 60 + S
-        return Sec > 10 and "Day" or "Night"
-    end
-
-    return "UNKNOWN"
-end
-
-local function StopAll()
-    if _G.YOKUDO_AFKSystem and _G.YOKUDO_AFKSystem.IsEnabled() then
-        local TreadmillPos = _G.YOKUDO_AFKSystem.GetMyTreadmillPos()
-        if not TreadmillPos then
-            local _, Treadmill = _G.YOKUDO_AFKSystem.FindMyPlotAndTreadmill()
-            if Treadmill then TreadmillPos = Treadmill.Position end
-        end
-        if TreadmillPos then
-            _G.YOKUDO_AFKSystem.JumpOutTreadmill(TreadmillPos, function()
-                _G.YOKUDO_AFKSystem.Disable()
-                AFKStarted = false
-            end)
-        else
-            _G.YOKUDO_AFKSystem.Disable()
-            AFKStarted = false
-        end
-    end
-
-    if _G.YOKUDO_VIPTP and _G.YOKUDO_VIPTP.IsEnabled() then
-        _G.YOKUDO_VIPTP.Disable()
-    end
-    if _G.YOKUDO_TeleportSystem and _G.YOKUDO_TeleportSystem.IsEnabled() then
-        _G.YOKUDO_TeleportSystem.Disable()
-    end
-
-    CleanupFly()
-end
-
-local function FlyToSafeZoneAndWait()
-    local Root = GetRoot()
-    if not Root then return false end
-
-    local DistToSafe = (Root.Position - SAFE_ZONE).Magnitude
-    if DistToSafe <= SAFE_ZONE_DIST then
-        return true
-    end
-
-    SelfFlyTP(SAFE_ZONE, SAFE_FLY_SPEED)
-
-    local WaitTime = 0
-    while FarmingEnabled and WaitTime < 10 do
-        local Root2 = GetRoot()
-        if Root2 then
-            local Dist = (Root2.Position - SAFE_ZONE).Magnitude
-            if Dist <= SAFE_ZONE_DIST then return true end
-        end
-        task.wait(0.05)
-        WaitTime = WaitTime + 0.05
-    end
-
-    return false
-end
-
-local function StartVIPTP(EggUid)
-    if not _G.YOKUDO_VIPTP then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        return
-    end
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-
-    WaitingForVIPTP = true
-    _G.YOKUDO_VIPTP.SetTargetId(EggUid)
-    _G.YOKUDO_VIPTP.Enable()
-end
-
-local function OnVIPTPComplete()
-    if not FarmingEnabled then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        return
-    end
-    if not WaitingForVIPTP then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        return
-    end
-
-    WaitingForVIPTP = false
-    AFKStarted = false
-    print("leak by https://discord.gg/TBBAUZu8cW")
-
-    local BestEgg = FindBestEgg()
-
-    if BestEgg then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        PendingEggUid = BestEgg.Uid
-
-        task.spawn(function()
-            local ReachedSafe = FlyToSafeZoneAndWait()
-            if ReachedSafe and PendingEggUid then
-                task.wait(SAFE_WAIT_AFTER_REACH)
-                StartVIPTP(PendingEggUid)
-                PendingEggUid = nil
-            else
-                print("leak by https://discord.gg/TBBAUZu8cW")
-                if _G.YOKUDO_AFKSystem and not _G.YOKUDO_AFKSystem.IsEnabled() then
-                    _G.YOKUDO_AFKSystem.Enable()
-                    AFKStarted = true
-                end
-            end
-        end)
-    else
-        print("leak by https://discord.gg/TBBAUZu8cW")
-
-        if _G.YOKUDO_AFKSystem then
-            if not _G.YOKUDO_AFKSystem.IsEnabled() then
-                _G.YOKUDO_AFKSystem.Enable()
-                AFKStarted = true
-                print("leak by https://discord.gg/TBBAUZu8cW")
-            else
-                print("leak by https://discord.gg/TBBAUZu8cW")
-            end
-        else
-            print("leak by https://discord.gg/TBBAUZu8cW")
-        end
-    end
-end
-
-local function WaitForDay()
-    while FarmingEnabled do
-        local Phase = GetPhase()
-        CurrentPhase = Phase
-        if Phase == "Day" then return true end
-        task.wait(DAY_CHECK_INTERVAL)
-    end
-    return false
-end
-
-local function NightLoop()
-    print("leak by https://discord.gg/TBBAUZu8cW")")
-
-    while FarmingEnabled do
-        local Phase = GetPhase()
-        CurrentPhase = Phase
-
-        if Phase == "Day" then return end
-
-        local BestEgg = FindBestEgg()
-
-        if BestEgg then
-            print("leak by https://discord.gg/TBBAUZu8cW")
-            PendingEggUid = BestEgg.Uid
-
-            StopAll()
-            task.wait(0.3)
-
-            local ReachedSafe = FlyToSafeZoneAndWait()
-            if ReachedSafe then
-                task.wait(SAFE_WAIT_AFTER_REACH)
-                local IsDay = WaitForDay()
-                if IsDay and PendingEggUid then
-                    StartVIPTP(PendingEggUid)
-                    PendingEggUid = nil
-                    while WaitingForVIPTP and FarmingEnabled do
-                        task.wait(0.2)
-                    end
-                end
-            end
-            return
-        else
-            if not AFKStarted then
-                if _G.YOKUDO_AFKSystem and not _G.YOKUDO_AFKSystem.IsEnabled() then
-                    _G.YOKUDO_AFKSystem.Enable()
-                    AFKStarted = true
-                end
-            end
-        end
-
-        task.wait(NIGHT_CHECK_INTERVAL)
-    end
-end
-
-local function DayLoop()
-    print("leak by https://discord.gg/TBBAUZu8cW")")
-
-    while FarmingEnabled do
-        local Phase = GetPhase()
-        CurrentPhase = Phase
-
-        if Phase == "Night" then return end
-
-        local BestEgg = FindBestEgg()
-
-        if BestEgg then
-            print("leak by https://discord.gg/TBBAUZu8cW")
-
-            StopAll()
-            task.wait(0.3)
-
-            FlyToSafeZoneAndWait()
-            task.wait(0.5)
-
-            StartVIPTP(BestEgg.Uid)
-
-            while WaitingForVIPTP and FarmingEnabled do
-                task.wait(0.2)
-            end
-        else
-            if _G.YOKUDO_AFKSystem and not _G.YOKUDO_AFKSystem.IsEnabled() then
-                _G.YOKUDO_AFKSystem.Enable()
-                AFKStarted = true
-            end
-        end
-
-        task.wait(DAY_CHECK_INTERVAL)
-    end
-end
-
-local function MainLoop()
-    print("leak by https://discord.gg/TBBAUZu8cW")
-
-    while FarmingEnabled do
-        local Phase = GetPhase()
-        CurrentPhase = Phase
-
-        if Phase == "Day" then
-            DayLoop()
-        else
-            NightLoop()
-        end
-
-        task.wait(0.05)
-    end
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function Enable()
-    if FarmingEnabled then return end
-    FarmingEnabled = true
-    CurrentState = "CHECK_TIME"
-    AFKStarted = false
-    PendingEggUid = nil
-    WaitingForVIPTP = false
-
-    if FarmingThread then
-        pcall(function() task.cancel(FarmingThread) end)
-        FarmingThread = nil
-    end
-    FarmingThread = task.spawn(function() MainLoop() end)
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function Disable()
-    if not FarmingEnabled then return end
-    FarmingEnabled = false
-
-    if FarmingThread then
-        pcall(function() task.cancel(FarmingThread) end)
-        FarmingThread = nil
-    end
-
-    StopAll()
-
-    AFKStarted = false
-    PendingEggUid = nil
-    WaitingForVIPTP = false
-    CurrentState = "IDLE"
-    CurrentPhase = "UNKNOWN"
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end
-
-local function Toggle()
-    if FarmingEnabled then Disable() else Enable() end
-end
-
-_G.YOKUDO_FarmingManager = {
-    Enable = Enable,
-    Disable = Disable,
-    Toggle = Toggle,
-    IsEnabled = function() return FarmingEnabled end,
-    SetRarities = SetRarities,
-    GetState = function() return CurrentState end,
-    GetPhase = function() return CurrentPhase end,
-    FindBestEgg = FindBestEgg,
-
-    GetEggData = function(Uid)
-        if not Uid then return nil end
-        local Container = workspace:FindFirstChild("AreaEggSlotsClient")
-        local Slot = (Container and Container:FindFirstChild(Uid)) or workspace:FindFirstChild(Uid)
-        if not Slot then return nil end
-        local Category = FindAssetCategory(Slot)
-        if not Category then return nil end
-        return GetPetData(Category)
-    end,
-
-    GetUidLocation = function(Uid)
-        if not Uid then return "none" end
-        local Container = workspace:FindFirstChild("AreaEggSlotsClient")
-        local InContainer = Container and Container:FindFirstChild(Uid) ~= nil
-        if InContainer then return "spawn" end
-        local InWorkspace = workspace:FindFirstChild(Uid) ~= nil
-        if InWorkspace then return "workspace" end
-        return "none"
-    end,
-
-    NIGHT_CHECK_INTERVAL = NIGHT_CHECK_INTERVAL,
-    DAY_CHECK_INTERVAL = DAY_CHECK_INTERVAL,
-    FLY_SPEED = FLY_SPEED,
-    SAFE_FLY_SPEED = SAFE_FLY_SPEED,
-    RETURN_SPEED = RETURN_SPEED,
-    FLY_OFFSET = FLY_OFFSET,
-    METHOD = METHOD,
-    OnVIPTPComplete = OnVIPTPComplete,
-
-task.spawn(function()
-    task.wait(1)
-    BuildMeshIdMap()
-    print("leak by https://discord.gg/TBBAUZu8cW")
-end)
-
-task.spawn(function()
-    while task.wait(30) do
-        Cache.UidCategory = {}
-        print("leak by https://discord.gg/TBBAUZu8cW")
-    end
-end)
-
-print("leak by https://discord.gg/TBBAUZu8cW")")
-
-]=]
-
-_MERGED["Features/ConfigSystem.lua"] = [=[
-
-local HttpService = game:GetService("HttpService")
-
-local CONFIG_FOLDER = "YOKUDO-SAE"
-local CONFIG_FILE = CONFIG_FOLDER .. "/yokudo.json"
-
-local DefaultConfig = {
-    SelectedMethod = "TeleportFly",
-    TeleportSpeed = 300
-
-local function EnsureFolder()
-    pcall(function()
-        if not isfolder(CONFIG_FOLDER) then
-            makefolder(CONFIG_FOLDER)
-        end
-    end)
-end
-
-local function FileExists(Path)
-    local Exists = false
-    pcall(function()
-        Exists = isfile(Path)
-    end)
-    return Exists
-end
-
-local function LoadConfig()
-    EnsureFolder()
-
-    local Config = table.clone(DefaultConfig)
-
-    if not FileExists(CONFIG_FILE) then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        return Config
-    end
-
-    local Success, RawData = pcall(function()
-        return readfile(CONFIG_FILE)
-    end)
-
-    if not Success or not RawData or RawData == "" then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        return Config
-    end
-
-    local DecodeSuccess, DecodedData = pcall(function()
-        return HttpService:JSONDecode(RawData)
-    end)
-
-    if not DecodeSuccess or type(DecodedData) ~= "table" then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        return Config
-    end
-
-    if type(DecodedData.SelectedMethod) == "string" then
-        if DecodedData.SelectedMethod == "TeleportFly" or DecodedData.SelectedMethod == "InstantTeleport" then
-            Config.SelectedMethod = DecodedData.SelectedMethod
-        end
-    end
-
-    if type(DecodedData.TeleportSpeed) == "number" then
-        Config.TeleportSpeed = math.clamp(DecodedData.TeleportSpeed, 50, 1100)
-    end
-
-    print("leak by https://discord.gg/TBBAUZu8cW"))
-
-    return Config
-end
-
-local function SaveConfig(Config)
-    EnsureFolder()
-
-    local DataToSave = {
-        SelectedMethod = Config.SelectedMethod or DefaultConfig.SelectedMethod,
-        TeleportSpeed = Config.TeleportSpeed or DefaultConfig.TeleportSpeed
-
-    local EncodeSuccess, EncodedData = pcall(function()
-        return HttpService:JSONEncode(DataToSave)
-    end)
-
-    if not EncodeSuccess then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        return false
-    end
-
-    local WriteSuccess = pcall(function()
-        writefile(CONFIG_FILE, EncodedData)
-    end)
-
-    if WriteSuccess then
-        print("leak by https://discord.gg/TBBAUZu8cW"))
-        return true
-    else
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        return false
-    end
-end
-
-local function ApplyConfig(Config)
-    _G.YOKUDO_SelectedMethod = Config.SelectedMethod
-    _G.YOKUDO_TeleportSpeed = Config.TeleportSpeed
-end
-
-local LoadedConfig = LoadConfig()
-ApplyConfig(LoadedConfig)
-
-_G.YOKUDO_ConfigSystem = {
-    Folder = CONFIG_FOLDER,
-    File = CONFIG_FILE,
-    Default = DefaultConfig,
-
-    Load = function()
-        local Config = LoadConfig()
-        ApplyConfig(Config)
-
-        task.spawn(function()
-            task.wait(0.5)
-
-            if _G.YOKUDO_RefreshSettingUI then
-                _G.YOKUDO_RefreshSettingUI()
-            end
-        end)
-
-        return Config
-    end,
-
-    Save = function()
-        local Config = {
-            SelectedMethod = _G.YOKUDO_SelectedMethod or DefaultConfig.SelectedMethod,
-            TeleportSpeed = _G.YOKUDO_TeleportSpeed or DefaultConfig.TeleportSpeed
-        return SaveConfig(Config)
-    end,
-
-    Get = function()
-        return {
-            SelectedMethod = _G.YOKUDO_SelectedMethod or DefaultConfig.SelectedMethod,
-            TeleportSpeed = _G.YOKUDO_TeleportSpeed or DefaultConfig.TeleportSpeed
-    end,
-
-    Reset = function()
-        ApplyConfig(DefaultConfig)
-        return SaveConfig(DefaultConfig)
-    end
-
-print("leak by https://discord.gg/TBBAUZu8cW")")
-
-]=]
-
-_MERGED["Tabs/Info.lua"] = [=[
-
-local TabsManager = _G.YOKUDO_TabsManager
-local TweenService = game:GetService("TweenService")
-
-local InfoTab, InfoPage = TabsManager:RegisterTab("Info", 1, "INFO")
-
-CreateSectionTitle(InfoPage, "YOKUDO HUB | Steal An Egg", 1)
-
-local TitleLabel = Instance.new("TextLabel")
-TitleLabel.Size = UDim2.new(1, 0, 0, 26)
-TitleLabel.BackgroundTransparency = 1
-TitleLabel.Text = "Join Group For Notification Update Script"
-TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-TitleLabel.TextSize = 13
-TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
-TitleLabel.Font = Enum.Font.GothamBold
-TitleLabel.LayoutOrder = 2
-TitleLabel.Parent = InfoPage
-
-local GroupLabel = Instance.new("TextLabel")
-GroupLabel.Size = UDim2.new(1, 0, 0, 24)
-GroupLabel.BackgroundTransparency = 1
-GroupLabel.Text = "Group Discord"
-GroupLabel.TextColor3 = Color3.fromRGB(200, 200, 220)
-GroupLabel.TextSize = 13
-GroupLabel.TextXAlignment = Enum.TextXAlignment.Left
-GroupLabel.Font = Enum.Font.GothamMedium
-GroupLabel.LayoutOrder = 3
-GroupLabel.Parent = InfoPage
-
-local LinkBtn = Instance.new("TextButton")
-LinkBtn.Size = UDim2.new(1, 0, 0, 30)
-LinkBtn.BackgroundColor3 = Color3.fromRGB(28, 29, 42)
-LinkBtn.BorderSizePixel = 0
-LinkBtn.Text = "Link : https://discord.gg/TBBAUZu8cW"
-LinkBtn.TextColor3 = Color3.fromRGB(120, 180, 255)
-LinkBtn.TextSize = 12
-LinkBtn.TextXAlignment = Enum.TextXAlignment.Left
-LinkBtn.Font = Enum.Font.GothamMedium
-LinkBtn.AutoButtonColor = false
-LinkBtn.LayoutOrder = 4
-LinkBtn.Parent = InfoPage
-
-local LinkCorner = Instance.new("UICorner")
-LinkCorner.CornerRadius = UDim.new(0, 6)
-LinkCorner.Parent = LinkBtn
-
-local LinkStroke = Instance.new("UIStroke")
-LinkStroke.Color = Color3.fromRGB(105, 90, 190)
-LinkStroke.Thickness = 1
-LinkStroke.Transparency = 0.4
-LinkStroke.Parent = LinkBtn
-
-local LinkPadding = Instance.new("UIPadding")
-LinkPadding.PaddingLeft = UDim.new(0, 10)
-LinkPadding.PaddingRight = UDim.new(0, 10)
-LinkPadding.Parent = LinkBtn
-
-local CopyBtn = Instance.new("TextButton")
-CopyBtn.Size = UDim2.new(0, 120, 0, 32)
-CopyBtn.BackgroundColor3 = Color3.fromRGB(88, 101, 242)
-CopyBtn.BorderSizePixel = 0
-CopyBtn.Text = "COPY LINK"
-CopyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-CopyBtn.TextSize = 12
-CopyBtn.Font = Enum.Font.GothamBold
-CopyBtn.AutoButtonColor = false
-CopyBtn.LayoutOrder = 5
-CopyBtn.Parent = InfoPage
-
-local CopyCorner = Instance.new("UICorner")
-CopyCorner.CornerRadius = UDim.new(0, 6)
-CopyCorner.Parent = CopyBtn
-
-local CopyStroke = Instance.new("UIStroke")
-CopyStroke.Color = Color3.fromRGB(120, 130, 255)
-CopyStroke.Thickness = 1.5
-CopyStroke.Transparency = 0.3
-CopyStroke.Parent = CopyBtn
-
-local DISCORD_LINK = "https://discord.gg/TBBAUZu8cW"
-
-local function CopyDiscord()
-    local Success = pcall(function()
-        setclipboard(DISCORD_LINK)
-    end)
-
-    if Success then
-        CopyBtn.Text = "COPIED!"
-        CopyBtn.BackgroundColor3 = Color3.fromRGB(40, 160, 60)
-
-        task.delay(1.5, function()
-            CopyBtn.Text = "COPY LINK"
-            CopyBtn.BackgroundColor3 = Color3.fromRGB(88, 101, 242)
-        end)
-
-        print("leak by https://discord.gg/TBBAUZu8cW")
-    else
-        CopyBtn.Text = "FAILED!"
-        CopyBtn.BackgroundColor3 = Color3.fromRGB(200, 60, 60)
-
-        task.delay(1.5, function()
-            CopyBtn.Text = "COPY LINK"
-            CopyBtn.BackgroundColor3 = Color3.fromRGB(88, 101, 242)
-        end)
-
-        print("leak by https://discord.gg/TBBAUZu8cW")
-    end
-end
-
-CopyBtn.MouseButton1Click:Connect(CopyDiscord)
-LinkBtn.MouseButton1Click:Connect(CopyDiscord)
-
-CopyBtn.MouseEnter:Connect(function()
-    if CopyBtn.Text == "COPY LINK" then
-        TweenService:Create(CopyBtn, TweenInfo.new(0.15), {
-            BackgroundColor3 = Color3.fromRGB(108, 121, 255)
-        }):Play()
-    end
-end)
-
-CopyBtn.MouseLeave:Connect(function()
-    if CopyBtn.Text == "COPY LINK" then
-        TweenService:Create(CopyBtn, TweenInfo.new(0.15), {
-            BackgroundColor3 = Color3.fromRGB(88, 101, 242)
-        }):Play()
-    end
-end)
-
-LinkBtn.MouseEnter:Connect(function()
-    TweenService:Create(LinkBtn, TweenInfo.new(0.15), {
-        BackgroundColor3 = Color3.fromRGB(38, 39, 55)
-    }):Play()
-end)
-
-LinkBtn.MouseLeave:Connect(function()
-    TweenService:Create(LinkBtn, TweenInfo.new(0.15), {
-        BackgroundColor3 = Color3.fromRGB(28, 29, 42)
-    }):Play()
-end)
-
-print("leak by https://discord.gg/TBBAUZu8cW")
-
-]=]
-
-_MERGED["Tabs/Farming.lua"] = [=[
-
-local TabsManager = _G.YOKUDO_TabsManager
-local TweenService = game:GetService("TweenService")
-
-local FarmingTab, FarmingPage = TabsManager:RegisterTab("Farming", 2, "FARMING")
-
-CreateSectionTitle(FarmingPage, "Farming", 1)
-
-local RarityHolder = Instance.new("Frame")
-RarityHolder.Size = UDim2.new(1, 0, 0, 52)
-RarityHolder.BackgroundTransparency = 1
-RarityHolder.LayoutOrder = 2
-RarityHolder.ZIndex = 100
-RarityHolder.Parent = FarmingPage
-
-local RarityLabel = Instance.new("TextLabel")
-RarityLabel.Size = UDim2.new(1, -120, 0, 20)
-RarityLabel.Position = UDim2.new(0, 0, 0, 2)
-RarityLabel.BackgroundTransparency = 1
-RarityLabel.Text = "Select Egg Type"
-RarityLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-RarityLabel.TextSize = 13
-RarityLabel.TextXAlignment = Enum.TextXAlignment.Left
-RarityLabel.TextYAlignment = Enum.TextYAlignment.Center
-RarityLabel.Font = Enum.Font.GothamBold
-RarityLabel.ZIndex = 101
-RarityLabel.Parent = RarityHolder
-
-local RarityTitle = Instance.new("TextLabel")
-RarityTitle.Size = UDim2.new(1, -120, 0, 18)
-RarityTitle.Position = UDim2.new(0, 0, 0, 24)
-RarityTitle.BackgroundTransparency = 1
-RarityTitle.Text = "Select Rarity to Farm"
-RarityTitle.TextColor3 = Color3.fromRGB(180, 180, 180)
-RarityTitle.TextSize = 10
-RarityTitle.TextXAlignment = Enum.TextXAlignment.Left
-RarityTitle.Font = Enum.Font.Gotham
-RarityTitle.ZIndex = 101
-RarityTitle.Parent = RarityHolder
-
-local SelectedRarities = { Secret = true, Eternal = true, Divine = true }
-
-local function GetSelectedText()
-    local List = {}
-    if SelectedRarities.Secret then table.insert(List, "Secret") end
-    if SelectedRarities.Eternal then table.insert(List, "Eternal") end
-    if SelectedRarities.Divine then table.insert(List, "Divine") end
-    if #List == 0 then return "None" end
-    if #List == 3 then return "All" end
-    return table.concat(List, ", ")
-end
-
-local DropdownBtn = Instance.new("TextButton")
-DropdownBtn.Size = UDim2.new(0, 120, 0, 28)
-DropdownBtn.Position = UDim2.new(1, -120, 0.5, -14)
-DropdownBtn.BackgroundColor3 = Color3.fromRGB(30, 31, 45)
-DropdownBtn.BorderSizePixel = 0
-DropdownBtn.Text = GetSelectedText() .. " ▼"
-DropdownBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-DropdownBtn.TextSize = 11
-DropdownBtn.Font = Enum.Font.GothamBold
-DropdownBtn.AutoButtonColor = false
-DropdownBtn.ZIndex = 101
-DropdownBtn.Parent = RarityHolder
-
-local DdCorner = Instance.new("UICorner")
-DdCorner.CornerRadius = UDim.new(0, 6)
-DdCorner.Parent = DropdownBtn
-
-local DdStroke = Instance.new("UIStroke")
-DdStroke.Color = Color3.fromRGB(200, 200, 220)
-DdStroke.Thickness = 1
-DdStroke.Transparency = 0.3
-DdStroke.Parent = DropdownBtn
-
-local DropdownList = Instance.new("Frame")
-DropdownList.Size = UDim2.new(0, 120, 0, 80)
-DropdownList.Position = UDim2.new(1, -120, 1, 2)
-DropdownList.BackgroundColor3 = Color3.fromRGB(25, 26, 38)
-DropdownList.BorderSizePixel = 0
-DropdownList.Visible = false
-DropdownList.ZIndex = 200
-DropdownList.Parent = RarityHolder
-
-local DlCorner = Instance.new("UICorner")
-DlCorner.CornerRadius = UDim.new(0, 6)
-DlCorner.Parent = DropdownList
-
-local DlStroke = Instance.new("UIStroke")
-DlStroke.Color = Color3.fromRGB(200, 200, 220)
-DlStroke.Thickness = 1
-DlStroke.Transparency = 0.3
-DlStroke.Parent = DropdownList
-
-local DlLayout = Instance.new("UIListLayout")
-DlLayout.Padding = UDim.new(0, 2)
-DlLayout.SortOrder = Enum.SortOrder.LayoutOrder
-DlLayout.Parent = DropdownList
-
-local DlPadding = Instance.new("UIPadding")
-DlPadding.PaddingTop = UDim.new(0, 4)
-DlPadding.PaddingBottom = UDim.new(0, 4)
-DlPadding.PaddingLeft = UDim.new(0, 4)
-DlPadding.PaddingRight = UDim.new(0, 4)
-DlPadding.Parent = DropdownList
-
-local OptionButtons = {}
-
-local function UpdateOptionVisual(Name)
-    local Option = OptionButtons[Name]
-    if not Option then return end
-
-    if SelectedRarities[Name] then
-        Option.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-        Option.Text = "✓ " .. Name
-    else
-        Option.BackgroundColor3 = Color3.fromRGB(30, 31, 45)
-        Option.Text = Name
-    end
-end
-
-local function CreateDropdownOption(Name, Order)
-    local Option = Instance.new("TextButton")
-    Option.Size = UDim2.new(1, 0, 0, 22)
-    Option.BackgroundColor3 = Color3.fromRGB(30, 31, 45)
-    Option.BorderSizePixel = 0
-    Option.Text = Name
-    Option.TextColor3 = Color3.fromRGB(255, 255, 255)
-    Option.TextSize = 11
-    Option.Font = Enum.Font.GothamMedium
-    Option.AutoButtonColor = false
-    Option.LayoutOrder = Order
-    Option.ZIndex = 201
-    Option.Parent = DropdownList
-
-    local OptCorner = Instance.new("UICorner")
-    OptCorner.CornerRadius = UDim.new(0, 4)
-    OptCorner.Parent = Option
-
-    OptionButtons[Name] = Option
-
-    Option.MouseButton1Click:Connect(function()
-        SelectedRarities[Name] = not SelectedRarities[Name]
-        UpdateOptionVisual(Name)
-        DropdownBtn.Text = GetSelectedText() .. " ▼"
-
-        if _G.YOKUDO_EggCheckPremium then
-            local List = {}
-            if SelectedRarities.Secret then table.insert(List, "Secret") end
-            if SelectedRarities.Eternal then table.insert(List, "Eternal") end
-            if SelectedRarities.Divine then table.insert(List, "Divine") end
-            _G.YOKUDO_EggCheckPremium.SetRarities(List)
-        end
-
-        if _G.YOKUDO_FarmingManager then
-            local List = {}
-            if SelectedRarities.Secret then table.insert(List, "Secret") end
-            if SelectedRarities.Eternal then table.insert(List, "Eternal") end
-            if SelectedRarities.Divine then table.insert(List, "Divine") end
-            _G.YOKUDO_FarmingManager.SetRarities(List)
-        end
-
-        print("leak by https://discord.gg/TBBAUZu8cW"))
-    end)
-
-    Option.MouseEnter:Connect(function()
-        if not SelectedRarities[Name] then
-            TweenService:Create(Option, TweenInfo.new(0.1), {
-                BackgroundColor3 = Color3.fromRGB(45, 46, 60)
-            }):Play()
-        end
-    end)
-
-    Option.MouseLeave:Connect(function()
-        UpdateOptionVisual(Name)
-    end)
-
-    UpdateOptionVisual(Name)
-end
-
-CreateDropdownOption("Secret", 1)
-CreateDropdownOption("Eternal", 2)
-CreateDropdownOption("Divine", 3)
-
-DropdownBtn.MouseButton1Click:Connect(function()
-    DropdownList.Visible = not DropdownList.Visible
-end)
-
-local FarmHolder = Instance.new("Frame")
-FarmHolder.Size = UDim2.new(1, 0, 0, 52)
-FarmHolder.BackgroundTransparency = 1
-FarmHolder.LayoutOrder = 3
-FarmHolder.Parent = FarmingPage
-
-local FarmLabel = Instance.new("TextLabel")
-FarmLabel.Size = UDim2.new(1, -50, 0, 20)
-FarmLabel.Position = UDim2.new(0, 0, 0, 2)
-FarmLabel.BackgroundTransparency = 1
-FarmLabel.Text = "Auto AFK Farming Egg"
-FarmLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-FarmLabel.TextSize = 13
-FarmLabel.TextXAlignment = Enum.TextXAlignment.Left
-FarmLabel.TextYAlignment = Enum.TextYAlignment.Center
-FarmLabel.Font = Enum.Font.GothamBold
-FarmLabel.Parent = FarmHolder
-
-local FarmSub = Instance.new("TextLabel")
-FarmSub.Size = UDim2.new(1, -50, 0, 18)
-FarmSub.Position = UDim2.new(0, 0, 0, 24)
-FarmSub.BackgroundTransparency = 1
-FarmSub.Text = "No farm egg noob2"
-FarmSub.TextColor3 = Color3.fromRGB(150, 150, 170)
-FarmSub.TextSize = 10
-FarmSub.TextXAlignment = Enum.TextXAlignment.Left
-FarmSub.Font = Enum.Font.Gotham
-FarmSub.Parent = FarmHolder
-
-local FarmButton = Instance.new("TextButton")
-FarmButton.Size = UDim2.new(0, 26, 0, 26)
-FarmButton.Position = UDim2.new(1, -26, 0.5, -13)
-FarmButton.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-FarmButton.BorderSizePixel = 0
-FarmButton.Text = ""
-FarmButton.AutoButtonColor = false
-FarmButton.Parent = FarmHolder
-
-local FarmCorner = Instance.new("UICorner")
-FarmCorner.CornerRadius = UDim.new(0, 6)
-FarmCorner.Parent = FarmButton
-
-local FarmStroke = Instance.new("UIStroke")
-FarmStroke.Color = Color3.fromRGB(200, 200, 220)
-FarmStroke.Thickness = 1.5
-FarmStroke.Parent = FarmButton
-
-local FarmCheck = Instance.new("TextLabel")
-FarmCheck.Size = UDim2.new(1, 0, 1, 0)
-FarmCheck.BackgroundTransparency = 1
-FarmCheck.Text = "✓"
-FarmCheck.TextColor3 = Color3.fromRGB(255, 255, 255)
-FarmCheck.TextSize = 18
-FarmCheck.Font = Enum.Font.GothamBold
-FarmCheck.Visible = false
-FarmCheck.Parent = FarmButton
-
-local FarmEnabled = false
-
-local function ToggleFarm()
-    if not _G.YOKUDO_FarmingManager then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        return
-    end
-
-    FarmEnabled = not FarmEnabled
-    FarmCheck.Visible = FarmEnabled
-
-    if FarmEnabled then
-        FarmButton.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-        FarmStroke.Color = Color3.fromRGB(135, 120, 225)
-
-        if _G.YOKUDO_EggCheckPremium then
-            local List = {}
-            if SelectedRarities.Secret then table.insert(List, "Secret") end
-            if SelectedRarities.Eternal then table.insert(List, "Eternal") end
-            if SelectedRarities.Divine then table.insert(List, "Divine") end
-            _G.YOKUDO_EggCheckPremium.SetRarities(List)
-        end
-
-        if _G.YOKUDO_FarmingManager then
-            local List = {}
-            if SelectedRarities.Secret then table.insert(List, "Secret") end
-            if SelectedRarities.Eternal then table.insert(List, "Eternal") end
-            if SelectedRarities.Divine then table.insert(List, "Divine") end
-            _G.YOKUDO_FarmingManager.SetRarities(List)
-        end
-
-        _G.YOKUDO_FarmingManager.Enable()
-    else
-        FarmButton.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-        FarmStroke.Color = Color3.fromRGB(200, 200, 220)
-        _G.YOKUDO_FarmingManager.Disable()
-    end
-end
-
-FarmButton.MouseButton1Click:Connect(function()
-    ToggleFarm()
-end)
-
-task.spawn(function()
-    task.wait(1)
-    if _G.YOKUDO_FarmingManager then
-        local State = _G.YOKUDO_FarmingManager.IsEnabled()
-        FarmEnabled = State
-        FarmCheck.Visible = State
-        if State then
-            FarmButton.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-            FarmStroke.Color = Color3.fromRGB(135, 120, 225)
-        end
-    end
-end)
-
-task.spawn(function()
-    while task.wait(1) do
-        if _G.YOKUDO_FarmingManager then
-            local CurrentState = _G.YOKUDO_FarmingManager.IsEnabled()
-            local UIState = FarmCheck.Visible
-
-            if CurrentState ~= UIState then
-                FarmEnabled = CurrentState
-                FarmCheck.Visible = CurrentState
-
-                if CurrentState then
-                    FarmButton.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-                    FarmStroke.Color = Color3.fromRGB(135, 120, 225)
-                else
-                    FarmButton.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-                    FarmStroke.Color = Color3.fromRGB(200, 200, 220)
-                end
-
-                print("leak by https://discord.gg/TBBAUZu8cW"))
-            end
-        end
-    end
-end)
-
-_G.YOKUDO_RefreshFarmingUI = function()
-    if _G.YOKUDO_FarmingManager then
-        local State = _G.YOKUDO_FarmingManager.IsEnabled()
-        FarmEnabled = State
-        FarmCheck.Visible = State
-
-        if State then
-            FarmButton.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-            FarmStroke.Color = Color3.fromRGB(135, 120, 225)
-        else
-            FarmButton.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-            FarmStroke.Color = Color3.fromRGB(200, 200, 220)
-        end
-
-        print("leak by https://discord.gg/TBBAUZu8cW"))
-    end
-end
-
-print("leak by https://discord.gg/TBBAUZu8cW")
-
-]=]
-
-_MERGED["Tabs/Combat.lua"] = [=[
-
-local TabsManager = _G.YOKUDO_TabsManager
-
-local CombatTab, CombatPage = TabsManager:RegisterTab("Combat", 3, "COMBAT")
-
-CreateSectionTitle(CombatPage, "Combat", 1)
-
-local AutoEquipHolder = Instance.new("Frame")
-AutoEquipHolder.Size = UDim2.new(1, 0, 0, 32)
-AutoEquipHolder.BackgroundTransparency = 1
-AutoEquipHolder.LayoutOrder = 2
-AutoEquipHolder.Parent = CombatPage
-
-local AutoEquipLabel = Instance.new("TextLabel")
-AutoEquipLabel.Size = UDim2.new(1, -50, 1, 0)
-AutoEquipLabel.BackgroundTransparency = 1
-AutoEquipLabel.Text = "Auto Equip Bat"
-AutoEquipLabel.TextColor3 = Color3.fromRGB(220, 220, 235)
-AutoEquipLabel.TextSize = 13
-AutoEquipLabel.TextXAlignment = Enum.TextXAlignment.Left
-AutoEquipLabel.TextYAlignment = Enum.TextYAlignment.Center
-AutoEquipLabel.Font = Enum.Font.GothamBold
-AutoEquipLabel.Parent = AutoEquipHolder
-
-local AutoEquipCheckButton = Instance.new("TextButton")
-AutoEquipCheckButton.Size = UDim2.new(0, 26, 0, 26)
-AutoEquipCheckButton.Position = UDim2.new(1, -26, 0.5, -13)
-AutoEquipCheckButton.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-AutoEquipCheckButton.BorderSizePixel = 0
-AutoEquipCheckButton.Text = ""
-AutoEquipCheckButton.AutoButtonColor = false
-AutoEquipCheckButton.Parent = AutoEquipHolder
-
-local AutoEquipCorner = Instance.new("UICorner")
-AutoEquipCorner.CornerRadius = UDim.new(0, 6)
-AutoEquipCorner.Parent = AutoEquipCheckButton
-
-local AutoEquipStroke = Instance.new("UIStroke")
-AutoEquipStroke.Color = Color3.fromRGB(200, 200, 220)
-AutoEquipStroke.Thickness = 1.5
-AutoEquipStroke.Parent = AutoEquipCheckButton
-
-local AutoEquipCheck = Instance.new("TextLabel")
-AutoEquipCheck.Size = UDim2.new(1, 0, 1, 0)
-AutoEquipCheck.BackgroundTransparency = 1
-AutoEquipCheck.Text = "✓"
-AutoEquipCheck.TextColor3 = Color3.fromRGB(255, 255, 255)
-AutoEquipCheck.TextSize = 18
-AutoEquipCheck.Font = Enum.Font.GothamBold
-AutoEquipCheck.Visible = false
-AutoEquipCheck.Parent = AutoEquipCheckButton
-
-local function ToggleAutoEquip()
-    AutoEquipCheck.Visible = not AutoEquipCheck.Visible
-    if AutoEquipCheck.Visible then
-        AutoEquipCheckButton.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-        AutoEquipStroke.Color = Color3.fromRGB(135, 120, 225)
-        if _G.YOKUDO_AutoAttack then
-            _G.YOKUDO_AutoAttack.EnableAutoEquip()
-        end
-    else
-        AutoEquipCheckButton.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-        AutoEquipStroke.Color = Color3.fromRGB(200, 200, 220)
-        if _G.YOKUDO_AutoAttack then
-            _G.YOKUDO_AutoAttack.DisableAutoEquip()
-        end
-    end
-end
-
-AutoEquipCheckButton.MouseButton1Click:Connect(function()
-    ToggleAutoEquip()
-end)
-
-local AutoHitHolder = Instance.new("Frame")
-AutoHitHolder.Size = UDim2.new(1, 0, 0, 52)
-AutoHitHolder.BackgroundTransparency = 1
-AutoHitHolder.LayoutOrder = 3
-AutoHitHolder.Parent = CombatPage
-
-local AutoHitLabel = Instance.new("TextLabel")
-AutoHitLabel.Size = UDim2.new(1, -50, 0, 20)
-AutoHitLabel.Position = UDim2.new(0, 0, 0, 2)
-AutoHitLabel.BackgroundTransparency = 1
-AutoHitLabel.Text = "Auto Hit Player"
-AutoHitLabel.TextColor3 = Color3.fromRGB(220, 220, 235)
-AutoHitLabel.TextSize = 13
-AutoHitLabel.TextXAlignment = Enum.TextXAlignment.Left
-AutoHitLabel.TextYAlignment = Enum.TextYAlignment.Center
-AutoHitLabel.Font = Enum.Font.GothamBold
-AutoHitLabel.Parent = AutoHitHolder
-
-local AutoHitTitle = Instance.new("TextLabel")
-AutoHitTitle.Size = UDim2.new(1, -50, 0, 18)
-AutoHitTitle.Position = UDim2.new(0, 0, 0, 24)
-AutoHitTitle.BackgroundTransparency = 1
-AutoHitTitle.Text = "Range: 50 studs"
-AutoHitTitle.TextColor3 = Color3.fromRGB(150, 150, 170)
-AutoHitTitle.TextSize = 10
-AutoHitTitle.TextXAlignment = Enum.TextXAlignment.Left
-AutoHitTitle.Font = Enum.Font.Gotham
-AutoHitTitle.Parent = AutoHitHolder
-
-local AutoHitCheckButton = Instance.new("TextButton")
-AutoHitCheckButton.Size = UDim2.new(0, 26, 0, 26)
-AutoHitCheckButton.Position = UDim2.new(1, -26, 0.5, -13)
-AutoHitCheckButton.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-AutoHitCheckButton.BorderSizePixel = 0
-AutoHitCheckButton.Text = ""
-AutoHitCheckButton.AutoButtonColor = false
-AutoHitCheckButton.Parent = AutoHitHolder
-
-local AutoHitCorner = Instance.new("UICorner")
-AutoHitCorner.CornerRadius = UDim.new(0, 6)
-AutoHitCorner.Parent = AutoHitCheckButton
-
-local AutoHitStroke = Instance.new("UIStroke")
-AutoHitStroke.Color = Color3.fromRGB(200, 200, 220)
-AutoHitStroke.Thickness = 1.5
-AutoHitStroke.Parent = AutoHitCheckButton
-
-local AutoHitCheck = Instance.new("TextLabel")
-AutoHitCheck.Size = UDim2.new(1, 0, 1, 0)
-AutoHitCheck.BackgroundTransparency = 1
-AutoHitCheck.Text = "✓"
-AutoHitCheck.TextColor3 = Color3.fromRGB(255, 255, 255)
-AutoHitCheck.TextSize = 18
-AutoHitCheck.Font = Enum.Font.GothamBold
-AutoHitCheck.Visible = false
-AutoHitCheck.Parent = AutoHitCheckButton
-
-local function ToggleAutoHit()
-    AutoHitCheck.Visible = not AutoHitCheck.Visible
-    if AutoHitCheck.Visible then
-        AutoHitCheckButton.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-        AutoHitStroke.Color = Color3.fromRGB(135, 120, 225)
-        if _G.YOKUDO_AutoAttack then
-            _G.YOKUDO_AutoAttack.EnableAutoHit()
-        end
-    else
-        AutoHitCheckButton.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-        AutoHitStroke.Color = Color3.fromRGB(200, 200, 220)
-        if _G.YOKUDO_AutoAttack then
-            _G.YOKUDO_AutoAttack.DisableAutoHit()
-        end
-    end
-end
-
-AutoHitCheckButton.MouseButton1Click:Connect(function()
-    ToggleAutoHit()
-end)
-
-print("leak by https://discord.gg/TBBAUZu8cW")
-
-]=]
-
-_MERGED["Tabs/AutoFarming.lua"] = [=[
-
-local TabsManager = _G.YOKUDO_TabsManager
-local TweenService = game:GetService("TweenService")
-
-local AutoFarmingTab, AutoFarmingPage = TabsManager:RegisterTab("Auto Farming", 4, "AUTO_FARMING")
-
-CreateSectionTitle(AutoFarmingPage, "Auto Farming", 1)
-
-local GetEggBox = Instance.new("Frame")
-GetEggBox.Size = UDim2.new(1, 0, 0, 60)
-GetEggBox.BackgroundColor3 = Color3.fromRGB(28, 29, 42)
-GetEggBox.BorderSizePixel = 0
-GetEggBox.LayoutOrder = 2
-GetEggBox.Parent = AutoFarmingPage
-
-local GetEggBoxCorner = Instance.new("UICorner")
-GetEggBoxCorner.CornerRadius = UDim.new(0, 8)
-GetEggBoxCorner.Parent = GetEggBox
-
-local GetEggBoxStroke = Instance.new("UIStroke")
-GetEggBoxStroke.Color = Color3.fromRGB(105, 90, 190)
-GetEggBoxStroke.Thickness = 1.5
-GetEggBoxStroke.Transparency = 0.4
-GetEggBoxStroke.Parent = GetEggBox
-
-local GetEggIcon = Instance.new("ImageLabel")
-GetEggIcon.Size = UDim2.new(0, 40, 0, 40)
-GetEggIcon.Position = UDim2.new(0, 10, 0.5, -20)
-GetEggIcon.BackgroundColor3 = Color3.fromRGB(40, 42, 58)
-GetEggIcon.BorderSizePixel = 0
-GetEggIcon.Image = ""
-GetEggIcon.Parent = GetEggBox
-
-local GetEggIconCorner = Instance.new("UICorner")
-GetEggIconCorner.CornerRadius = UDim.new(0, 6)
-GetEggIconCorner.Parent = GetEggIcon
-
-local GetEggName = Instance.new("TextLabel")
-GetEggName.Size = UDim2.new(1, -140, 0, 16)
-GetEggName.Position = UDim2.new(0, 58, 0, 10)
-GetEggName.BackgroundTransparency = 1
-GetEggName.Text = "No Egg Selected"
-GetEggName.TextColor3 = Color3.fromRGB(255, 255, 255)
-GetEggName.TextSize = 12
-GetEggName.TextXAlignment = Enum.TextXAlignment.Left
-GetEggName.Font = Enum.Font.GothamBold
-GetEggName.Parent = GetEggBox
-
-local GetEggRate = Instance.new("TextLabel")
-GetEggRate.Size = UDim2.new(1, -140, 0, 16)
-GetEggRate.Position = UDim2.new(0, 58, 0, 30)
-GetEggRate.BackgroundTransparency = 1
-GetEggRate.Text = "$0/s"
-GetEggRate.TextColor3 = Color3.fromRGB(100, 255, 100)
-GetEggRate.TextSize = 11
-GetEggRate.TextXAlignment = Enum.TextXAlignment.Left
-GetEggRate.Font = Enum.Font.Gotham
-GetEggRate.Parent = GetEggBox
-
-local GetEggCheckButton = Instance.new("TextButton")
-GetEggCheckButton.Size = UDim2.new(0, 34, 0, 34)
-GetEggCheckButton.Position = UDim2.new(1, -44, 0.5, -17)
-GetEggCheckButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-GetEggCheckButton.BackgroundTransparency = 0.85
-GetEggCheckButton.BorderSizePixel = 0
-GetEggCheckButton.Text = ""
-GetEggCheckButton.AutoButtonColor = false
-GetEggCheckButton.Parent = GetEggBox
-
-local GetEggCheckCorner = Instance.new("UICorner")
-GetEggCheckCorner.CornerRadius = UDim.new(0, 8)
-GetEggCheckCorner.Parent = GetEggCheckButton
-
-local GetEggCheckStroke = Instance.new("UIStroke")
-GetEggCheckStroke.Color = Color3.fromRGB(255, 255, 255)
-GetEggCheckStroke.Thickness = 2
-GetEggCheckStroke.Parent = GetEggCheckButton
-
-local GetEggCheck = Instance.new("TextLabel")
-GetEggCheck.Size = UDim2.new(1, 0, 1, 0)
-GetEggCheck.BackgroundTransparency = 1
-GetEggCheck.Text = "✓"
-GetEggCheck.TextColor3 = Color3.fromRGB(255, 255, 255)
-GetEggCheck.TextSize = 20
-GetEggCheck.Font = Enum.Font.GothamBold
-GetEggCheck.Visible = false
-GetEggCheck.Parent = GetEggCheckButton
-
-local SelectedEggId = nil
-local SelectedEggData = nil
-local GetEggEnabled = false
-
-local function UpdateGetEggBox(Icon, Name, Rate, EggId)
-    GetEggIcon.Image = Icon or ""
-    GetEggName.Text = Name or "No Egg Selected"
-    GetEggRate.Text = "$" .. (_G.YOKUDO_AutoFarm and _G.YOKUDO_AutoFarm.FormatMoney(Rate or 0) or tostring(Rate or 0)) .. "/s"
-    SelectedEggId = EggId
-
-    GetEggIcon.ImageTransparency = 1
-    GetEggName.TextTransparency = 1
-    GetEggRate.TextTransparency = 1
-
-    TweenService:Create(GetEggIcon, TweenInfo.new(0.2), {ImageTransparency = 0}):Play()
-    TweenService:Create(GetEggName, TweenInfo.new(0.2), {TextTransparency = 0}):Play()
-    TweenService:Create(GetEggRate, TweenInfo.new(0.2), {TextTransparency = 0}):Play()
-end
-
-local function ToggleGetEgg()
-    GetEggEnabled = not GetEggEnabled
-    GetEggCheck.Visible = GetEggEnabled
-    if GetEggEnabled then
-        GetEggCheckButton.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-        GetEggCheckButton.BackgroundTransparency = 0
-        GetEggCheckStroke.Color = Color3.fromRGB(135, 120, 225)
-
-        if _G.YOKUDO_AutoFarm then
-            _G.YOKUDO_AutoFarm.StartTeleport()
-        end
-    else
-        GetEggCheckButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-        GetEggCheckButton.BackgroundTransparency = 0.85
-        GetEggCheckStroke.Color = Color3.fromRGB(255, 255, 255)
-
-        if _G.YOKUDO_AutoFarm then
-            _G.YOKUDO_AutoFarm.StopTeleport()
-        end
-    end
-end
-
-GetEggCheckButton.MouseButton1Click:Connect(function()
-    ToggleGetEgg()
-end)
-
-local CheckEggHolder = Instance.new("Frame")
-CheckEggHolder.Size = UDim2.new(1, 0, 0, 44)
-CheckEggHolder.BackgroundColor3 = Color3.fromRGB(28, 29, 42)
-CheckEggHolder.BorderSizePixel = 0
-CheckEggHolder.LayoutOrder = 3
-CheckEggHolder.Parent = AutoFarmingPage
-
-local CheckEggHolderCorner = Instance.new("UICorner")
-CheckEggHolderCorner.CornerRadius = UDim.new(0, 8)
-CheckEggHolderCorner.Parent = CheckEggHolder
-
-local CheckEggHolderStroke = Instance.new("UIStroke")
-CheckEggHolderStroke.Color = Color3.fromRGB(105, 90, 190)
-CheckEggHolderStroke.Thickness = 1.5
-CheckEggHolderStroke.Transparency = 0.4
-CheckEggHolderStroke.Parent = CheckEggHolder
-
-local CheckEggLabel = Instance.new("TextLabel")
-CheckEggLabel.Size = UDim2.new(1, -140, 1, 0)
-CheckEggLabel.Position = UDim2.new(0, 12, 0, 0)
-CheckEggLabel.BackgroundTransparency = 1
-CheckEggLabel.Text = "Start Check Egg"
-CheckEggLabel.TextColor3 = Color3.fromRGB(220, 220, 235)
-CheckEggLabel.TextSize = 13
-CheckEggLabel.TextXAlignment = Enum.TextXAlignment.Left
-CheckEggLabel.TextYAlignment = Enum.TextYAlignment.Center
-CheckEggLabel.Font = Enum.Font.GothamBold
-CheckEggLabel.Parent = CheckEggHolder
-
-local CheckEggCount = Instance.new("TextLabel")
-CheckEggCount.Size = UDim2.new(0, 80, 1, 0)
-CheckEggCount.Position = UDim2.new(1, -150, 0, 0)
-CheckEggCount.BackgroundTransparency = 1
-CheckEggCount.Text = "Egg: 0"
-CheckEggCount.TextColor3 = Color3.fromRGB(100, 255, 100)
-CheckEggCount.TextSize = 10
-CheckEggCount.TextXAlignment = Enum.TextXAlignment.Right
-CheckEggCount.TextYAlignment = Enum.TextYAlignment.Center
-CheckEggCount.Font = Enum.Font.Gotham
-CheckEggCount.Parent = CheckEggHolder
-
-local CheckEggCheckButton = Instance.new("TextButton")
-CheckEggCheckButton.Size = UDim2.new(0, 30, 0, 30)
-CheckEggCheckButton.Position = UDim2.new(1, -40, 0.5, -15)
-CheckEggCheckButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-CheckEggCheckButton.BackgroundTransparency = 0.85
-CheckEggCheckButton.BorderSizePixel = 0
-CheckEggCheckButton.Text = ""
-CheckEggCheckButton.AutoButtonColor = false
-CheckEggCheckButton.Parent = CheckEggHolder
-
-local CheckEggCorner = Instance.new("UICorner")
-CheckEggCorner.CornerRadius = UDim.new(0, 8)
-CheckEggCorner.Parent = CheckEggCheckButton
-
-local CheckEggStroke = Instance.new("UIStroke")
-CheckEggStroke.Color = Color3.fromRGB(255, 255, 255)
-CheckEggStroke.Thickness = 2
-CheckEggStroke.Parent = CheckEggCheckButton
-
-local CheckEggCheck = Instance.new("TextLabel")
-CheckEggCheck.Size = UDim2.new(1, 0, 1, 0)
-CheckEggCheck.BackgroundTransparency = 1
-CheckEggCheck.Text = "✓"
-CheckEggCheck.TextColor3 = Color3.fromRGB(255, 255, 255)
-CheckEggCheck.TextSize = 20
-CheckEggCheck.Font = Enum.Font.GothamBold
-CheckEggCheck.Visible = false
-CheckEggCheck.Parent = CheckEggCheckButton
-
-local CheckEggEnabled = false
-local EggScrollFrame = nil
-local EggEntries = {}
-
-local function CreateEggEntry(EggData)
-    local Entry = Instance.new("Frame")
-    Entry.Size = UDim2.new(1, -8, 0, 44)
-    Entry.BackgroundColor3 = Color3.fromRGB(30, 31, 45)
-    Entry.BorderSizePixel = 0
-    Entry.Parent = EggScrollFrame
-
-    local EntryCorner = Instance.new("UICorner")
-    EntryCorner.CornerRadius = UDim.new(0, 6)
-    EntryCorner.Parent = Entry
-
-    local IconFrame = Instance.new("Frame")
-    IconFrame.Size = UDim2.new(0, 34, 0, 34)
-    IconFrame.Position = UDim2.new(0, 5, 0.5, -17)
-    IconFrame.BackgroundColor3 = Color3.fromRGB(40, 42, 58)
-    IconFrame.BorderSizePixel = 0
-    IconFrame.Parent = Entry
-
-    local IconCorner = Instance.new("UICorner")
-    IconCorner.CornerRadius = UDim.new(0, 6)
-    IconCorner.Parent = IconFrame
-
-    local IconImage = Instance.new("ImageLabel")
-    IconImage.Size = UDim2.new(1, -4, 1, -4)
-    IconImage.Position = UDim2.new(0, 2, 0, 2)
-    IconImage.BackgroundTransparency = 1
-    IconImage.Image = EggData.Icon or ""
-    IconImage.Parent = IconFrame
-
-    local ImageCorner = Instance.new("UICorner")
-    ImageCorner.CornerRadius = UDim.new(0, 6)
-    ImageCorner.Parent = IconImage
-
-    local NameLabel = Instance.new("TextLabel")
-    NameLabel.Size = UDim2.new(1, -140, 0, 16)
-    NameLabel.Position = UDim2.new(0, 48, 0, 6)
-    NameLabel.BackgroundTransparency = 1
-    NameLabel.Text = EggData.DisplayName
-    NameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-    NameLabel.TextSize = 11
-    NameLabel.TextXAlignment = Enum.TextXAlignment.Left
-    NameLabel.Font = Enum.Font.GothamBold
-    NameLabel.Parent = Entry
-
-    local RateLabel = Instance.new("TextLabel")
-    RateLabel.Size = UDim2.new(1, -140, 0, 14)
-    RateLabel.Position = UDim2.new(0, 48, 0, 24)
-    RateLabel.BackgroundTransparency = 1
-    RateLabel.Text = "$" .. (_G.YOKUDO_AutoFarm and _G.YOKUDO_AutoFarm.FormatMoney(EggData.EarningRate) or tostring(EggData.EarningRate)) .. "/s"
-    RateLabel.TextColor3 = Color3.fromRGB(100, 255, 100)
-    RateLabel.TextSize = 10
-    RateLabel.TextXAlignment = Enum.TextXAlignment.Left
-    RateLabel.Font = Enum.Font.Gotham
-    RateLabel.Parent = Entry
-
-    local SelectButton = Instance.new("TextButton")
-    SelectButton.Size = UDim2.new(0, 70, 0, 28)
-    SelectButton.Position = UDim2.new(1, -75, 0.5, -14)
-    SelectButton.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-    SelectButton.BorderSizePixel = 0
-    SelectButton.Text = "Select"
-    SelectButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-    SelectButton.TextSize = 12
-    SelectButton.Font = Enum.Font.GothamBold
-    SelectButton.AutoButtonColor = false
-    SelectButton.Parent = Entry
-
-    local SelectCorner = Instance.new("UICorner")
-    SelectCorner.CornerRadius = UDim.new(0, 6)
-    SelectCorner.Parent = SelectButton
-
-    local SelectStroke = Instance.new("UIStroke")
-    SelectStroke.Color = Color3.fromRGB(140, 125, 240)
-    SelectStroke.Thickness = 1.5
-    SelectStroke.Transparency = 0.3
-    SelectStroke.Parent = SelectButton
-
-    SelectButton.MouseButton1Click:Connect(function()
-        UpdateGetEggBox(EggData.Icon, EggData.DisplayName, EggData.EarningRate, EggData.Id)
-
-        SelectedEggData = EggData
-
-        if _G.YOKUDO_AutoFarm then
-            _G.YOKUDO_AutoFarm.SelectEgg(EggData)
-        end
-    end)
-
-    return Entry
-end
-
-local function RefreshEggList()
-    if not CheckEggEnabled then return end
-    if not _G.YOKUDO_AutoFarm then return end
-
-    for _, child in ipairs(EggScrollFrame:GetChildren()) do
-        if child:IsA("Frame") then
-            child:Destroy()
-        end
-    end
-
-    EggEntries = {}
-
-    local Eggs = _G.YOKUDO_AutoFarm.ScanEggs()
-    for _, EggData in ipairs(Eggs) do
-        local Entry = CreateEggEntry(EggData)
-        table.insert(EggEntries, Entry)
-    end
-    EggScrollFrame.CanvasSize = UDim2.new(0, 0, 0, #Eggs * 48)
-    CheckEggCount.Text = "Egg: " .. #Eggs
-end
-
-local function ToggleCheckEgg()
-    CheckEggEnabled = not CheckEggEnabled
-    CheckEggCheck.Visible = CheckEggEnabled
-    if CheckEggEnabled then
-        CheckEggCheckButton.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-        CheckEggCheckButton.BackgroundTransparency = 0
-        CheckEggStroke.Color = Color3.fromRGB(135, 120, 225)
-        if _G.YOKUDO_AutoFarm then
-            _G.YOKUDO_AutoFarm.Enable()
-        end
-        RefreshEggList()
-    else
-        CheckEggCheckButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-        CheckEggCheckButton.BackgroundTransparency = 0.85
-        CheckEggStroke.Color = Color3.fromRGB(255, 255, 255)
-        if _G.YOKUDO_AutoFarm then
-            _G.YOKUDO_AutoFarm.Disable()
-        end
-        for _, child in ipairs(EggScrollFrame:GetChildren()) do
-            if child:IsA("Frame") then
-                child:Destroy()
-            end
-        end
-        CheckEggCount.Text = "Egg: 0"
-    end
-end
-
-CheckEggCheckButton.MouseButton1Click:Connect(function()
-    ToggleCheckEgg()
-end)
-
-EggScrollFrame = Instance.new("ScrollingFrame")
-EggScrollFrame.Size = UDim2.new(1, 0, 0, 200)
-EggScrollFrame.BackgroundTransparency = 1
-EggScrollFrame.BorderSizePixel = 0
-EggScrollFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
-EggScrollFrame.ScrollBarThickness = 4
-EggScrollFrame.ScrollBarImageColor3 = Color3.fromRGB(200, 200, 220)
-EggScrollFrame.LayoutOrder = 4
-EggScrollFrame.Parent = AutoFarmingPage
-
-local EggListLayout = Instance.new("UIListLayout")
-EggListLayout.Padding = UDim.new(0, 4)
-EggListLayout.SortOrder = Enum.SortOrder.LayoutOrder
-EggListLayout.Parent = EggScrollFrame
-
-workspace.AreaEggSlotsClient.ChildAdded:Connect(function()
-    task.wait(0.2)
-    if CheckEggEnabled then
-        RefreshEggList()
-    end
-end)
-
-workspace.AreaEggSlotsClient.ChildRemoved:Connect(function()
-    task.wait(0.2)
-    if CheckEggEnabled then
-        RefreshEggList()
-    end
-end)
-
-task.spawn(function()
-    while task.wait(3) do
-        if CheckEggEnabled then
-            RefreshEggList()
-        end
-    end
-end)
-
-print("leak by https://discord.gg/TBBAUZu8cW")
-
-]=]
-
-_MERGED["Tabs/Event.lua"] = [=[
-
-local TabsManager = _G.YOKUDO_TabsManager
-local TweenService = game:GetService("TweenService")
-
-local EventTab, EventPage = TabsManager:RegisterTab("Event", 5, "EVENT")
-
-CreateSectionTitle(EventPage, "Event", 1)
-
-local ManagerHolder = Instance.new("Frame")
-ManagerHolder.Size = UDim2.new(1, 0, 0, 52)
-ManagerHolder.BackgroundTransparency = 1
-ManagerHolder.LayoutOrder = 2
-ManagerHolder.Parent = EventPage
-
-local ManagerLabel = Instance.new("TextLabel")
-ManagerLabel.Size = UDim2.new(1, -50, 0, 20)
-ManagerLabel.Position = UDim2.new(0, 0, 0, 2)
-ManagerLabel.BackgroundTransparency = 1
-ManagerLabel.Text = "Auto Attack Drone"
-ManagerLabel.TextColor3 = Color3.fromRGB(220, 220, 235)
-ManagerLabel.TextSize = 13
-ManagerLabel.TextXAlignment = Enum.TextXAlignment.Left
-ManagerLabel.TextYAlignment = Enum.TextYAlignment.Center
-ManagerLabel.Font = Enum.Font.GothamBold
-ManagerLabel.Parent = ManagerHolder
-
-local ManagerSub = Instance.new("TextLabel")
-ManagerSub.Size = UDim2.new(1, -50, 0, 18)
-ManagerSub.Position = UDim2.new(0, 0, 0, 24)
-ManagerSub.BackgroundTransparency = 1
-ManagerSub.Text = "AFK Farm Drone"
-ManagerSub.TextColor3 = Color3.fromRGB(150, 150, 170)
-ManagerSub.TextSize = 10
-ManagerSub.TextXAlignment = Enum.TextXAlignment.Left
-ManagerSub.Font = Enum.Font.Gotham
-ManagerSub.Parent = ManagerHolder
-
-local ManagerButton = Instance.new("TextButton")
-ManagerButton.Size = UDim2.new(0, 26, 0, 26)
-ManagerButton.Position = UDim2.new(1, -26, 0.5, -13)
-ManagerButton.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-ManagerButton.BorderSizePixel = 0
-ManagerButton.Text = ""
-ManagerButton.AutoButtonColor = false
-ManagerButton.Parent = ManagerHolder
-
-local ManagerCorner = Instance.new("UICorner")
-ManagerCorner.CornerRadius = UDim.new(0, 6)
-ManagerCorner.Parent = ManagerButton
-
-local ManagerStroke = Instance.new("UIStroke")
-ManagerStroke.Color = Color3.fromRGB(200, 200, 220)
-ManagerStroke.Thickness = 1.5
-ManagerStroke.Parent = ManagerButton
-
-local ManagerCheck = Instance.new("TextLabel")
-ManagerCheck.Size = UDim2.new(1, 0, 1, 0)
-ManagerCheck.BackgroundTransparency = 1
-ManagerCheck.Text = "✓"
-ManagerCheck.TextColor3 = Color3.fromRGB(255, 255, 255)
-ManagerCheck.TextSize = 18
-ManagerCheck.Font = Enum.Font.GothamBold
-ManagerCheck.Visible = false
-ManagerCheck.Parent = ManagerButton
-
-local function UpdateManagerUI(State)
-    ManagerCheck.Visible = State
-    if State then
-        ManagerButton.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-        ManagerStroke.Color = Color3.fromRGB(135, 120, 225)
-    else
-        ManagerButton.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-        ManagerStroke.Color = Color3.fromRGB(200, 200, 220)
-    end
-end
-
-ManagerButton.MouseButton1Click:Connect(function()
-    if not _G.YOKUDO_ManagerDrone then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        return
-    end
-
-    local NewState = not _G.YOKUDO_ManagerDrone.IsEnabled()
-    UpdateManagerUI(NewState)
-
-    if NewState then
-        _G.YOKUDO_ManagerDrone.Enable()
-    else
-        _G.YOKUDO_ManagerDrone.Disable()
-    end
-end)
-
-task.spawn(function()
-    task.wait(1)
-    if _G.YOKUDO_ManagerDrone then
-        local State = _G.YOKUDO_ManagerDrone.IsEnabled()
-        UpdateManagerUI(State)
-    end
-end)
-
-_G.YOKUDO_RefreshEventUI = function()
-    if _G.YOKUDO_ManagerDrone then
-        local State = _G.YOKUDO_ManagerDrone.IsEnabled()
-        UpdateManagerUI(State)
-        print("leak by https://discord.gg/TBBAUZu8cW"))
-    end
-end
-
-task.spawn(function()
-    while task.wait(1) do
-        if _G.YOKUDO_ManagerDrone then
-            local CurrentState = _G.YOKUDO_ManagerDrone.IsEnabled()
-            local UIState = ManagerCheck.Visible
-
-            if CurrentState ~= UIState then
-                UpdateManagerUI(CurrentState)
-                print("leak by https://discord.gg/TBBAUZu8cW"))
-            end
-        end
-    end
-end)
-
-print("leak by https://discord.gg/TBBAUZu8cW")
-
-]=]
-
-_MERGED["Tabs/HopServer.lua"] = [=[
-
-local TabsManager = _G.YOKUDO_TabsManager
-local TweenService = game:GetService("TweenService")
-local HttpService = game:GetService("HttpService")
-local TeleportService = game:GetService("TeleportService")
+-- [[ Rscripts Risk Notice ]]
+-- This script is not verified by rscripts.net. Deal with caution.
+--
+-- Stay safe:
+--   • Never log in on unofficial Roblox sites or lookalike domains.
+--   • Real Roblox links use roblox.com (check the .com ending).
+--   • Treat fake Roblox login / "claim reward" pages as phishing.
+-- [[ End Rscripts Risk Notice ]]
+-- ScriptVerse Solara compat (auto)
+do
+	local g = (getgenv and getgenv()) or _G
+	local C = rawget(g, "SVCompat")
+	if type(C) ~= "table" or not C.__svcompat then
+		local function executorName()
+			local ok, n = pcall(function()
+				return (identifyexecutor and identifyexecutor()) or (getexecutorname and getexecutorname()) or ""
+			end)
+			return (ok and tostring(n) or ""):lower()
+		end
+		local exec = executorName()
+		local isSolara = exec:find("solara", 1, true) ~= nil
+			or exec:find("xeno", 1, true) ~= nil
+			or exec:find("micro", 1, true) ~= nil
+		local realRequire = require
+		C = {
+			__svcompat = true,
+			Executor = exec,
+			IsSolara = isSolara,
+			AllowRequire = true,
+			AllowHooks = (not isSolara) and typeof(hookmetamethod) == "function",
+			AllowGc = typeof(getgc) == "function",
+			AllowDrawing = typeof(Drawing) == "table" and typeof(Drawing.new) == "function",
+			rawRequire = realRequire,
+		}
+		function C.softRequire(mod)
+			if mod == nil then return nil end
+			-- Always try real require first (Flamework hubs need it).
+			-- Only learn Solara-broken after the engine errors.
+			local ok, res = pcall(realRequire, mod)
+			if ok then return res end
+			local err = string.lower(tostring(res))
+			if err:find("cannot require", 1, true)
+				or err:find("cast string to bool", 1, true)
+				or err:find("unable to cast", 1, true)
+			then
+				C.IsSolara = true
+				C.AllowRequire = false
+			end
+			return nil
+		end
+		C.require = C.softRequire
+		C.rawRequire = realRequire
+		function C.child(parent, ...)
+			local cur = parent
+			for i = 1, select("#", ...) do
+				if typeof(cur) ~= "Instance" then return nil end
+				cur = cur:FindFirstChild((select(i, ...)))
+			end
+			return cur
+		end
+		function C.softDrawing(class)
+			if not C.AllowDrawing then return nil end
+			local ok, obj = pcall(Drawing.new, class)
+			return ok and obj or nil
+		end
+		function C.canHook() return C.AllowHooks == true end
+		function C.canGc() return C.AllowGc == true end
+		g.SVCompat = C
+	end
+end
+local require = (function()
+	local g = (getgenv and getgenv()) or _G
+	local C = rawget(g, "SVCompat")
+	if type(C) == "table" and type(C.require) == "function" then
+		return C.require
+	end
+	return require
+end)()
+
+--[[
+  ScriptVerse - Steal An Egg
+  PlaceId: 107778070777162
+
+  Autofarm - walk steal, plot return, eggs/pets/base automation.
+  Client AC: freeze detection tables (filtergc / gmatch+GetFullName) before movement.
+]]
 
 local PLACE_ID = 107778070777162
+local genv = (getgenv and getgenv()) or _G
 
-local HopServerTab, HopServerPage = TabsManager:RegisterTab("Hop Server", 6, "HOP_SERVER")
+if type(genv.SV_SAE_SHUTDOWN) == "function" then
+	pcall(genv.SV_SAE_SHUTDOWN)
+	task.wait(0.1)
+end
+if genv.SV_SAE_RUNNING then
+	local __svLast = genv.SV_SAE_HEARTBEAT
+	if type(__svLast) == "number" and (tick() - __svLast) > 8 then
+		-- previous run died without cleaning up: auto-reset its stuck state
+		genv.SV_SAE_RUNNING = nil
+		genv.SV_SAE_HEARTBEAT = nil
+	else
+		warn("[ScriptVerse] A previous Steal An Egg run is still active. Reset it first by executing: genv.SV_SAE_RUNNING = nil")
+		return
+	end
+end
+genv.SV_SAE_RUNNING = true
+genv.SV_SAE_HEARTBEAT = tick()
+print("[ScriptVerse] Steal An Egg - loading...")
 
-CreateSectionTitle(HopServerPage, "Hop Server", 1)
+local __svMainOk, __svMainErr = pcall(function()
 
-local FeatureHolder = Instance.new("Frame")
-FeatureHolder.Size = UDim2.new(1, 0, 0, 60)
-FeatureHolder.BackgroundColor3 = Color3.fromRGB(28, 29, 42)
-FeatureHolder.BorderSizePixel = 0
-FeatureHolder.LayoutOrder = 2
-FeatureHolder.Parent = HopServerPage
-
-local FeatureCorner = Instance.new("UICorner")
-FeatureCorner.CornerRadius = UDim.new(0, 8)
-FeatureCorner.Parent = FeatureHolder
-
-local FeatureStroke = Instance.new("UIStroke")
-FeatureStroke.Color = Color3.fromRGB(105, 90, 190)
-FeatureStroke.Thickness = 1.5
-FeatureStroke.Transparency = 0.4
-FeatureStroke.Parent = FeatureHolder
-
-local FeatureName = Instance.new("TextLabel")
-FeatureName.Size = UDim2.new(1, -100, 0, 20)
-FeatureName.Position = UDim2.new(0, 12, 0, 10)
-FeatureName.BackgroundTransparency = 1
-FeatureName.Text = "Check Hop Server Low Player"
-FeatureName.TextColor3 = Color3.fromRGB(255, 255, 255)
-FeatureName.TextSize = 13
-FeatureName.TextXAlignment = Enum.TextXAlignment.Left
-FeatureName.Font = Enum.Font.GothamBold
-FeatureName.Parent = FeatureHolder
-
-local FeatureStatus = Instance.new("TextLabel")
-FeatureStatus.Size = UDim2.new(1, -100, 0, 16)
-FeatureStatus.Position = UDim2.new(0, 12, 0, 32)
-FeatureStatus.BackgroundTransparency = 1
-FeatureStatus.Text = "Click to search servers"
-FeatureStatus.TextColor3 = Color3.fromRGB(150, 150, 170)
-FeatureStatus.TextSize = 10
-FeatureStatus.TextXAlignment = Enum.TextXAlignment.Left
-FeatureStatus.Font = Enum.Font.Gotham
-FeatureStatus.Parent = FeatureHolder
-
-local ClickBtn = Instance.new("TextButton")
-ClickBtn.Size = UDim2.new(0, 70, 0, 30)
-ClickBtn.Position = UDim2.new(1, -82, 0.5, -15)
-ClickBtn.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-ClickBtn.BorderSizePixel = 0
-ClickBtn.Text = "Click"
-ClickBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-ClickBtn.TextSize = 12
-ClickBtn.Font = Enum.Font.GothamBold
-ClickBtn.AutoButtonColor = false
-ClickBtn.Parent = FeatureHolder
-
-local ClickCorner = Instance.new("UICorner")
-ClickCorner.CornerRadius = UDim.new(0, 6)
-ClickCorner.Parent = ClickBtn
-
-local ClickStroke = Instance.new("UIStroke")
-ClickStroke.Color = Color3.fromRGB(140, 125, 240)
-ClickStroke.Thickness = 1.5
-ClickStroke.Transparency = 0.3
-ClickStroke.Parent = ClickBtn
-
-ClickBtn.MouseEnter:Connect(function()
-    TweenService:Create(ClickBtn, TweenInfo.new(0.15), {
-        BackgroundColor3 = Color3.fromRGB(125, 110, 220)
-    }):Play()
-end)
-
-ClickBtn.MouseLeave:Connect(function()
-    TweenService:Create(ClickBtn, TweenInfo.new(0.15), {
-        BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-    }):Play()
-end)
-
-local ServerScroll = Instance.new("ScrollingFrame")
-ServerScroll.Size = UDim2.new(1, 0, 0, 220)
-ServerScroll.BackgroundTransparency = 1
-ServerScroll.BorderSizePixel = 0
-ServerScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-ServerScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-ServerScroll.ScrollingDirection = Enum.ScrollingDirection.Y
-ServerScroll.ScrollBarThickness = 4
-ServerScroll.ScrollBarImageColor3 = Color3.fromRGB(200, 200, 220)
-ServerScroll.ScrollBarImageTransparency = 0.1
-ServerScroll.LayoutOrder = 3
-ServerScroll.Parent = HopServerPage
-
-local ServerListLayout = Instance.new("UIListLayout")
-ServerListLayout.Padding = UDim.new(0, 4)
-ServerListLayout.SortOrder = Enum.SortOrder.LayoutOrder
-ServerListLayout.Parent = ServerScroll
-
-local function ClearList()
-    for _, child in ipairs(ServerScroll:GetChildren()) do
-        if child:IsA("Frame") then
-            child:Destroy()
-        end
-    end
+-- Client detection bypass (Steal An Egg / Grow a Chicken Fighter) - credits Killa
+local function bypassClientDetections()
+	if typeof(filtergc) ~= "function" or typeof(debug) ~= "table" or typeof(debug.getupvalues) ~= "function" then
+		return false, "no filtergc"
+	end
+	local ok, fn = pcall(function()
+		return filtergc("function", {
+			Constants = { "gmatch", "GetFullName" },
+		}, true)
+	end)
+	if not ok or type(fn) ~= "function" then
+		return false, "filter miss"
+	end
+	local setMeta = (typeof(setrawmetatable) == "function" and setrawmetatable)
+		or (typeof(setmetatable) == "function" and setmetatable)
+	if not setMeta then
+		return false, "no setmeta"
+	end
+	local blocked = 0
+	local okUv, ups = pcall(debug.getupvalues, fn)
+	if not okUv or type(ups) ~= "table" then
+		return false, "no upvalues"
+	end
+	for _, tbl in pairs(ups) do
+		if typeof(tbl) == "table" then
+			local okSet = pcall(setMeta, tbl, {
+				__newindex = function() end,
+			})
+			if okSet then
+				blocked += 1
+			end
+		end
+	end
+	return blocked > 0, blocked
 end
 
-local function CreateEntry(index, server)
-    local Entry = Instance.new("Frame")
-    Entry.Size = UDim2.new(1, -6, 0, 52)
-    Entry.BackgroundColor3 = Color3.fromRGB(28, 29, 42)
-    Entry.BorderSizePixel = 0
-    Entry.LayoutOrder = index
-    Entry.Parent = ServerScroll
-
-    local EntryCorner = Instance.new("UICorner")
-    EntryCorner.CornerRadius = UDim.new(0, 6)
-    EntryCorner.Parent = Entry
-
-    local EntryStroke = Instance.new("UIStroke")
-    EntryStroke.Color = Color3.fromRGB(105, 90, 190)
-    EntryStroke.Thickness = 1
-    EntryStroke.Transparency = 0.6
-    EntryStroke.Parent = Entry
-
-    local IndexLabel = Instance.new("TextLabel")
-    IndexLabel.Size = UDim2.new(0, 26, 1, 0)
-    IndexLabel.Position = UDim2.new(0, 6, 0, 0)
-    IndexLabel.BackgroundTransparency = 1
-    IndexLabel.Text = tostring(index)
-    IndexLabel.TextColor3 = Color3.fromRGB(200, 200, 220)
-    IndexLabel.TextSize = 14
-    IndexLabel.Font = Enum.Font.GothamBold
-    IndexLabel.TextXAlignment = Enum.TextXAlignment.Center
-    IndexLabel.TextYAlignment = Enum.TextYAlignment.Center
-    IndexLabel.Parent = Entry
-
-    local JobLabel = Instance.new("TextLabel")
-    JobLabel.Size = UDim2.new(1, -110, 1, 0)
-    JobLabel.Position = UDim2.new(0, 36, 0, 0)
-    JobLabel.BackgroundTransparency = 1
-    JobLabel.Text = "Jobid : " .. server.id
-    JobLabel.TextColor3 = Color3.fromRGB(200, 200, 220)
-    JobLabel.TextSize = 11
-    JobLabel.Font = Enum.Font.GothamMedium
-    JobLabel.TextXAlignment = Enum.TextXAlignment.Left
-    JobLabel.TextYAlignment = Enum.TextYAlignment.Center
-    JobLabel.TextTruncate = Enum.TextTruncate.AtEnd
-    JobLabel.Parent = Entry
-
-    local JoinBtn = Instance.new("TextButton")
-    JoinBtn.Size = UDim2.new(0, 60, 0, 30)
-    JoinBtn.Position = UDim2.new(1, -68, 0.5, -15)
-    JoinBtn.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-    JoinBtn.BorderSizePixel = 0
-    JoinBtn.Text = "Join"
-    JoinBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-    JoinBtn.TextSize = 12
-    JoinBtn.Font = Enum.Font.GothamBold
-    JoinBtn.AutoButtonColor = false
-    JoinBtn.Parent = Entry
-
-    local JoinCorner = Instance.new("UICorner")
-    JoinCorner.CornerRadius = UDim.new(0, 6)
-    JoinCorner.Parent = JoinBtn
-
-    local JoinStroke = Instance.new("UIStroke")
-    JoinStroke.Color = Color3.fromRGB(140, 125, 240)
-    JoinStroke.Thickness = 1.5
-    JoinStroke.Transparency = 0.3
-    JoinStroke.Parent = JoinBtn
-
-    JoinBtn.MouseEnter:Connect(function()
-        TweenService:Create(JoinBtn, TweenInfo.new(0.15), {
-            BackgroundColor3 = Color3.fromRGB(125, 110, 220)
-        }):Play()
-    end)
-
-    JoinBtn.MouseLeave:Connect(function()
-        TweenService:Create(JoinBtn, TweenInfo.new(0.15), {
-            BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-        }):Play()
-    end)
-
-    JoinBtn.MouseButton1Click:Connect(function()
-        FeatureStatus.Text = "Teleporting to server..."
-        FeatureStatus.TextColor3 = Color3.fromRGB(0, 255, 105)
-
-        local success, err = pcall(function()
-            TeleportService:TeleportToPlaceInstance(PLACE_ID, server.id, game.Players.LocalPlayer)
-        end)
-
-        if not success then
-            FeatureStatus.Text = "Failed: " .. tostring(err)
-            FeatureStatus.TextColor3 = Color3.fromRGB(255, 0, 0)
-        end
-    end)
+local acOk, acInfo = bypassClientDetections()
+if acOk then
+	print("[ScriptVerse] Client AC bypassed (" .. tostring(acInfo) .. " tables)")
+else
+	warn("[ScriptVerse] Client AC bypass skipped: " .. tostring(acInfo))
 end
-
-local function FetchServers()
-    local allServers = {}
-    local seen = {}
-    local cursor = ""
-    local pageCount = 0
-    local maxPages = 5
-
-    repeat
-        pageCount = pageCount + 1
-
-        local url = string.format(
-            "https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=100&cursor=%s",
-            PLACE_ID,
-            cursor
-
-        local success, response = pcall(function()
-        end)
-
-        if not success or not response or not response.data then
-            break
-        end
-
-        for _, server in ipairs(response.data) do
-            if server.playing == 1
-               and server.id ~= game.JobId
-               and server.maxPlayers > 1
-               and server.playing < server.maxPlayers then
-                if not seen[server.id] then
-                    seen[server.id] = true
-                    table.insert(allServers, server)
-                end
-            end
-        end
-
-        cursor = response.next_cursor or ""
-        task.wait(0.15)
-
-    until cursor == "" or pageCount >= maxPages
-
-    return allServers
-end
-
-ClickBtn.MouseButton1Click:Connect(function()
-    FeatureStatus.Text = "Searching fresh servers..."
-    FeatureStatus.TextColor3 = Color3.fromRGB(150, 150, 170)
-    ClearList()
-
-    local servers = FetchServers()
-
-    if #servers == 0 then
-        FeatureStatus.Text = "No servers with 1 player found."
-        FeatureStatus.TextColor3 = Color3.fromRGB(255, 0, 0)
-        return
-    end
-
-    table.sort(servers, function(a, b)
-        return a.id < b.id
-    end)
-
-    for i, server in ipairs(servers) do
-        CreateEntry(i, server)
-    end
-
-    FeatureStatus.Text = "Found " .. #servers .. " server(s) with 1 player."
-    FeatureStatus.TextColor3 = Color3.fromRGB(0, 255, 105)
-end)
-
-print("leak by https://discord.gg/TBBAUZu8cW")
-
-]=]
-
-_MERGED["Tabs/Setting.lua"] = [=[
-
-local TabsManager = _G.YOKUDO_TabsManager
-local TweenService = game:GetService("TweenService")
-
-local SettingTab, SettingPage = TabsManager:RegisterTab("Setting", 7, "SETTING")
-
-CreateSectionTitle(SettingPage, "Settings", 1)
-
-local MethodHolder = Instance.new("Frame")
-MethodHolder.Size = UDim2.new(1, 0, 0, 52)
-MethodHolder.BackgroundTransparency = 1
-MethodHolder.LayoutOrder = 2
-MethodHolder.ZIndex = 100
-MethodHolder.Parent = SettingPage
-
-local MethodLabel = Instance.new("TextLabel")
-MethodLabel.Size = UDim2.new(1, -120, 0, 20)
-MethodLabel.Position = UDim2.new(0, 0, 0, 2)
-MethodLabel.BackgroundTransparency = 1
-MethodLabel.Text = "Select Method Teleport"
-MethodLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-MethodLabel.TextSize = 13
-MethodLabel.TextXAlignment = Enum.TextXAlignment.Left
-MethodLabel.TextYAlignment = Enum.TextYAlignment.Center
-MethodLabel.Font = Enum.Font.GothamBold
-MethodLabel.ZIndex = 101
-MethodLabel.Parent = MethodHolder
-
-local MethodTitle = Instance.new("TextLabel")
-MethodTitle.Size = UDim2.new(1, -120, 0, 18)
-MethodTitle.Position = UDim2.new(0, 0, 0, 24)
-MethodTitle.BackgroundTransparency = 1
-MethodTitle.Text = "TeleportFly or InstantTeleport"
-MethodTitle.TextColor3 = Color3.fromRGB(180, 180, 180)
-MethodTitle.TextSize = 10
-MethodTitle.TextXAlignment = Enum.TextXAlignment.Left
-MethodTitle.Font = Enum.Font.Gotham
-MethodTitle.ZIndex = 101
-MethodTitle.Parent = MethodHolder
-
-local SelectedMethod = _G.YOKUDO_SelectedMethod or "TeleportFly"
-
-local DropdownBtn = Instance.new("TextButton")
-DropdownBtn.Size = UDim2.new(0, 110, 0, 28)
-DropdownBtn.Position = UDim2.new(1, -110, 0.5, -14)
-DropdownBtn.BackgroundColor3 = Color3.fromRGB(30, 31, 45)
-DropdownBtn.BorderSizePixel = 0
-DropdownBtn.Text = SelectedMethod .. " ▼"
-DropdownBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-DropdownBtn.TextSize = 11
-DropdownBtn.Font = Enum.Font.GothamBold
-DropdownBtn.AutoButtonColor = false
-DropdownBtn.ZIndex = 101
-DropdownBtn.Parent = MethodHolder
-
-local DropdownCorner = Instance.new("UICorner")
-DropdownCorner.CornerRadius = UDim.new(0, 6)
-DropdownCorner.Parent = DropdownBtn
-
-local DropdownStroke = Instance.new("UIStroke")
-DropdownStroke.Color = Color3.fromRGB(200, 200, 220)
-DropdownStroke.Thickness = 1
-DropdownStroke.Transparency = 0.3
-DropdownStroke.Parent = DropdownBtn
-
-local DropdownList = Instance.new("Frame")
-DropdownList.Size = UDim2.new(0, 110, 0, 60)
-DropdownList.Position = UDim2.new(1, -110, 1, 2)
-DropdownList.BackgroundColor3 = Color3.fromRGB(25, 26, 38)
-DropdownList.BorderSizePixel = 0
-DropdownList.Visible = false
-DropdownList.ZIndex = 200
-DropdownList.Parent = MethodHolder
-
-local ListCorner = Instance.new("UICorner")
-ListCorner.CornerRadius = UDim.new(0, 6)
-ListCorner.Parent = DropdownList
-
-local ListStroke = Instance.new("UIStroke")
-ListStroke.Color = Color3.fromRGB(200, 200, 220)
-ListStroke.Thickness = 1
-ListStroke.Transparency = 0.3
-ListStroke.Parent = DropdownList
-
-local ListLayout = Instance.new("UIListLayout")
-ListLayout.Padding = UDim.new(0, 2)
-ListLayout.SortOrder = Enum.SortOrder.LayoutOrder
-ListLayout.Parent = DropdownList
-
-local ListPadding = Instance.new("UIPadding")
-ListPadding.PaddingTop = UDim.new(0, 4)
-ListPadding.PaddingBottom = UDim.new(0, 4)
-ListPadding.PaddingLeft = UDim.new(0, 4)
-ListPadding.PaddingRight = UDim.new(0, 4)
-ListPadding.Parent = DropdownList
-
-local function CreateOption(Name, Order)
-    local Option = Instance.new("TextButton")
-    Option.Size = UDim2.new(1, 0, 0, 22)
-    Option.BackgroundColor3 = Color3.fromRGB(30, 31, 45)
-    Option.BorderSizePixel = 0
-    Option.Text = Name
-    Option.TextColor3 = Color3.fromRGB(255, 255, 255)
-    Option.TextSize = 11
-    Option.Font = Enum.Font.GothamMedium
-    Option.AutoButtonColor = false
-    Option.LayoutOrder = Order
-    Option.ZIndex = 201
-    Option.Parent = DropdownList
-
-    local OptionCorner = Instance.new("UICorner")
-    OptionCorner.CornerRadius = UDim.new(0, 4)
-    OptionCorner.Parent = Option
-
-    Option.MouseButton1Click:Connect(function()
-        SelectedMethod = Name
-        DropdownBtn.Text = Name .. " ▼"
-        DropdownList.Visible = false
-
-        _G.YOKUDO_SelectedMethod = Name
-
-        if _G.YOKUDO_ConfigSystem then
-            _G.YOKUDO_ConfigSystem.Save()
-        end
-
-        print("leak by https://discord.gg/TBBAUZu8cW")
-    end)
-
-    Option.MouseEnter:Connect(function()
-        TweenService:Create(Option, TweenInfo.new(0.1), {
-            BackgroundColor3 = Color3.fromRGB(45, 46, 60)
-        }):Play()
-    end)
-
-    Option.MouseLeave:Connect(function()
-        TweenService:Create(Option, TweenInfo.new(0.1), {
-            BackgroundColor3 = Color3.fromRGB(30, 31, 45)
-        }):Play()
-    end)
-end
-
-CreateOption("TeleportFly", 1)
-CreateOption("InstantTeleport", 2)
-
-DropdownBtn.MouseButton1Click:Connect(function()
-    DropdownList.Visible = not DropdownList.Visible
-end)
-
-if _G.YOKUDO_SelectedMethod == nil then
-    _G.YOKUDO_SelectedMethod = "TeleportFly"
-end
-
-local SpeedHolder = Instance.new("Frame")
-SpeedHolder.Size = UDim2.new(1, 0, 0, 52)
-SpeedHolder.BackgroundTransparency = 1
-SpeedHolder.LayoutOrder = 3
-SpeedHolder.ZIndex = 1
-SpeedHolder.Parent = SettingPage
-
-local SpeedLabel = Instance.new("TextLabel")
-SpeedLabel.Size = UDim2.new(1, -120, 0, 20)
-SpeedLabel.Position = UDim2.new(0, 0, 0, 2)
-SpeedLabel.BackgroundTransparency = 1
-SpeedLabel.Text = "Teleport Speed"
-SpeedLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-SpeedLabel.TextSize = 13
-SpeedLabel.TextXAlignment = Enum.TextXAlignment.Left
-SpeedLabel.TextYAlignment = Enum.TextYAlignment.Center
-SpeedLabel.Font = Enum.Font.GothamBold
-SpeedLabel.ZIndex = 2
-SpeedLabel.Parent = SpeedHolder
-
-local SpeedTitle = Instance.new("TextLabel")
-SpeedTitle.Size = UDim2.new(1, -120, 0, 18)
-SpeedTitle.Position = UDim2.new(0, 0, 0, 24)
-SpeedTitle.BackgroundTransparency = 1
-SpeedTitle.Text = "Range: 50 - 1100 (Default: 300)"
-SpeedTitle.TextColor3 = Color3.fromRGB(180, 180, 180)
-SpeedTitle.TextSize = 10
-SpeedTitle.TextXAlignment = Enum.TextXAlignment.Left
-SpeedTitle.Font = Enum.Font.Gotham
-SpeedTitle.ZIndex = 2
-SpeedTitle.Parent = SpeedHolder
-
-local InitialSpeed = _G.YOKUDO_TeleportSpeed or 300
-
-local SpeedTextBox = Instance.new("TextBox")
-SpeedTextBox.Size = UDim2.new(0, 80, 0, 28)
-SpeedTextBox.Position = UDim2.new(1, -80, 0.5, -14)
-SpeedTextBox.BackgroundColor3 = Color3.fromRGB(30, 31, 45)
-SpeedTextBox.BorderSizePixel = 0
-SpeedTextBox.Text = tostring(InitialSpeed)
-SpeedTextBox.TextColor3 = Color3.fromRGB(255, 255, 255)
-SpeedTextBox.TextSize = 12
-SpeedTextBox.TextXAlignment = Enum.TextXAlignment.Center
-SpeedTextBox.Font = Enum.Font.GothamBold
-SpeedTextBox.ZIndex = 2
-SpeedTextBox.Parent = SpeedHolder
-
-local SpeedCorner = Instance.new("UICorner")
-SpeedCorner.CornerRadius = UDim.new(0, 6)
-SpeedCorner.Parent = SpeedTextBox
-
-local SpeedStroke = Instance.new("UIStroke")
-SpeedStroke.Color = Color3.fromRGB(200, 200, 220)
-SpeedStroke.Thickness = 1
-SpeedStroke.Transparency = 0.3
-SpeedStroke.Parent = SpeedTextBox
-
-local IsEditingSpeed = false
-
-SpeedTextBox.Focused:Connect(function()
-    IsEditingSpeed = true
-end)
-
-SpeedTextBox.FocusLost:Connect(function()
-    IsEditingSpeed = false
-
-    local Value = tonumber(SpeedTextBox.Text)
-
-    if Value then
-        Value = math.clamp(Value, 50, 1100)
-        SpeedTextBox.Text = tostring(Value)
-
-        _G.YOKUDO_TeleportSpeed = Value
-
-        if _G.YOKUDO_TeleportSystem then
-            _G.YOKUDO_TeleportSystem.SetSpeed(Value)
-        end
-
-        if _G.YOKUDO_ConfigSystem then
-            _G.YOKUDO_ConfigSystem.Save()
-        end
-
-        print("leak by https://discord.gg/TBBAUZu8cW"))
-    else
-        SpeedTextBox.Text = "300"
-        _G.YOKUDO_TeleportSpeed = 300
-
-        if _G.YOKUDO_TeleportSystem then
-            _G.YOKUDO_TeleportSystem.SetSpeed(300)
-        end
-
-        if _G.YOKUDO_ConfigSystem then
-            _G.YOKUDO_ConfigSystem.Save()
-        end
-    end
-end)
-
-if _G.YOKUDO_TeleportSpeed == nil then
-    _G.YOKUDO_TeleportSpeed = 300
-end
-
-local WalkSpeedHolder = Instance.new("Frame")
-WalkSpeedHolder.Size = UDim2.new(1, 0, 0, 32)
-WalkSpeedHolder.BackgroundTransparency = 1
-WalkSpeedHolder.LayoutOrder = 4
-WalkSpeedHolder.Parent = SettingPage
-
-local WalkSpeedLabel = Instance.new("TextLabel")
-WalkSpeedLabel.Size = UDim2.new(0, 100, 1, 0)
-WalkSpeedLabel.BackgroundTransparency = 1
-WalkSpeedLabel.Text = "Walk Speed"
-WalkSpeedLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-WalkSpeedLabel.TextSize = 12
-WalkSpeedLabel.TextXAlignment = Enum.TextXAlignment.Left
-WalkSpeedLabel.TextYAlignment = Enum.TextYAlignment.Center
-WalkSpeedLabel.Font = Enum.Font.GothamMedium
-WalkSpeedLabel.Parent = WalkSpeedHolder
-
-local WalkSpeedTextBox = Instance.new("TextBox")
-WalkSpeedTextBox.Size = UDim2.new(0, 40, 1, -6)
-WalkSpeedTextBox.Position = UDim2.new(0, 105, 0, 3)
-WalkSpeedTextBox.BackgroundColor3 = Color3.fromRGB(30, 31, 45)
-WalkSpeedTextBox.BorderSizePixel = 0
-WalkSpeedTextBox.Text = "50"
-WalkSpeedTextBox.TextColor3 = Color3.fromRGB(255, 255, 255)
-WalkSpeedTextBox.TextSize = 12
-WalkSpeedTextBox.TextXAlignment = Enum.TextXAlignment.Center
-WalkSpeedTextBox.TextYAlignment = Enum.TextYAlignment.Center
-WalkSpeedTextBox.Font = Enum.Font.GothamMedium
-WalkSpeedTextBox.Parent = WalkSpeedHolder
-
-local WalkSpeedBoxCorner = Instance.new("UICorner")
-WalkSpeedBoxCorner.CornerRadius = UDim.new(0, 4)
-WalkSpeedBoxCorner.Parent = WalkSpeedTextBox
-
-local WalkSpeedBoxStroke = Instance.new("UIStroke")
-WalkSpeedBoxStroke.Color = Color3.fromRGB(200, 200, 220)
-WalkSpeedBoxStroke.Thickness = 0.5
-WalkSpeedBoxStroke.Transparency = 0.2
-WalkSpeedBoxStroke.Parent = WalkSpeedTextBox
-
-local WalkSpeedCheckButton = Instance.new("TextButton")
-WalkSpeedCheckButton.Size = UDim2.new(0, 26, 0, 26)
-WalkSpeedCheckButton.Position = UDim2.new(1, -26, 0.5, -13)
-WalkSpeedCheckButton.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-WalkSpeedCheckButton.BorderSizePixel = 0
-WalkSpeedCheckButton.Text = ""
-WalkSpeedCheckButton.AutoButtonColor = false
-WalkSpeedCheckButton.Parent = WalkSpeedHolder
-
-local WalkSpeedCorner = Instance.new("UICorner")
-WalkSpeedCorner.CornerRadius = UDim.new(0, 6)
-WalkSpeedCorner.Parent = WalkSpeedCheckButton
-
-local WalkSpeedStroke = Instance.new("UIStroke")
-WalkSpeedStroke.Color = Color3.fromRGB(200, 200, 220)
-WalkSpeedStroke.Thickness = 1.5
-WalkSpeedStroke.Parent = WalkSpeedCheckButton
-
-local WalkSpeedCheck = Instance.new("TextLabel")
-WalkSpeedCheck.Size = UDim2.new(1, 0, 1, 0)
-WalkSpeedCheck.BackgroundTransparency = 1
-WalkSpeedCheck.Text = "✓"
-WalkSpeedCheck.TextColor3 = Color3.fromRGB(255, 255, 255)
-WalkSpeedCheck.TextSize = 18
-WalkSpeedCheck.Font = Enum.Font.GothamBold
-WalkSpeedCheck.Visible = false
-WalkSpeedCheck.Parent = WalkSpeedCheckButton
-
-local WalkSpeedEnabled = false
-local WalkSpeedValue = 50
-
-local function ToggleWalkSpeed()
-    WalkSpeedEnabled = not WalkSpeedEnabled
-    WalkSpeedCheck.Visible = WalkSpeedEnabled
-    if WalkSpeedEnabled then
-        WalkSpeedCheckButton.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-        WalkSpeedStroke.Color = Color3.fromRGB(135, 120, 225)
-        if _G.YOKUDO_WalkSpeed then
-            _G.YOKUDO_WalkSpeed.SetValue(WalkSpeedValue)
-            _G.YOKUDO_WalkSpeed.Enable()
-        end
-    else
-        WalkSpeedCheckButton.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-        WalkSpeedStroke.Color = Color3.fromRGB(200, 200, 220)
-        if _G.YOKUDO_WalkSpeed then
-            _G.YOKUDO_WalkSpeed.Disable()
-        end
-    end
-end
-
-WalkSpeedCheckButton.MouseButton1Click:Connect(function()
-    ToggleWalkSpeed()
-end)
-
-WalkSpeedTextBox.FocusLost:Connect(function()
-    local val = tonumber(WalkSpeedTextBox.Text)
-    if val then
-        WalkSpeedValue = math.clamp(val, 50, 1000)
-        WalkSpeedTextBox.Text = tostring(WalkSpeedValue)
-        if WalkSpeedEnabled and _G.YOKUDO_WalkSpeed then
-            _G.YOKUDO_WalkSpeed.SetValue(WalkSpeedValue)
-        end
-    else
-        WalkSpeedTextBox.Text = tostring(WalkSpeedValue)
-    end
-end)
-
-local AntiTrapHolder = Instance.new("Frame")
-AntiTrapHolder.Size = UDim2.new(1, 0, 0, 52)
-AntiTrapHolder.BackgroundTransparency = 1
-AntiTrapHolder.LayoutOrder = 5
-AntiTrapHolder.Parent = SettingPage
-
-local AntiTrapLabel = Instance.new("TextLabel")
-AntiTrapLabel.Size = UDim2.new(1, -50, 0, 20)
-AntiTrapLabel.Position = UDim2.new(0, 0, 0, 2)
-AntiTrapLabel.BackgroundTransparency = 1
-AntiTrapLabel.Text = "Anti Trap"
-AntiTrapLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-AntiTrapLabel.TextSize = 13
-AntiTrapLabel.TextXAlignment = Enum.TextXAlignment.Left
-AntiTrapLabel.TextYAlignment = Enum.TextYAlignment.Center
-AntiTrapLabel.Font = Enum.Font.GothamBold
-AntiTrapLabel.Parent = AntiTrapHolder
-
-local AntiTrapTitle = Instance.new("TextLabel")
-AntiTrapTitle.Size = UDim2.new(1, -50, 0, 18)
-AntiTrapTitle.Position = UDim2.new(0, 0, 0, 24)
-AntiTrapTitle.BackgroundTransparency = 1
-AntiTrapTitle.Text = "click for remove Trap"
-AntiTrapTitle.TextColor3 = Color3.fromRGB(180, 180, 180)
-AntiTrapTitle.TextSize = 10
-AntiTrapTitle.TextXAlignment = Enum.TextXAlignment.Left
-AntiTrapTitle.Font = Enum.Font.Gotham
-AntiTrapTitle.Parent = AntiTrapHolder
-
-local AntiTrapCheckButton = Instance.new("TextButton")
-AntiTrapCheckButton.Size = UDim2.new(0, 26, 0, 26)
-AntiTrapCheckButton.Position = UDim2.new(1, -26, 0.5, -13)
-AntiTrapCheckButton.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-AntiTrapCheckButton.BorderSizePixel = 0
-AntiTrapCheckButton.Text = ""
-AntiTrapCheckButton.AutoButtonColor = false
-AntiTrapCheckButton.Parent = AntiTrapHolder
-
-local AntiTrapCorner = Instance.new("UICorner")
-AntiTrapCorner.CornerRadius = UDim.new(0, 6)
-AntiTrapCorner.Parent = AntiTrapCheckButton
-
-local AntiTrapStroke = Instance.new("UIStroke")
-AntiTrapStroke.Color = Color3.fromRGB(200, 200, 220)
-AntiTrapStroke.Thickness = 1.5
-AntiTrapStroke.Parent = AntiTrapCheckButton
-
-local AntiTrapCheck = Instance.new("TextLabel")
-AntiTrapCheck.Size = UDim2.new(1, 0, 1, 0)
-AntiTrapCheck.BackgroundTransparency = 1
-AntiTrapCheck.Text = "✓"
-AntiTrapCheck.TextColor3 = Color3.fromRGB(255, 255, 255)
-AntiTrapCheck.TextSize = 18
-AntiTrapCheck.Font = Enum.Font.GothamBold
-AntiTrapCheck.Visible = false
-AntiTrapCheck.Parent = AntiTrapCheckButton
-
-local AntiTrapEnabled = false
-
-local function ToggleAntiTrap()
-    AntiTrapEnabled = not AntiTrapEnabled
-    AntiTrapCheck.Visible = AntiTrapEnabled
-    if AntiTrapEnabled then
-        AntiTrapCheckButton.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-        AntiTrapStroke.Color = Color3.fromRGB(135, 120, 225)
-        if _G.YOKUDO_AntiTrap then
-            _G.YOKUDO_AntiTrap.Enable()
-        end
-    else
-        AntiTrapCheckButton.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-        AntiTrapStroke.Color = Color3.fromRGB(200, 200, 220)
-        if _G.YOKUDO_AntiTrap then
-            _G.YOKUDO_AntiTrap.Disable()
-        end
-    end
-end
-
-AntiTrapCheckButton.MouseButton1Click:Connect(function()
-    ToggleAntiTrap()
-end)
-
-local GodModeHolder = Instance.new("Frame")
-GodModeHolder.Size = UDim2.new(1, 0, 0, 52)
-GodModeHolder.BackgroundTransparency = 1
-GodModeHolder.LayoutOrder = 6
-GodModeHolder.Parent = SettingPage
-
-local GodModeLabel = Instance.new("TextLabel")
-GodModeLabel.Size = UDim2.new(1, -90, 0, 20)
-GodModeLabel.Position = UDim2.new(0, 0, 0, 2)
-GodModeLabel.BackgroundTransparency = 1
-GodModeLabel.Text = "God Mode"
-GodModeLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-GodModeLabel.TextSize = 13
-GodModeLabel.TextXAlignment = Enum.TextXAlignment.Left
-GodModeLabel.TextYAlignment = Enum.TextYAlignment.Center
-GodModeLabel.Font = Enum.Font.GothamBold
-GodModeLabel.Parent = GodModeHolder
-
-local GodModeTitle = Instance.new("TextLabel")
-GodModeTitle.Size = UDim2.new(1, -90, 0, 18)
-GodModeTitle.Position = UDim2.new(0, 0, 0, 24)
-GodModeTitle.BackgroundTransparency = 1
-GodModeTitle.Text = "When Character Dead click God Mode"
-GodModeTitle.TextColor3 = Color3.fromRGB(180, 180, 180)
-GodModeTitle.TextSize = 10
-GodModeTitle.TextXAlignment = Enum.TextXAlignment.Left
-GodModeTitle.Font = Enum.Font.Gotham
-GodModeTitle.Parent = GodModeHolder
-
-local GodModeButton = Instance.new("TextButton")
-GodModeButton.Size = UDim2.new(0, 70, 0, 26)
-GodModeButton.Position = UDim2.new(1, -70, 0.5, -13)
-GodModeButton.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-GodModeButton.BorderSizePixel = 0
-GodModeButton.Text = "Click"
-GodModeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-GodModeButton.TextSize = 12
-GodModeButton.Font = Enum.Font.GothamBold
-GodModeButton.AutoButtonColor = false
-GodModeButton.Parent = GodModeHolder
-
-local GodModeCorner = Instance.new("UICorner")
-GodModeCorner.CornerRadius = UDim.new(0, 6)
-GodModeCorner.Parent = GodModeButton
-
-local GodModeStroke = Instance.new("UIStroke")
-GodModeStroke.Color = Color3.fromRGB(140, 125, 240)
-GodModeStroke.Thickness = 1.5
-GodModeStroke.Transparency = 0.3
-GodModeStroke.Parent = GodModeButton
-
-GodModeButton.MouseEnter:Connect(function()
-    TweenService:Create(GodModeButton, TweenInfo.new(0.15), {
-        BackgroundColor3 = Color3.fromRGB(125, 110, 220)
-    }):Play()
-end)
-
-GodModeButton.MouseLeave:Connect(function()
-    TweenService:Create(GodModeButton, TweenInfo.new(0.15), {
-        BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-    }):Play()
-end)
-
-local function ShowNotification(Text)
-    local PlayerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
-
-    local NotifyGui = Instance.new("ScreenGui")
-    NotifyGui.Name = "YokudoNotify"
-    NotifyGui.ResetOnSpawn = false
-    NotifyGui.DisplayOrder = 999
-    NotifyGui.Parent = PlayerGui
-
-    local NotifyFrame = Instance.new("Frame")
-    NotifyFrame.Size = UDim2.new(0, 220, 0, 50)
-    NotifyFrame.Position = UDim2.new(0, -250, 0, 20)
-    NotifyFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-    NotifyFrame.BackgroundTransparency = 0.85
-    NotifyFrame.BorderSizePixel = 0
-    NotifyFrame.Parent = NotifyGui
-
-    local NotifyCorner = Instance.new("UICorner")
-    NotifyCorner.CornerRadius = UDim.new(0, 10)
-    NotifyCorner.Parent = NotifyFrame
-
-    local NotifyStroke = Instance.new("UIStroke")
-    NotifyStroke.Color = Color3.fromRGB(255, 255, 255)
-    NotifyStroke.Thickness = 1
-    NotifyStroke.Transparency = 0.7
-    NotifyStroke.Parent = NotifyFrame
-
-    local NotifyText = Instance.new("TextLabel")
-    NotifyText.Size = UDim2.new(1, -20, 1, 0)
-    NotifyText.Position = UDim2.new(0, 10, 0, 0)
-    NotifyText.BackgroundTransparency = 1
-    NotifyText.Text = Text
-    NotifyText.TextColor3 = Color3.fromRGB(255, 255, 255)
-    NotifyText.TextSize = 13
-    NotifyText.TextXAlignment = Enum.TextXAlignment.Left
-    NotifyText.TextYAlignment = Enum.TextYAlignment.Center
-    NotifyText.Font = Enum.Font.GothamBold
-    NotifyText.Parent = NotifyFrame
-
-    TweenService:Create(NotifyFrame, TweenInfo.new(0.4), {
-        Position = UDim2.new(0, 20, 0, 20)
-    }):Play()
-
-    task.wait(5)
-
-    TweenService:Create(NotifyFrame, TweenInfo.new(0.3), {
-        Position = UDim2.new(0, -250, 0, 20),
-        BackgroundTransparency = 1
-    }):Play()
-    TweenService:Create(NotifyText, TweenInfo.new(0.3), {
-        TextTransparency = 1
-    }):Play()
-    TweenService:Create(NotifyStroke, TweenInfo.new(0.3), {
-        Transparency = 1
-    }):Play()
-
-    task.wait(0.3)
-    NotifyGui:Destroy()
-end
-
-GodModeButton.MouseButton1Down:Connect(function()
-    TweenService:Create(GodModeButton, TweenInfo.new(0.08), {
-        Size = UDim2.new(0, 62, 0, 23),
-        BackgroundColor3 = Color3.fromRGB(85, 70, 170)
-    }):Play()
-end)
-
-GodModeButton.MouseButton1Up:Connect(function()
-    TweenService:Create(GodModeButton, TweenInfo.new(0.08), {
-        Size = UDim2.new(0, 70, 0, 26),
-        BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-    }):Play()
-end)
-
-GodModeButton.MouseButton1Click:Connect(function()
-    if _G.YOKUDO_GodMode then
-        _G.YOKUDO_GodMode.Enable()
-    end
-    ShowNotification("God Mode Start")
-end)
-
-local FastClickHolder = Instance.new("Frame")
-FastClickHolder.Size = UDim2.new(1, 0, 0, 52)
-FastClickHolder.BackgroundTransparency = 1
-FastClickHolder.LayoutOrder = 7
-FastClickHolder.Parent = SettingPage
-
-local FastClickLabel = Instance.new("TextLabel")
-FastClickLabel.Size = UDim2.new(1, -90, 0, 20)
-FastClickLabel.Position = UDim2.new(0, 0, 0, 2)
-FastClickLabel.BackgroundTransparency = 1
-FastClickLabel.Text = "Manual Fast Click"
-FastClickLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-FastClickLabel.TextSize = 13
-FastClickLabel.TextXAlignment = Enum.TextXAlignment.Left
-FastClickLabel.TextYAlignment = Enum.TextYAlignment.Center
-FastClickLabel.Font = Enum.Font.GothamBold
-FastClickLabel.Parent = FastClickHolder
-
-local FastClickTitle = Instance.new("TextLabel")
-FastClickTitle.Size = UDim2.new(1, -90, 0, 18)
-FastClickTitle.Position = UDim2.new(0, 0, 0, 24)
-FastClickTitle.BackgroundTransparency = 1
-FastClickTitle.Text = "Enable Click Egg Fast by hand"
-FastClickTitle.TextColor3 = Color3.fromRGB(180, 180, 180)
-FastClickTitle.TextSize = 10
-FastClickTitle.TextXAlignment = Enum.TextXAlignment.Left
-FastClickTitle.Font = Enum.Font.Gotham
-FastClickTitle.Parent = FastClickHolder
-
-local FastClickButton = Instance.new("TextButton")
-FastClickButton.Size = UDim2.new(0, 70, 0, 26)
-FastClickButton.Position = UDim2.new(1, -70, 0.5, -13)
-FastClickButton.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-FastClickButton.BorderSizePixel = 0
-FastClickButton.Text = "Click"
-FastClickButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-FastClickButton.TextSize = 12
-FastClickButton.Font = Enum.Font.GothamBold
-FastClickButton.AutoButtonColor = false
-FastClickButton.Parent = FastClickHolder
-
-local FastClickCorner = Instance.new("UICorner")
-FastClickCorner.CornerRadius = UDim.new(0, 6)
-FastClickCorner.Parent = FastClickButton
-
-local FastClickStroke = Instance.new("UIStroke")
-FastClickStroke.Color = Color3.fromRGB(140, 125, 240)
-FastClickStroke.Thickness = 1.5
-FastClickStroke.Transparency = 0.3
-FastClickStroke.Parent = FastClickButton
-
-FastClickButton.MouseEnter:Connect(function()
-    TweenService:Create(FastClickButton, TweenInfo.new(0.15), {
-        BackgroundColor3 = Color3.fromRGB(125, 110, 220)
-    }):Play()
-end)
-
-FastClickButton.MouseLeave:Connect(function()
-    TweenService:Create(FastClickButton, TweenInfo.new(0.15), {
-        BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-    }):Play()
-end)
-
-FastClickButton.MouseButton1Down:Connect(function()
-    TweenService:Create(FastClickButton, TweenInfo.new(0.08), {
-        Size = UDim2.new(0, 62, 0, 23),
-        BackgroundColor3 = Color3.fromRGB(85, 70, 170)
-    }):Play()
-end)
-
-FastClickButton.MouseButton1Up:Connect(function()
-    TweenService:Create(FastClickButton, TweenInfo.new(0.08), {
-        Size = UDim2.new(0, 70, 0, 26),
-        BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-    }):Play()
-end)
-
-FastClickButton.MouseButton1Click:Connect(function()
-    if not _G.YOKUDO_ManualFastClick then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        ShowNotification("Manual Fast Click Not Loaded")
-        return
-    end
-
-    if _G.YOKUDO_ManualFastClick.IsEnabled() then
-        _G.YOKUDO_ManualFastClick.Disable()
-        ShowNotification("Manual Fast Click Stop")
-    else
-        _G.YOKUDO_ManualFastClick.Enable()
-        ShowNotification("Manual Fast Click Start")
-    end
-end)
-
-task.spawn(function()
-    task.wait(0.5)
-    if _G.YOKUDO_ManualFastClick then
-        if _G.YOKUDO_ManualFastClick.IsEnabled() then
-            FastClickButton.Text = "Stop"
-        else
-            FastClickButton.Text = "Click"
-        end
-    end
-end)
-
-local AntiAFKHolder = Instance.new("Frame")
-AntiAFKHolder.Size = UDim2.new(1, 0, 0, 52)
-AntiAFKHolder.BackgroundTransparency = 1
-AntiAFKHolder.LayoutOrder = 8
-AntiAFKHolder.Parent = SettingPage
-
-local AntiAFKLabel = Instance.new("TextLabel")
-AntiAFKLabel.Size = UDim2.new(1, -50, 0, 20)
-AntiAFKLabel.Position = UDim2.new(0, 0, 0, 2)
-AntiAFKLabel.BackgroundTransparency = 1
-AntiAFKLabel.Text = "Anti AFK"
-AntiAFKLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-AntiAFKLabel.TextSize = 13
-AntiAFKLabel.TextXAlignment = Enum.TextXAlignment.Left
-AntiAFKLabel.TextYAlignment = Enum.TextYAlignment.Center
-AntiAFKLabel.Font = Enum.Font.GothamBold
-AntiAFKLabel.Parent = AntiAFKHolder
-
-local AntiAFKTitle = Instance.new("TextLabel")
-AntiAFKTitle.Size = UDim2.new(1, -50, 0, 18)
-AntiAFKTitle.Position = UDim2.new(0, 0, 0, 24)
-AntiAFKTitle.BackgroundTransparency = 1
-AntiAFKTitle.Text = "Click when AFK"
-AntiAFKTitle.TextColor3 = Color3.fromRGB(180, 180, 180)
-AntiAFKTitle.TextSize = 10
-AntiAFKTitle.TextXAlignment = Enum.TextXAlignment.Left
-AntiAFKTitle.Font = Enum.Font.Gotham
-AntiAFKTitle.Parent = AntiAFKHolder
-
-local AntiAFKCheckButton = Instance.new("TextButton")
-AntiAFKCheckButton.Size = UDim2.new(0, 26, 0, 26)
-AntiAFKCheckButton.Position = UDim2.new(1, -26, 0.5, -13)
-AntiAFKCheckButton.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-AntiAFKCheckButton.BorderSizePixel = 0
-AntiAFKCheckButton.Text = ""
-AntiAFKCheckButton.AutoButtonColor = false
-AntiAFKCheckButton.Parent = AntiAFKHolder
-
-local AntiAFKCorner = Instance.new("UICorner")
-AntiAFKCorner.CornerRadius = UDim.new(0, 6)
-AntiAFKCorner.Parent = AntiAFKCheckButton
-
-local AntiAFKStroke = Instance.new("UIStroke")
-AntiAFKStroke.Color = Color3.fromRGB(200, 200, 220)
-AntiAFKStroke.Thickness = 1.5
-AntiAFKStroke.Parent = AntiAFKCheckButton
-
-local AntiAFKCheck = Instance.new("TextLabel")
-AntiAFKCheck.Size = UDim2.new(1, 0, 1, 0)
-AntiAFKCheck.BackgroundTransparency = 1
-AntiAFKCheck.Text = "✓"
-AntiAFKCheck.TextColor3 = Color3.fromRGB(255, 255, 255)
-AntiAFKCheck.TextSize = 18
-AntiAFKCheck.Font = Enum.Font.GothamBold
-AntiAFKCheck.Visible = false
-AntiAFKCheck.Parent = AntiAFKCheckButton
-
-local AntiAFKEnabled = false
-
-local function ToggleAntiAFK()
-    AntiAFKEnabled = not AntiAFKEnabled
-    AntiAFKCheck.Visible = AntiAFKEnabled
-    if AntiAFKEnabled then
-        AntiAFKCheckButton.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-        AntiAFKStroke.Color = Color3.fromRGB(135, 120, 225)
-        if _G.YOKUDO_AntiAFK then
-            _G.YOKUDO_AntiAFK.Enable()
-        end
-    else
-        AntiAFKCheckButton.BackgroundColor3 = Color3.fromRGB(28, 29, 39)
-        AntiAFKStroke.Color = Color3.fromRGB(200, 200, 220)
-        if _G.YOKUDO_AntiAFK then
-            _G.YOKUDO_AntiAFK.Disable()
-        end
-    end
-end
-
-AntiAFKCheckButton.MouseButton1Click:Connect(function()
-    ToggleAntiAFK()
-end)
-
-task.spawn(function()
-    task.wait(0.5)
-
-    if _G.YOKUDO_SelectedMethod then
-        SelectedMethod = _G.YOKUDO_SelectedMethod
-        DropdownBtn.Text = SelectedMethod .. " ▼"
-    end
-
-    if _G.YOKUDO_TeleportSpeed then
-        SpeedTextBox.Text = tostring(_G.YOKUDO_TeleportSpeed)
-    end
-
-    if _G.YOKUDO_AntiAFK then
-        if _G.YOKUDO_AntiAFK.IsEnabled() then
-            AntiAFKEnabled = true
-            AntiAFKCheck.Visible = true
-            AntiAFKCheckButton.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-            AntiAFKStroke.Color = Color3.fromRGB(135, 120, 225)
-        end
-    end
-end)
-
-print("leak by https://discord.gg/TBBAUZu8cW")
-
-]=]
-
-_MERGED["Features/BypassAntiCheat.lua"] = [=[
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TeleportService = game:GetService("TeleportService")
+local VirtualUser = game:GetService("VirtualUser")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+local HttpService = game:GetService("HttpService")
 
-local Player = Players.LocalPlayer
+local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
+local HAS_DRAWING = typeof(Drawing) == "table" or typeof(Drawing) == "userdata"
 
-local BypassEnabled = true
-local ReapplyThread = nil
-local DiedConnection = nil
-local CharacterConnection = nil
+-- UI lives in PlayerGui only. Steal is walk + proximity prompt.
 
-local function RunBypassAntiCheat()
-    local Character = Player.Character
-    if not Character then return end
-
-    local OldHumanoid = Character:FindFirstChildOfClass("Humanoid")
-    if not OldHumanoid then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        return
-    end
-
-    local ExistingBypass = OldHumanoid:GetAttribute("YokudoBypass")
-    if ExistingBypass then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        return
-    end
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-    print("leak by https://discord.gg/TBBAUZu8cW")
-    print("leak by https://discord.gg/TBBAUZu8cW")
-
-    local GodMode = true
-
-    local SavedJumpProperties = {}
-
-    local function SaveJumpProperty(Property)
-        local Success, Value = pcall(function()
-            return OldHumanoid[Property]
-        end)
-        if Success then
-            SavedJumpProperties[Property] = Value
-        end
-    end
-
-    SaveJumpProperty("JumpPower")
-    SaveJumpProperty("JumpHeight")
-    SaveJumpProperty("UseJumpPower")
-
-    local SavedEvaluateStateMachine
-    pcall(function()
-        SavedEvaluateStateMachine = OldHumanoid.EvaluateStateMachine
-    end)
-
-    local SavedStates = {}
-    local States = {
-        Enum.HumanoidStateType.FallingDown,
-        Enum.HumanoidStateType.Running,
-        Enum.HumanoidStateType.RunningNoPhysics,
-        Enum.HumanoidStateType.Climbing,
-        Enum.HumanoidStateType.StrafingNoPhysics,
-        Enum.HumanoidStateType.Ragdoll,
-        Enum.HumanoidStateType.GettingUp,
-        Enum.HumanoidStateType.Jumping,
-        Enum.HumanoidStateType.Landed,
-        Enum.HumanoidStateType.Flying,
-        Enum.HumanoidStateType.Freefall,
-        Enum.HumanoidStateType.Seated,
-        Enum.HumanoidStateType.PlatformStanding,
-        Enum.HumanoidStateType.Dead,
-        Enum.HumanoidStateType.Swimming,
-        Enum.HumanoidStateType.Physics,
-
-    for _, State in ipairs(States) do
-        local Success, Enabled = pcall(function()
-            return OldHumanoid:GetStateEnabled(State)
-        end)
-        if Success then
-            SavedStates[State] = Enabled
-        end
-    end
-
-    local NewHumanoid = OldHumanoid:Clone()
-    if not NewHumanoid then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        return
-    end
-    NewHumanoid.Name = OldHumanoid.Name
-
-    NewHumanoid:SetAttribute("YokudoBypass", true)
-
-    for _, Child in ipairs(OldHumanoid:GetChildren()) do
-        local ExistingCloneChild = NewHumanoid:FindFirstChild(Child.Name)
-        if ExistingCloneChild then
-            pcall(function()
-                ExistingCloneChild:Destroy()
-            end)
-        end
-        pcall(function()
-            Child.Parent = NewHumanoid
-        end)
-    end
-
-    OldHumanoid:Destroy()
-    task.wait()
-    NewHumanoid.Parent = Character
-    task.wait()
-
-    if not NewHumanoid.Parent then
-        print("leak by https://discord.gg/TBBAUZu8cW")
-        return
-    end
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-
-    if _G.YOKUDO_CharacterSystem then
-        _G.YOKUDO_CharacterSystem.CurrentHumanoid = NewHumanoid
-        _G.YOKUDO_CharacterSystem.CurrentRoot = Character:FindFirstChild("HumanoidRootPart")
-        print("leak by https://discord.gg/TBBAUZu8cW")
-    end
-
-    pcall(function()
-        NewHumanoid.UseJumpPower = SavedJumpProperties.UseJumpPower
-    end)
-    pcall(function()
-        NewHumanoid.JumpPower = SavedJumpProperties.JumpPower
-    end)
-    pcall(function()
-        NewHumanoid.JumpHeight = SavedJumpProperties.JumpHeight
-    end)
-
-    pcall(function()
-        if SavedEvaluateStateMachine ~= nil then
-            NewHumanoid.EvaluateStateMachine = SavedEvaluateStateMachine
-        end
-    end)
-
-    for State, Enabled in pairs(SavedStates) do
-        pcall(function()
-            NewHumanoid:SetStateEnabled(State, Enabled)
-        end)
-    end
-
-    local Animator = NewHumanoid:FindFirstChildOfClass("Animator")
-    if not Animator then
-        Animator = Instance.new("Animator")
-        Animator.Parent = NewHumanoid
-    end
-
-    local Animate = Character:FindFirstChild("Animate")
-    if Animate then
-        pcall(function()
-            Animate.Disabled = true
-        end)
-        task.wait()
-        pcall(function()
-            Animate.Disabled = false
-        end)
-    end
-
-    task.wait(0.1)
-
-    local function LockHealth()
-        if GodMode and NewHumanoid and NewHumanoid.Parent then
-            pcall(function()
-                NewHumanoid.MaxHealth = math.huge
-                NewHumanoid.Health = math.huge
-            end)
-        end
-    end
-
-    local function BlockDeathState()
-        if not NewHumanoid or not NewHumanoid.Parent then return end
-        pcall(function()
-            NewHumanoid:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
-        end)
-        pcall(function()
-            NewHumanoid.BreakJointsOnDeath = false
-        end)
-        pcall(function()
-            NewHumanoid.RequiresNeck = false
-        end)
-    end
-
-    local function BindAntiDeath(Humanoid)
-        if not Humanoid then return end
-        Humanoid.HealthChanged:Connect(function(Health)
-            if GodMode and Humanoid and Humanoid.Parent then
-                if Health < Humanoid.MaxHealth then
-                    pcall(function()
-                        Humanoid.Health = Humanoid.MaxHealth
-                    end)
-                end
-            end
-        end)
-        Humanoid.Died:Connect(function()
-            if GodMode and Humanoid and Humanoid.Parent then
-                pcall(function()
-                    Humanoid.Health = Humanoid.MaxHealth
-                end)
-            end
-        end)
-    end
-
-    LockHealth()
-    BlockDeathState()
-    BindAntiDeath(NewHumanoid)
-
-    task.spawn(function()
-        while BypassEnabled do
-            task.wait(0.1)
-            if GodMode and NewHumanoid and NewHumanoid.Parent then
-                pcall(function()
-                    if NewHumanoid.Health < NewHumanoid.MaxHealth then
-                        NewHumanoid.Health = NewHumanoid.MaxHealth
-                    end
-                    NewHumanoid:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
-                end)
-            end
-        end
-    end)
-
-    local function RefreshControls()
-        local PlayerScripts = Player:FindFirstChild("PlayerScripts")
-        if not PlayerScripts then return end
-        local PlayerModule = PlayerScripts:FindFirstChild("PlayerModule")
-        if not PlayerModule then return end
-        local Success, Module = pcall(function()
-            return require(PlayerModule)
-        end)
-        if not Success or not Module then return end
-        local Controls
-        pcall(function()
-            Controls = Module:GetControls()
-        end)
-        if not Controls then return end
-        pcall(function()
-            Controls:OnCharacterAdded(Character)
-        end)
-        task.wait()
-        pcall(function()
-            Controls:UpdateActiveControlModuleEnabled()
-        end)
-    end
-
-    RefreshControls()
-
-    pcall(function()
-        local Camera = workspace.CurrentCamera
-        if Camera then
-            Camera.CameraSubject = NewHumanoid
-        end
-    end)
-
-    if _G.YOKUDO_CharacterSystem then
-        task.spawn(function()
-            task.wait(0.3)
-            _G.YOKUDO_CharacterSystem:RestartAllFeatures()
-        end)
-    end
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
-    print("leak by https://discord.gg/TBBAUZu8cW")
-    print("leak by https://discord.gg/TBBAUZu8cW")
-    print("leak by https://discord.gg/TBBAUZu8cW")
+local function pinUiToPlayerGui()
+	return LocalPlayer:WaitForChild("PlayerGui")
 end
 
-local function SetupDiedListener(Humanoid)
-    if not Humanoid then return end
-
-    if DiedConnection then
-        DiedConnection:Disconnect()
-        DiedConnection = nil
-    end
-
-    DiedConnection = Humanoid.Died:Connect(function()
-        print("leak by https://discord.gg/TBBAUZu8cW")
-
-        task.wait(0.5)
-
-        task.spawn(function()
-            RunBypassAntiCheat()
-        end)
-    end)
-
-    print("leak by https://discord.gg/TBBAUZu8cW")
+local SVUI = genv.SVUI or _G.SVUI
+if not SVUI then
+	pinUiToPlayerGui()
+	-- SVUI library embedded inline (no network / loadstring dependency)
+	local ok, lib = pcall(function()
+		return (function()
+local v0=string.char;local v1=string.byte;local v2=string.sub;local v3=bit32 or bit ;local v4=v3.bxor;local v5=table.concat;local v6=table.insert;local function v7(v42,v43) local v44={};for v366=1, #v42 do v6(v44,v0(v4(v1(v2(v42,v366,v366 + 1 )),v1(v2(v43,1 + (v366% #v43) ,1 + (v366% #v43) + 1 )))%256 ));end return v5(v44);end pcall(function() local v45=(getgenv and getgenv()) or _G ;if ((type(v45.SVCompat)==v7("\197\194\217\41\227","\126\177\163\187\69\134\219\167")) and v45.SVCompat['__svcompat']) then return;end local function v46() local v367,v368=pcall(function() return (identifyexecutor and identifyexecutor()) or (getexecutorname and getexecutorname()) or "" ;end);return ((v367 and tostring(v368)) or ""):lower();end local v47=v46();local v48=v47:find(v7("\48\194\38\196\238\34","\156\67\173\74\165"),1,true)~=nil ;local v49=require;local v50={[v7("\11\136\90\0\191\41\75\36\182\93","\38\84\215\41\118\220\70")]=true,[v7("\117\14\39\17\235\68\25\48","\158\48\118\66\114")]=v47,[v7("\130\55\35\57\127\164\233\170","\155\203\68\112\86\19\197")]=v48,[v7("\103\209\58\243\87\74\224\233\83\212\36\249","\152\38\189\86\156\32\24\133")]= not v48,[v7("\221\91\171\73\235\127\168\73\247\68","\38\156\55\199")]= not v48 and (typeof(hookmetamethod)=="function") ,[v7("\137\113\112\39\4\83\249","\35\200\29\28\72\115\20\154")]= not v48 and (typeof(getgc)==v7("\31\170\223\220\153\37\59\23","\84\121\223\177\191\237\76")) ,AllowDrawing=(typeof(Drawing)==v7("\175\87\203\172\63","\161\219\54\169\192\90\48\80")) and (typeof(Drawing.new)==v7("\79\87\14\38\93\75\15\43","\69\41\34\96")) };v50.softRequire=function(v369) if (v369==nil) then return nil;end if (v50['IsSolara'] and (typeof(v369)==v7("\149\205\196\30\3\37\191\198","\75\220\163\183\106\98"))) then return nil;end local v370,v371=pcall(v49,v369);return (v370 and v371) or nil ;end;v50['require']=v50.softRequire;v50.child=function(v372,...) local v373=v372;for v510=1,select("#",...) do if (typeof(v373)~=v7("\43\180\152\35\216\12\185\142","\185\98\218\235\87")) then return nil;end v373=v373:FindFirstChild((select(v510,...)));end return v373;end;v50.softDrawing=function(v374) if  not v50.AllowDrawing then return nil;end local v375,v376=pcall(Drawing.new,v374);return (v375 and v376) or nil ;end;v50.canHook=function() return v50.AllowHooks==true ;end;v50.canGc=function() return v50['AllowGc']==true ;end;local v57={};v50.unsupported=function(v377) local v378=tostring(v377 or "?" );if v57[v378] then return;end v57[v378]=true;warn(v7("\240\15\36\244\215\186\223\10\34\244\205\175\246","\202\171\92\71\134\190"),v378,"isn't supported on this executor");end;v45.SVCompat=v50;end);local v8=game:GetService(v7("\29\214\41\141\39\242\41\154\63\200\47\141","\232\73\161\76"));local v9=game:GetService(v7("\142\202\71\79\55\181\201\87\73\45\190\203\84\84\29\190","\126\219\185\34\61"));local v10=game:GetService(v7("\60\194\95\107\123\101\224","\135\108\174\62\18\30\23\147"));local v11=game:GetService(v7("\149\230\56\206\63\187\58","\167\214\137\74\171\120\206\83"));local v12=game:GetService("HttpService");local v13=game:GetService(v7("\185\229\60\110\253\181\157\249\49\88","\199\235\144\82\61\152"));local v14=v10.LocalPlayer or v10['PlayerAdded']:Wait() ;local v15=workspace['CurrentCamera'];local v16="https://scriptversekey.xyz/logo.png";local function v17() local v60,v61=pcall(function() return v12:GenerateGUID();end);if (v60 and (type(v61)==v7("\20\2\171\34\9\17","\75\103\118\217")) and ( #v61>0)) then return v61;end v60,v61=pcall(function() return v12:GenerateGUID(false);end);if (v60 and (type(v61)==v7("\212\64\98\29\183\25","\126\167\52\16\116\217")) and ( #v61>0)) then return v61;end return tostring(math.floor(os.clock() * 1000000 ))   .. tostring(math.random(100000,999999)) ;end local v18={[v7("\234\41","\156\168\78\64\224\212\121")]=Color3.fromRGB(12,13,14),[v7("\52\251\183\200\6\237\160","\174\103\142\197")]=Color3.fromRGB(20,21,24),[v7("\101\61\77\62\36\93\253\4","\152\54\72\63\88\69\62")]=Color3.fromRGB(25,27,31),[v7("\246\203\252\88\209\214","\60\180\164\142")]=Color3.fromRGB(37,38,40),[v7("\108\91\29\61","\114\56\62\101\73\71\141")]=Color3.fromRGB(232,236,244),[v7("\149\252\207\193\188","\164\216\137\187")]=Color3.fromRGB(154,157,164),[v7("\243\229\50\183\168\234","\107\178\134\81\210\198\158")]=Color3.fromRGB(45,90,158),[v7("\25\13\129\195\164\44\44\144\207\173\48\26","\202\88\110\226\166")]=Color3.fromRGB(74,126,199),[v7("\226\12\129\242\196\215\43\139\250","\170\163\111\226\151")]=Color3.fromRGB(30,48,80),[v7("\34\37\177\59\75\36\58","\73\113\80\210\88\46\87")]=Color3.fromRGB(47,184,122),[v7("\165\45\195\21\226\147","\135\225\76\173\114")]=Color3.fromRGB(220,80,80),[v7("\45\236\170\190\165\179\160","\199\122\141\216\208\204\221")]=Color3.fromRGB(212,168,42)};local function v19(v62,v63) local v64=Instance.new("UICorner");v64['CornerRadius']=UDim.new(0,v63 or 10 );v64['Parent']=v62;return v64;end local function v20(v67,v68,v69,v70) local v71=Instance.new("UIStroke");v71.Color=v68 or v18.Border ;v71.Thickness=v69 or 1 ;v71.Transparency=v70 or 0.15 ;v71['ApplyStrokeMode']=Enum['ApplyStrokeMode']['Border'];v71['Parent']=v67;return v71;end local function v21(v78,v79,v80,v81,v82) local v83=Instance.new("UIPadding");v83.PaddingTop=UDim.new(0,v79 or 0 );v83['PaddingRight']=UDim.new(0,v80 or v79 or 0 );v83.PaddingBottom=UDim.new(0,v81 or v79 or 0 );v83.PaddingLeft=UDim.new(0,v82 or v80 or v79 or 0 );v83.Parent=v78;return v83;end local function v22(v89,v90,v91,v92,v93) local v94=v8:Create(v89,TweenInfo.new(v91 or 0.2 ,v92 or Enum.EasingStyle.Quint ,v93 or Enum.EasingDirection['Out'] ),v90);v94:Play();return v94;end local function v23(v95) local v96=v95;while typeof(v96)==v7("\132\211\3\228\121\248\174\216","\150\205\189\112\144\24")  do if (v96:IsA(v7("\22\135\173\73\1\134\54\5\44","\112\69\228\223\44\100\232\113")) or (v96.Name==v7("\230\16\5\223\185\100\161\193\22","\230\180\127\103\179\214\28"))) then return true;end v96=v96['Parent'];end return false;end local function v24(v97) pcall(function() if v97:IsA(v7("\171\16\86\105\230\75\229\143\17","\128\236\101\63\38\132\33")) then v97.BackgroundTransparency=1;v97.BorderSizePixel=0;v97['Active']=false;end end);end local function v25(v98) pcall(function() if (syn and syn.protect_gui) then syn.protect_gui(v98);elseif protect_gui then protect_gui(v98);end end);local v99=false;pcall(function() if (type(gethui)~=v7("\170\188\31\71\162\226\192\162","\175\204\201\113\36\214\139")) then return;end local v381=gethui();if (typeof(v381)~=v7("\110\194\38\200\5\73\207\48","\100\39\172\85\188")) then return;end if (v381:IsA(v7("\158\123\171\133\54\163\95\172\137","\83\205\24\217\224")) or (v381.Name==v7("\212\202\207\49\233\221\234\40\239","\93\134\165\173")) or v23(v381) or v381:IsDescendantOf(v10)) then return;end v98.Parent=v381;v99=true;end);if  not v99 then local v511=pcall(function() v98['Parent']=v11;end);if  not v511 then pcall(function() v98.Parent=v14:WaitForChild("PlayerGui");end);end end v24(v98);end local function v26(v100) v100.Image=v16;task.defer(function() pcall(function() if  not writefile then return;end local v512=game:HttpGet(v16);if ((type(v512)~=v7("\173\230\211\203\52\201","\30\222\146\161\162\90\174\210")) or ( #v512<50)) then return;end local v513=v7("\214\77\98\3\245\90\70\15\247\93\117\63\204\98\127\13\234\0\96\4\226","\106\133\46\16");writefile(v513,v512);local v514=getcustomasset or getsynasset or getasset ;if v514 then v100.Image=v514(v513);end end);end);end local function v27() return (v15 and v15['ViewportSize']) or Vector2.new(1280,720) ;end local function v28() local v102=v27();return (v102.X<520) or (v9.TouchEnabled and (v102['X']<900)) ;end local function v29(v103,v104) v104=v104 or v103 ;local v105,v106,v107;v103['InputBegan']:Connect(function(v383) if ((v383.UserInputType==Enum['UserInputType']['MouseButton1']) or (v383.UserInputType==Enum.UserInputType.Touch)) then v105=true;v106=v383.Position;v107=v104.Position;v383.Changed:Connect(function() if (v383.UserInputState==Enum['UserInputState'].End) then v105=false;end end);end end);v9.InputChanged:Connect(function(v384) if (v105 and ((v384.UserInputType==Enum.UserInputType.MouseMovement) or (v384['UserInputType']==Enum.UserInputType.Touch))) then local v902=v384.Position-v106 ;v104['Position']=UDim2.new(v107['X'].Scale,v107.X.Offset + v902.X ,v107['Y'].Scale,v107.Y.Offset + v902.Y );end end);end local v30={[v7("\111\41\125\248\85\87\75","\32\56\64\19\156\58")]={},_flags={}};v30.Theme=v18;v30.SetTheme=function(v108,v109) if (type(v109)~=v7("\78\201\231\90\95","\224\58\168\133\54\58\146")) then return;end for v385,v386 in pairs(v109) do if (typeof(v386)==v7("\122\89\71\242\103\213","\107\57\54\43\157\21\230\231")) then v18[v385]=v386;end end end;v30.Notify=function(v110,v111) v111=v111 or {} ;local v112=v111['Title'] or "ScriptVerse" ;local v113=v111['Content'] or v111.Description or "" ;local v114=v111.Duration or 3.5 ;local v115=v111['Color'] or v18.AccentBright ;local v116=v110._notifyHost;if ( not v116 or  not v116['Parent']) then local v515=Instance.new(v7("\232\136\3\240\188\210\232\206\130","\175\187\235\113\149\217\188"));v515['Name']=v7("\15\153\180\101\205\118\108\53\169\152","\24\92\207\225\44\131\25");v515.IgnoreGuiInset=true;v515.ResetOnSpawn=false;v515['DisplayOrder']=10000;v515['ZIndexBehavior']=Enum.ZIndexBehavior.Sibling;v25(v515);v116=Instance.new(v7("\109\193\185\65\30","\29\43\179\216\44\123"));v116['Name']=v7("\149\214\51\88","\44\221\185\64");v116.BackgroundTransparency=1;v116['AnchorPoint']=Vector2.new(1,1);v116.Position=UDim2.new(1, -16,1, -16);v116.Size=UDim2.new(0,300,1, -32);v116.Parent=v515;local v528=Instance.new(v7("\52\206\100\86\96\21\203\73\70\124\20\243","\19\97\135\40\63"));v528['FillDirection']=Enum.FillDirection['Vertical'];v528.VerticalAlignment=Enum.VerticalAlignment['Bottom'];v528.HorizontalAlignment=Enum.HorizontalAlignment['Right'];v528.Padding=UDim.new(0,8);v528['Parent']=v116;v110._notifyHost=v116;v110['_notifyGui']=v515;end local v117=Instance.new(v7("\136\78\50\54\42","\81\206\60\83\91\79"));v117.BackgroundColor3=v18.Surface;v117.BorderSizePixel=0;v117['Size']=UDim2.new(1,0,0,0);v117.AutomaticSize=Enum['AutomaticSize'].Y;v117.BackgroundTransparency=1;v117.Parent=v116;v19(v117,12);v20(v117,v18.Border);v21(v117,12,14,12,14);local v126=Instance.new(v7("\104\185\209\127\42","\196\46\203\176\18\79\163\45"));v126.BorderSizePixel=0;v126.BackgroundColor3=v115;v126['Size']=UDim2.new(0,3,1,0);v126.Position=UDim2.fromOffset(0,0);v126.Parent=v117;v19(v126,2);local v132=Instance.new(v7("\140\39\102\10\8\250\237\189\46","\143\216\66\30\126\68\155"));v132['BackgroundTransparency']=1;v132.Size=UDim2.new(1, -8,0,18);v132.Position=UDim2.fromOffset(8,0);v132['Font']=Enum['Font'].GothamBold;v132.TextSize=13;v132.TextXAlignment=Enum.TextXAlignment.Left;v132['TextColor3']=v18.Text;v132['Text']=v112;v132['Parent']=v117;local v145=Instance.new(v7("\158\205\21\223\233\162\213\228\166","\129\202\168\109\171\165\195\183"));v145.BackgroundTransparency=1;v145.Size=UDim2.new(1, -8,0,0);v145['AutomaticSize']=Enum['AutomaticSize'].Y;v145['Position']=UDim2.fromOffset(8,20);v145.Font=Enum['Font'].Gotham;v145['TextSize']=12;v145.TextXAlignment=Enum['TextXAlignment'].Left;v145['TextYAlignment']=Enum.TextYAlignment['Top'];v145.TextWrapped=true;v145['TextColor3']=v18.Muted;v145['Text']=v113;v145.Parent=v117;v22(v117,{BackgroundTransparency=0},0.25);task.delay(v114,function() if (v117 and v117.Parent) then v22(v117,{[v7("\0\89\52\211\217\6\233\55\86\51\236\204\21\232\49\72\54\202\219\26\229\59","\134\66\56\87\184\190\116")]=1},0.2);task.wait(0.22);v117:Destroy();end end);end;v30.SetFlag=function(v162,v163,v164) if ((type(v163)==v7("\47\37\27\178\23\236","\85\92\81\105\219\121\139\65")) and (v163~="")) then v162['_flags'][v163]=v164;end end;v30.GetFlag=function(v165,v166) return v165['_flags'][v166];end;v30.CreateWindow=function(v167,v168) v168=v168 or {} ;local v169=v168['Title'] or v7("\206\176\66\76\108\203\203\182\66\86\121","\191\157\211\48\37\28") ;local v170=v168.SubTitle or v168.Subtitle or "" ;local v171=v28();local v172=v168['Width'] or (v171 and math.clamp(math.floor(v27()['X'] * 0.94 ),300,440)) or 560 ;local v173=v168.Height or (v171 and math.clamp(math.floor(v27()['Y'] * 0.72 ),360,520)) or 420 ;local v174=(v171 and 96) or 148 ;for v387,v388 in ipairs(v167.Windows) do if ((v388._title==v169) and v388['Gui'] and v388.Gui.Parent) then v388:Destroy();end end local v175=Instance.new(v7("\236\28\230\25\63\209\56\225\21","\90\191\127\148\124"));v175.Name=v7("\75\177\27\62\71","\119\24\231\78")   .. tostring(v17()):gsub(v7("\199\26","\113\226\77\197\42\188\32"),""):sub(1,12) ;v175['IgnoreGuiInset']=true;v175['ResetOnSpawn']=false;v175.ZIndexBehavior=Enum.ZIndexBehavior.Sibling;v175['DisplayOrder']=5000;v25(v175);local v182=Instance.new(v7("\25\23\250\163\59\5\211\167\53\3\228","\213\90\118\148"));v182.Name=v7("\108\39\186\82\66\76","\45\59\78\212\54");v182.AnchorPoint=Vector2.new(0.5,0.5);v182.Position=UDim2.fromScale(0.5,0.5);v182.Size=UDim2.fromOffset(v172,v173);v182['BackgroundColor3']=v18.Bg;v182.BorderSizePixel=0;v182.GroupTransparency=0;v182.ClipsDescendants=true;v182.Parent=v175;v19(v182,16);v20(v182,v18.Border,1,0.1);local v193=Instance.new(v7("\37\127\176\130\156\43\142\255\30\69\151\153\135\39\163\228","\144\112\54\227\235\230\78\205"));v193.MinSize=Vector2.new(280,300);v193['MaxSize']=Vector2.new(720,640);v193['Parent']=v182;local v197=Instance.new(v7("\149\58\14\241\213","\59\211\72\111\156\176"));v197.Name=v7("\102\130\226\41\75\149","\77\46\231\131");v197.BackgroundColor3=v18.Surface;v197.BorderSizePixel=0;v197['Size']=UDim2.new(1,0,0,52);v197.Parent=v182;local v204=Instance.new(v7("\156\70\183\77\191","\32\218\52\214"));v204['BackgroundColor3']=v18['Border'];v204['BorderSizePixel']=0;v204.Size=UDim2.new(1,0,0,1);v204['Position']=UDim2.new(0,0,1, -1);v204['Parent']=v197;local v211=Instance.new(v7("\103\26\48\175\244\156\68\88\75\27","\58\46\119\81\200\145\208\37"));v211.BackgroundColor3=v18['Surface2'];v211['BackgroundTransparency']=0;v211.Size=UDim2.fromOffset(30,30);v211['Position']=UDim2.fromOffset(14,11);v211['ScaleType']=Enum.ScaleType.Fit;v211.Parent=v197;v19(v211,8);v21(v211,3,3,3,3);v26(v211);local v220=Instance.new("TextLabel");v220['BackgroundTransparency']=1;v220.Position=UDim2.fromOffset(54,8);v220.Size=UDim2.new(1, -140,0,20);v220.Font=Enum.Font['GothamBold'];v220.TextSize=16;v220.TextXAlignment=Enum.TextXAlignment.Left;v220['TextColor3']=v18.Text;v220['TextTruncate']=Enum.TextTruncate['AtEnd'];v220['RichText']=true;if v169:lower():find("scriptverse",1,true) then v220['Text']='Script<font color="#4A7EC7">Verse</font>';else v220.Text=v169;end v220.Parent=v197;local v235=Instance.new(v7("\31\137\40\184\133\188\52\46\128","\86\75\236\80\204\201\221"));v235['BackgroundTransparency']=1;v235.Position=UDim2.fromOffset(54,28);v235.Size=UDim2.new(1, -140,0,16);v235.Font=Enum.Font.Gotham;v235['TextSize']=12;v235.TextXAlignment=Enum['TextXAlignment'].Left;v235.TextColor3=v18.Muted;v235.TextTruncate=Enum.TextTruncate.AtEnd;v235.Text=v170;v235['Parent']=v197;local function v250(v389,v390) local v391=Instance.new(v7("\70\68\111\145\220\158\102\85\120\139","\235\18\33\23\229\158"));v391.AnchorPoint=Vector2.new(1,0.5);v391.Position=UDim2.new(1,v389,0.5,0);v391.Size=UDim2.fromOffset(30,30);v391['BackgroundColor3']=v18.Surface2;v391.BorderSizePixel=0;v391['AutoButtonColor']=false;v391['Font']=Enum.Font.GothamBold;v391['TextSize']=14;v391.TextColor3=v18.Muted;v391.Text=v390;v391.Parent=v197;v19(v391,8);v391.MouseEnter:Connect(function() v22(v391,{[v7("\114\187\194\176\87\168\206\174\94\190\226\180\92\181\211\232","\219\48\218\161")]=v18['AccentDim'],[v7("\208\116\100\93\248\64\236\235\99\47","\128\132\17\28\41\187\47")]=v18.Text},0.15);end);v391['MouseLeave']:Connect(function() v22(v391,{[v7("\35\51\5\49\90\19\61\19\52\89\34\61\10\53\79\82","\61\97\82\102\90")]=v18.Surface2,[v7("\152\43\179\95\228\88\18\6\190\125","\105\204\78\203\43\167\55\126")]=v18['Muted']},0.15);end);return v391;end local v251=v250( -12,"X");local v252=v250( -48,"-");v29(v197,v182);local v253=Instance.new(v7("\131\184\34\19\22","\49\197\202\67\126\115\100\167"));v253.Name=v7("\21\84\219\48","\62\87\59\191\73\224\54");v253.BackgroundTransparency=1;v253.Position=UDim2.fromOffset(0,52);v253['Size']=UDim2.new(1,0,1, -52);v253.Parent=v182;local v259=Instance.new(v7("\193\16\251\196\226","\169\135\98\154"));v259.Name="SidebarShell";v259.BackgroundColor3=v18.Surface;v259['BorderSizePixel']=0;v259['Size']=UDim2.new(0,v174,1,0);v259['ClipsDescendants']=true;v259['Parent']=v253;local v266=Instance.new(v7("\237\101\37\89\248","\168\171\23\68\52\157\83"));v266['BackgroundColor3']=v18['Border'];v266['BorderSizePixel']=0;v266.Size=UDim2.new(0,1,1,0);v266['Position']=UDim2.new(1, -1,0,0);v266['ZIndex']=2;v266['Parent']=v259;local v273=Instance.new(v7("\199\114\231\162\41\33\142\250\118\211\191\36\32\130","\231\148\17\149\205\69\77"));v273.Name="Sidebar";v273['BackgroundTransparency']=1;v273.BorderSizePixel=0;v273['Size']=UDim2.fromScale(1,1);v273['CanvasSize']=UDim2.new(0,0,0,0);v273.AutomaticCanvasSize=Enum.AutomaticSize['Y'];v273.ScrollBarThickness=2;v273['ScrollBarImageColor3']=v18.Accent;v273['ScrollingDirection']=Enum['ScrollingDirection']['Y'];v273.Parent=v259;local v287=Instance.new(v7("\181\142\235\242\68\235\172\166\222\244\66\235","\159\224\199\167\155\55"));v287['Padding']=UDim.new(0,6);v287.SortOrder=Enum['SortOrder'].LayoutOrder;v287['Parent']=v273;v21(v273,10,8,10,8);local v292=Instance.new(v7("\209\225\61\223\242","\178\151\147\92"));v292.Name=v7("\175\242\66\38\23\66\110\164\242\95\38","\26\236\157\44\82\114\44");v292.BackgroundTransparency=1;v292['Position']=UDim2.fromOffset(v174,0);v292.Size=UDim2.new(1, -v174,1,0);v292.ClipsDescendants=true;v292['Parent']=v253;local v299=Instance.new(v7("\30\43\205\79\8\59\193\79\37\32","\59\74\78\181"));v299.Name=v7("\23\212\73\78\188\55\212\120\79\177\39\221\95","\211\69\177\58\58");v299['AutoButtonColor']=false;v299.Visible=false;v299.AnchorPoint=Vector2.new(0,0.5);v299['Position']=UDim2.new(0,16,0.5,0);v299['Size']=UDim2.fromOffset(148,48);v299.BackgroundColor3=v18['Surface'];v299['BorderSizePixel']=0;v299.Text="";v299['ZIndex']=50;v299['Parent']=v175;v19(v299,14);v20(v299,v18.AccentBright,1,0.25);local v312=Instance.new(v7("\145\247\120\248\236","\171\215\133\25\149\137"));v312.BackgroundColor3=v18.Accent;v312['BackgroundTransparency']=0.85;v312['BorderSizePixel']=0;v312['Size']=UDim2.fromScale(1,1);v312['ZIndex']=50;v312.Parent=v299;v19(v312,14);local v319=Instance.new(v7("\200\197\51\253\234\28\253\64\228\196","\34\129\168\82\154\143\80\156"));v319['BackgroundTransparency']=1;v319.Size=UDim2.fromOffset(30,30);v319.Position=UDim2.fromOffset(10,9);v319.ScaleType=Enum['ScaleType']['Fit'];v319.ZIndex=51;v319['Parent']=v299;v26(v319);local v327=Instance.new("TextLabel");v327.BackgroundTransparency=1;v327.Position=UDim2.fromOffset(46,8);v327.Size=UDim2.new(1, -54,0,16);v327.Font=Enum['Font'].GothamBold;v327.TextSize=12;v327.TextXAlignment=Enum.TextXAlignment.Left;v327['TextColor3']=v18['Text'];v327.TextTruncate=Enum.TextTruncate.AtEnd;v327['Text']=v7("\182\177\33\2\88\90\191\128\160\32\14","\233\229\210\83\107\40\46");v327.ZIndex=51;v327.Parent=v299;local v341=Instance.new("TextLabel");v341['BackgroundTransparency']=1;v341['Position']=UDim2.fromOffset(46,24);v341.Size=UDim2.new(1, -54,0,14);v341['Font']=Enum['Font']['Gotham'];v341.TextSize=10;v341.TextXAlignment=Enum.TextXAlignment['Left'];v341.TextColor3=v18['AccentBright'];v341.Text="Tap to restore";v341.ZIndex=51;v341.Parent=v299;v29(v299,v299);local v355={[v7("\230\87\59","\101\161\34\82\182")]=v175,[v7("\218\2\86\234","\78\136\109\57\158\187\130\226")]=v182,[v7("\28\42\251\243\50\58","\145\94\95\153")]=v299,[v7("\194\217\29\193\66\178","\215\157\173\116\181\46")]=v169,_tabs={},[v7("\10\167\142\254\223\54\160\142\246","\186\85\212\235\146")]=nil,[v7("\253\140\31\240\48\227\81\216\132\18","\56\162\225\118\158\89\142")]=false,[v7("\99\19\201\188\43\218\80\0","\184\60\101\160\207\66")]=true};v355.SetVisible=function(v406,v407) v406['_visible']=(v407 and true) or false ;if v406._minimized then v182['Visible']=false;v299['Visible']=v406._visible;else v182['Visible']=v406['_visible'];v299.Visible=false;end end;v355.Minimize=function(v409,v410) if (v410==nil) then v410= not v409['_minimized'];end v409._minimized=(v410 and true) or false ;if v409._minimized then v182['Visible']=false;v299['Visible']=v409._visible;v22(v299,{[v7("\19\131\127\183\54\144\115\169\63\134\72\174\48\140\111\172\48\144\121\178\50\155","\220\81\226\28")]=0},0.2);else v299.Visible=false;v182['Visible']=v409._visible;v22(v182,{[v7("\49\212\129\240\237\213\28\192\140\255\222\213\18\219\145\235\235\213\22\219\129\226","\167\115\181\226\155\138")]=0},0.15);end end;v355.Destroy=function(v412) if v175 then v175:Destroy();end end;v299.MouseButton1Click:Connect(function() v355:Minimize(false);end);v355.SelectTab=function(v413,v414) for v542,v543 in ipairs(v413._tabs) do local v544=v543==v414 ;v543._page['Visible']=v544;if v543._btn then v543['_btn'].BackgroundColor3=(v544 and v18['AccentDim']) or v18['Surface2'] ;if v543['_btnText'] then v543._btnText.TextColor3=(v544 and v18['Text']) or v18.Muted ;end if v543['_iconBadge'] then v543._iconBadge.BackgroundColor3=(v544 and v18['Accent']) or v18['AccentDim'] ;end if v543._iconImg then v543._iconImg.ImageColor3=(v544 and v18['Text']) or v18.AccentBright ;end if v543._indicator then v543['_indicator']['BackgroundTransparency']=(v544 and 0) or 1 ;end end end v413._selected=v414;end;local v360={[v7("\231\59\226","\166\130\66\135\60\27\17")]="rbxassetid://10723346959",[v7("\81\89\203\103","\80\36\42\174\21")]=v7("\92\18\47\123\93\3\50\110\71\20\109\53\1\65\103\45\26\71\100\45\29\65\96\44","\26\46\112\87"),[v7("\172\48\174\102\172","\212\217\67\203\20\223\223\37")]=v7("\168\143\176\211\169\158\173\198\179\137\242\157\245\220\248\133\238\218\251\133\233\217\250\132","\178\218\237\200"),[v7("\172\180\246","\176\214\213\134")]=v7("\230\175\174\213\187\69\92\224\164\178\142\231\25\8\164\250\230\141\255\3\11\164\254\227","\57\148\205\214\180\200\54"),[v7("\19\254\33\61\96\27\233\44","\22\114\157\85\84")]=v7("\214\201\11\197\78\229\173\208\194\23\158\18\185\249\148\156\67\157\10\163\250\148\152\70","\200\164\171\115\164\61\150"),[v7("\173\227\12\87\135","\227\222\148\99\37")]=v7("\33\80\74\247\234\32\87\70\255\253\105\29\29\167\169\100\1\6\175\174\102\6\10\160","\153\83\50\50\150"),swords="rbxassetid://10734975692",[v7("\78\115\103\8\122\165\74\78","\45\61\22\19\124\19\203")]=v7("\211\16\21\244\17\99\188\213\27\9\175\77\63\232\145\69\94\161\91\37\233\146\66\84","\217\161\114\109\149\98\16"),home=v7("\0\34\32\125\175\103\23\52\49\120\230\59\93\113\104\43\236\45\69\117\105\37\239\45","\20\114\64\88\28\220"),[v7("\51\14\202","\221\81\97\178\212\152\176")]=v7("\223\229\5\250\9\222\226\9\242\30\151\168\82\170\74\154\183\68\172\66\159\179\68\172","\122\173\135\125\155"),hammer=v7("\150\195\24\184\44\34\205\144\200\4\227\112\126\153\212\150\82\234\107\97\157\215\151\80","\168\228\161\96\217\95\81"),[v7("\207\208\60\91\42\67","\55\187\177\78\60\79")]="rbxassetid://10734931806",[v7("\62\197\74\231\74","\224\77\174\63\139\38\175")]=v7("\150\67\64\47\151\82\93\58\141\69\2\97\203\16\8\121\215\21\1\120\214\17\14\118","\78\228\33\56"),[v7("\198\123\179\17\145","\229\174\30\210\99")]=v7("\9\239\158\80\254\46\60\15\228\130\11\162\114\104\75\186\212\2\185\108\108\72\189\212","\89\123\141\230\49\141\93"),[v7("\254\112\230","\42\147\17\150\108\112")]=v7("\29\164\53\126\244\251\10\178\36\123\189\167\64\247\125\40\180\188\87\254\123\45\183\186","\136\111\198\77\31\135"),sparkles="rbxassetid://10734966248",[v7("\17\29\166\68","\201\98\105\199\54\221\132\119")]=v7("\171\14\155\32\17\38\169\173\5\135\123\77\122\253\233\91\208\117\91\99\250\235\88\219","\204\217\108\227\65\98\85"),[v7("\77\215\244\247\63","\160\62\163\149\133\76")]=v7("\196\162\21\46\208\197\165\25\38\199\140\239\66\126\147\129\243\89\118\149\128\242\89\119","\163\182\192\109\79"),[v7("\32\52\1\201\249","\149\84\70\96\160")]=v7("\42\4\21\236\43\21\8\249\49\2\87\162\119\87\93\186\108\81\94\181\106\81\88\189","\141\88\102\109"),[v7("\167\65\203\121\22\46","\161\211\51\170\16\122\93\53")]=v7("\233\172\170\41\232\189\183\60\242\170\232\103\180\255\226\127\175\249\225\112\169\249\231\120","\72\155\206\210"),[v7("\81\115\90\10","\83\38\26\52\110")]="rbxassetid://10747382750",wand=v7("\74\21\63\71\75\4\34\82\81\19\125\9\23\70\119\17\12\64\116\17\14\66\113\19","\38\56\119\71"),[v7("\245\227\89\219\32","\54\147\143\56\182\69")]="rbxassetid://10723376114",[v7("\215\148\237\72","\191\182\225\159\41")]=v7("\57\16\48\84\152\148\199\63\27\44\15\196\200\147\123\69\120\12\220\210\144\123\65\125","\162\75\114\72\53\235\231"),[v7("\156\48\69\251","\98\236\92\36\130\51")]=v7("\182\27\20\187\86\187\176\36\173\29\86\245\10\249\229\103\247\77\84\226\19\250\225\104","\80\196\121\108\218\37\200\213"),[v7("\23\97\7\113\72\6","\234\96\19\98\31\43\110")]="rbxassetid://10747383470",[v7("\21\23\91\194\160\118","\235\102\127\50\167\204\18")]=v7("\66\163\237\34\87\61\85\181\252\39\30\97\31\240\165\116\23\122\9\244\164\123\16\121","\78\48\193\149\67\36"),crosshair=v7("\34\28\152\25\82\35\27\148\17\69\106\81\207\73\17\103\78\217\64\16\104\75\211\76","\33\80\126\224\120"),[v7("\235\169\14\193\76\237\172","\60\140\200\99\164")]=v7("\149\246\28\39\177\148\241\16\47\166\221\187\75\119\242\208\166\87\117\251\210\163\84\126","\194\231\148\100\70"),[v7("\75\67\215\166","\168\38\44\161\195\150")]="rbxassetid://10734900011",[v7("\147\244\141\102\32\225\184\17\131\253\144\98","\118\224\156\226\22\80\136\214")]=v7("\80\236\65\129\81\253\92\148\75\234\3\207\13\191\9\215\17\186\0\213\16\186\14\217","\224\34\142\57"),[v7("\205\175\202\205","\110\190\199\165\189\19\145\61")]="rbxassetid://10734952479",[v7("\217\234\101\252","\167\186\139\23\136\235")]=v7("\8\183\144\12\9\166\141\25\19\177\210\66\85\228\216\90\73\225\209\88\72\225\223\84","\109\122\213\232"),[v7("\253\255\173\32\254\254\172\55\236\246\165","\80\142\151\194")]=v7("\17\196\111\77\16\213\114\88\10\194\45\3\76\151\39\27\80\146\46\25\81\148\32\31","\44\99\166\23"),[v7("\108\246\42\61\50\163\121","\196\28\151\73\86\83")]=v7("\225\1\49\17\145\75\29\98\250\7\115\95\205\9\72\33\160\87\112\64\219\13\76\38","\22\147\99\73\112\226\56\120"),[v7("\186\112\238\249","\237\216\21\130\149")]=v7("\144\76\71\94\163\218\91\150\71\91\5\255\134\15\210\25\15\6\231\158\11\213\30\11","\62\226\46\63\63\208\169"),[v7("\243\16\70\150\30\1\60","\62\133\121\53\227\127\109\79")]=v7("\2\22\42\244\197\189\167\4\29\54\175\153\225\243\64\67\96\166\133\250\244\73\65\107","\194\112\116\82\149\182\206"),[v7("\42\189\94\14\201\244\1\43","\110\89\200\44\120\160\130")]=v7("\185\193\83\71\80\89\62\89\162\199\17\9\12\27\107\26\255\148\24\30\16\30\108\29","\45\203\163\43\38\35\42\91"),[v7("\217\140\208\47\130\187","\52\178\229\188\67\231\201")]=v7("\51\67\72\5\228\79\38\53\72\84\94\184\19\114\113\22\3\80\174\11\118\117\25\6","\67\65\33\48\100\151\60"),[v7("\207\235\175\193\246\205","\147\191\135\206\184")]=v7("\150\42\190\192\203\64\183\144\33\162\155\151\28\227\212\127\246\152\143\6\224\212\123\243","\210\228\72\198\161\184\51"),world="rbxassetid://10734886202",misc=v7("\36\75\235\17\96\221\51\93\250\20\41\129\121\24\163\71\32\154\111\28\163\67\35\151","\174\86\41\147\112\19")};local function v361(v416) if ((type(v416)~=v7("\72\20\159\2\43\8","\203\59\96\237\107\69\111\113")) or (v416=="")) then return v360['home'];end if string.find(v416,v7("\54\20\180\224\34\227\210\48","\183\68\118\204\129\81\144"),1,true) then return v416;end local v417=tonumber(v416);if v417 then return "rbxassetid://"   .. tostring(v417) ;end local v418=string.lower(v416):gsub("%s+","");return v360[v418] or v360.home ;end pcall(function() local v419=game:GetService(v7("\45\162\126\240\14\140\26\157\98\235\29\139\10\168\98","\226\110\205\16\132\107"));local v420={};for v546,v547 in pairs(v360) do table.insert(v420,v547);end task.spawn(function() pcall(function() v419:PreloadAsync(v420);end);end);end);v355.CreateTab=function(v421,v422) v422=v422 or {} ;local v423=v422.Title or v422['Name'] or v7("\223\194\226","\33\139\163\128\185") ;local v424=v361(v422.Icon or v423 );local v425= #v421['_tabs'] + 1 ;local v426=Instance.new(v7("\99\93\28\202\117\77\16\202\88\86","\190\55\56\100"));v426.BackgroundColor3=v18['Surface2'];v426.BorderSizePixel=0;v426['AutoButtonColor']=false;v426.Size=UDim2.new(1,0,0,(v171 and 44) or 40 );v426.Text="";v426.LayoutOrder=v425;v426['Parent']=v273;v19(v426,10);local v435=Instance.new(v7("\112\189\61\19\22","\147\54\207\92\126\115\131"));v435['BackgroundColor3']=v18['AccentDim'];v435['BorderSizePixel']=0;v435.Size=UDim2.fromOffset(26,26);v435.Position=UDim2.fromOffset(8,(v171 and 9) or 7 );v435.Parent=v426;v19(v435,8);local v442=Instance.new(v7("\36\60\52\122\8\82\12\51\48\113","\30\109\81\85\29\109"));v442['BackgroundTransparency']=1;v442.AnchorPoint=Vector2.new(0.5,0.5);v442['Position']=UDim2.fromScale(0.5,0.5);v442.Size=UDim2.fromOffset(18,18);v442['Image']=v424;v442.ImageColor3=v18.AccentBright;v442.ImageTransparency=0;v442['ScaleType']=Enum['ScaleType'].Fit;v442.Parent=v435;pcall(function() v442.ResampleMode=Enum.ResamplerMode['Default'];end);local v454=Instance.new(v7("\203\116\76\162\26\223\254\250\125","\156\159\17\52\214\86\190"));v454.BackgroundTransparency=1;v454.Position=UDim2.fromOffset(40,0);v454['Size']=UDim2.new(1, -46,1,0);v454.Font=Enum['Font']['GothamMedium'];v454['TextSize']=(v171 and 12) or 13 ;v454['TextColor3']=v18.Muted;v454.TextXAlignment=Enum.TextXAlignment.Left;v454['TextTruncate']=Enum.TextTruncate.AtEnd;v454.Text=v423;v454['Parent']=v426;local v469=Instance.new(v7("\136\253\188\177\171","\220\206\143\221"));v469.BackgroundColor3=v18.AccentBright;v469.BorderSizePixel=0;v469['Size']=UDim2.new(0,3,0.55,0);v469.AnchorPoint=Vector2.new(0,0.5);v469['Position']=UDim2.new(0,0,0.5,0);v469['BackgroundTransparency']=1;v469['Parent']=v426;v19(v469,2);local v477=Instance.new(v7("\181\126\63\24\212\192\219\136\122\11\5\217\193\215","\178\230\29\77\119\184\172"));v477['Name']=v7("\193\191\8\36","\152\149\222\106\123\23")   .. v423 ;v477['BackgroundTransparency']=1;v477.Size=UDim2.fromScale(1,1);v477['CanvasSize']=UDim2.new(0,0,0,0);v477.AutomaticCanvasSize=Enum.AutomaticSize.Y;v477['ScrollBarThickness']=3;v477.ScrollBarImageColor3=v18.AccentBright;v477['BorderSizePixel']=0;v477.Visible=false;v477.Parent=v292;v21(v477,12,14,16,14);local v489=Instance.new(v7("\232\15\218\74\166\201\10\247\90\186\200\50","\213\189\70\150\35"));v489['Padding']=UDim.new(0,10);v489['SortOrder']=Enum.SortOrder.LayoutOrder;v489['Parent']=v477;local v494={[v7("\112\87\96\6","\104\47\53\20")]=v426,_btnText=v454,[v7("\156\69\130\19\178\45\162\72\134\25","\111\195\44\225\124\220")]=v435,[v7("\231\79\3\124\165\130\213\65","\203\184\38\96\19\203")]=v442,[v7("\6\122\119\69\199\58\114\109\78\220","\174\89\19\25\33")]=v469,_page=v477,_order=0,Title=v423};local function v495() v494['_order']=v494['_order'] + 1 ;return v494['_order'];end local function v496(v551) local v552=Instance.new(v7("\9\0\83\67\242","\107\79\114\50\46\151\231"));v552.BackgroundColor3=v18.Surface;v552.BorderSizePixel=0;v552.Size=UDim2.new(1,0,0,v551 or 44 );v552.LayoutOrder=v495();v552.Parent=v477;v19(v552,10);v20(v552,v18.Border,1,0.35);return v552;end v494.CreateSection=function(v559,v560) local v561=Instance.new(v7("\31\180\180\36\143","\160\89\198\213\73\234\89\215"));v561.BackgroundTransparency=1;v561['Size']=UDim2.new(1,0,0,24);v561.LayoutOrder=v495();v561.Parent=v477;local v566=Instance.new(v7("\124\116\172\234\233\73\115\177\242","\165\40\17\212\158"));v566.BackgroundTransparency=1;v566['Size']=UDim2.fromScale(1,1);v566['Font']=Enum['Font'].GothamBold;v566.TextSize=13;v566['TextXAlignment']=Enum['TextXAlignment'].Left;v566.TextColor3=v18['AccentBright'];v566.RichText=true;local v577=tostring(v560 or "Section" );if v577:find("<",1,true) then v566['Text']=v577;else v566['Text']=string.upper(v577);end v566.Parent=v561;return v561;end;v494.CreateDivider=function(v579) local v580=Instance.new(v7("\195\203\9\62\35","\70\133\185\104\83"));v580.BackgroundTransparency=1;v580.Size=UDim2.new(1,0,0,8);v580.LayoutOrder=v495();v580['Parent']=v477;local v585=Instance.new(v7("\34\87\69\39\204","\169\100\37\36\74"));v585['BackgroundColor3']=v18.Border;v585['BorderSizePixel']=0;v585.Size=UDim2.new(1,0,0,1);v585['Position']=UDim2.new(0,0,0.5,0);v585.Parent=v580;return v580;end;v494.CreateParagraph=function(v592,v593) v593=v593 or {} ;local v594=v496(0);v594.AutomaticSize=Enum.AutomaticSize.Y;v21(v594,12,12,12,12);local v597=Instance.new(v7("\52\130\186\68\44\134\160\85\12","\48\96\231\194"));v597['BackgroundTransparency']=1;v597.Size=UDim2.new(1,0,0,18);v597['Font']=Enum['Font'].GothamBold;v597.TextSize=14;v597.TextXAlignment=Enum['TextXAlignment']['Left'];v597.TextColor3=v18.Text;v597.Text=v593.Title or v7("\225\84\8\34","\227\168\58\110\77\121\184\207") ;v597['Parent']=v594;local v609=Instance.new(v7("\79\57\167\84\157\218\115\160\119","\197\27\92\223\32\209\187\17"));v609.BackgroundTransparency=1;v609['Position']=UDim2.fromOffset(0,22);v609.Size=UDim2.new(1,0,0,0);v609['AutomaticSize']=Enum.AutomaticSize.Y;v609['Font']=Enum.Font['Gotham'];v609.TextSize=13;v609.TextWrapped=true;v609['TextXAlignment']=Enum['TextXAlignment']['Left'];v609.TextColor3=Color3.fromRGB(180,184,192);v609.Text=v593.Content or v593['Description'] or "" ;v609.Parent=v594;return v594;end;v494.CreateLabel=function(v622,v623) return v622:CreateParagraph({[v7("\55\86\215\247\6","\155\99\63\163")]=tostring(v623 or "" ),[v7("\161\222\175\153\188\138\150","\228\226\177\193\237\217")]=""});end;v494.CreateButton=function(v624,v625) v625=v625 or {} ;local v626=v496(44);local v627=Instance.new(v7("\0\181\59\242\22\165\55\242\59\190","\134\84\208\67"));v627.BackgroundColor3=v18.Accent;v627['BorderSizePixel']=0;v627['AutoButtonColor']=false;v627.Size=UDim2.new(1, -16,0,32);v627['Position']=UDim2.new(0,8,0.5,0);v627.AnchorPoint=Vector2.new(0,0.5);v627.Font=Enum.Font.GothamMedium;v627['TextSize']=14;v627.TextColor3=v18.Text;v627['Text']=v625.Title or v625.Name or "Button" ;v627['Parent']=v626;v19(v627,8);v627['MouseEnter']:Connect(function() v22(v627,{BackgroundColor3=v18.AccentBright},0.15);end);v627['MouseLeave']:Connect(function() v22(v627,{[v7("\49\173\133\87\20\190\137\73\29\168\165\83\31\163\148\15","\60\115\204\230")]=v18['Accent']},0.15);end);v627.MouseButton1Click:Connect(function() if v625.Callback then task.spawn(v625.Callback);end end);return {[v7("\212\63\255\68\226\34\255","\16\135\90\139")]=function(v917,v918) v627['Text']=tostring(v918);end};end;v494.CreateToggle=function(v642,v643) v643=v643 or {} ;local v644=v643.Default==true ;local v645=v643.Flag;local v646=v496(48);v21(v646,0,12,0,12);local v647=Instance.new(v7("\96\113\30\39\98\85\122\81\120","\24\52\20\102\83\46\52"));v647['BackgroundTransparency']=1;v647.Size=UDim2.new(1, -64,1,0);v647['Font']=Enum['Font']['GothamMedium'];v647['TextSize']=v643['TitleSize'] or 14 ;v647['TextXAlignment']=Enum.TextXAlignment['Left'];v647.TextColor3=v643['TitleColor'] or v18.Text ;local v656=v643.Title or v7("\240\32\38\35\3\193","\111\164\79\65\68") ;v647['RichText']=(v643['RichText']==true) or (tostring(v656):find("<",1,true)~=nil) ;v647.TextTruncate=(v647['RichText'] and Enum['TextTruncate'].None) or Enum.TextTruncate.AtEnd ;v647['Text']=v656;v647['Parent']=v646;local v661=Instance.new(v7("\242\220\155\202\12\255\210\205\140\208","\138\166\185\227\190\78"));v661.AutoButtonColor=false;v661.Text="";v661.AnchorPoint=Vector2.new(1,0.5);v661['Position']=UDim2.new(1,0,0.5,0);v661['Size']=UDim2.fromOffset(44,24);v661.BackgroundColor3=(v644 and v18.Accent) or v18.Surface2 ;v661.BorderSizePixel=0;v661['Parent']=v646;v19(v661,12);v20(v661,v18.Border,1,0.4);local v670=Instance.new(v7("\237\102\196\58\87","\121\171\20\165\87\50\67"));v670['BackgroundColor3']=v18['Text'];v670['BorderSizePixel']=0;v670.Size=UDim2.fromOffset(18,18);v670['AnchorPoint']=Vector2.new(0,0.5);v670['Position']=UDim2.new(0,(v644 and 22) or 3 ,0.5,0);v670.Parent=v661;v19(v670,9);local function v678(v920,v921) v644=(v920 and true) or false ;v22(v661,{[v7("\228\57\186\61\190\16\201\45\183\50\154\13\202\55\171\101","\98\166\88\217\86\217")]=(v644 and v18['Accent']) or v18.Surface2 },0.15);v22(v670,{[v7("\198\249\106\8\146\213\249\248","\188\150\150\25\97\230")]=UDim2.new(0,(v644 and 22) or 3 ,0.5,0)},0.15);if v645 then v30:SetFlag(v645,v644);end if ((v921~=false) and v643['Callback']) then task.spawn(v643.Callback,v644);end end v661['MouseButton1Click']:Connect(function() v678( not v644,true);end);if v645 then v30:SetFlag(v645,v644);end return {[v7("\233\140\75","\141\186\233\63\98\108")]=function(v922,v923) v678(v923,true);end,Get=function() return v644;end};end;v494.CreateSlider=function(v679,v680) v680=v680 or {} ;local v681=v680['Min'] or 0 ;local v682=v680['Max'] or 100 ;local v683=math.clamp(v680['Default'] or v681 ,v681,v682);local v684=v680['Decimals'] or 0 ;local v685=v680['Flag'];local v686=v496(64);v21(v686,8,12,8,12);local v687=Instance.new(v7("\197\239\52\162\9\240\232\41\186","\69\145\138\76\214"));v687.BackgroundTransparency=1;v687['Size']=UDim2.new(1, -56,0,18);v687.Font=Enum.Font['GothamMedium'];v687['TextSize']=14;v687.TextXAlignment=Enum.TextXAlignment['Left'];v687.TextColor3=v18.Text;v687.Text=v680['Title'] or v7("\67\195\128\141\186\4","\118\16\175\233\233\223") ;v687['Parent']=v686;local v699=Instance.new(v7("\191\129\45\175\194\138\127\142\136","\29\235\228\85\219\142\235"));v699['BackgroundTransparency']=1;v699['AnchorPoint']=Vector2.new(1,0);v699['Position']=UDim2.new(1,0,0,0);v699['Size']=UDim2.fromOffset(52,18);v699['Font']=Enum['Font'].GothamBold;v699.TextSize=13;v699.TextXAlignment=Enum['TextXAlignment']['Right'];v699['TextColor3']=v18.AccentBright;v699['Parent']=v686;local v712=Instance.new(v7("\27\198\187\208\114","\50\93\180\218\189\23\46\71"));v712.BackgroundColor3=v18['Surface2'];v712.BorderSizePixel=0;v712.Position=UDim2.new(0,0,0,32);v712.Size=UDim2.new(1,0,0,6);v712.Parent=v686;v19(v712,3);local v719=Instance.new(v7("\248\182\90\65\65","\40\190\196\59\44\36\188"));v719.BackgroundColor3=v18['AccentBright'];v719['BorderSizePixel']=0;v719.Size=UDim2.new((v683-v681)/math.max(v682-v681 ,9.999999974752427E-07) ,0,1,0);v719['Parent']=v712;v19(v719,3);local v725=Instance.new(v7("\26\87\221\185\255","\109\92\37\188\212\154\29"));v725.Name="Thumb";v725.BackgroundColor3=Color3.fromRGB(245,247,250);v725.BorderSizePixel=0;v725.Size=UDim2.fromOffset(16,16);v725.AnchorPoint=Vector2.new(0.5,0.5);v725['Position']=UDim2.new((v683-v681)/math.max(v682-v681 ,9.999999974752427E-07) ,0,0.5,0);v725.ZIndex=3;v725.Parent=v712;v19(v725,8);v20(v725,v18.AccentBright,2,0);local v734=Instance.new(v7("\48\234\188\215\19\79\16\251\171\205","\58\100\143\196\163\81"));v734.BackgroundTransparency=1;v734['Text']="";v734['Size']=UDim2.new(1,0,0,28);v734.Position=UDim2.new(0,0,0,20);v734['ZIndex']=4;v734['Parent']=v686;local function v741(v924) if (v684<=0) then return tostring(math.floor(v924 + 0.5 ));end return string.format("%."   .. tostring(v684)   .. "f" ,v924);end local function v742(v925,v926) v683=math.clamp(v925,v681,v682);local v927=(v683-v681)/math.max(v682-v681 ,9.999999974752427E-07) ;v719.Size=UDim2.new(v927,0,1,0);v725['Position']=UDim2.new(v927,0,0.5,0);v699.Text=v741(v683);if v685 then v30:SetFlag(v685,v683);end if ((v926~=false) and v680.Callback) then task.spawn(v680.Callback,v683);end end local v743=false;local function v744(v931) local v932=v712['AbsolutePosition']['X'];local v933=v712['AbsoluteSize'].X;local v934=math.clamp((v931-v932)/math.max(v933,1) ,0,1);v742(v681 + ((v682-v681) * v934) ,true);end v734['InputBegan']:Connect(function(v935) if ((v935.UserInputType==Enum['UserInputType'].MouseButton1) or (v935.UserInputType==Enum.UserInputType.Touch)) then v743=true;v744(v935.Position.X);end end);v9.InputChanged:Connect(function(v936) if (v743 and ((v936.UserInputType==Enum.UserInputType.MouseMovement) or (v936['UserInputType']==Enum.UserInputType.Touch))) then v744(v936.Position.X);end end);v9.InputEnded:Connect(function(v937) if ((v937.UserInputType==Enum['UserInputType']['MouseButton1']) or (v937['UserInputType']==Enum['UserInputType']['Touch'])) then v743=false;end end);v742(v683,false);return {[v7("\41\71\55","\110\122\34\67\195\95\41\133")]=function(v938,v939) v742(v939,true);end,[v7("\82\180\79","\182\21\209\59\42")]=function() return v683;end};end;v494.CreateDropdown=function(v745,v746) v746=v746 or {} ;local v747=v746.Values or v746.Options or {} ;local v748=v746.Multi==true ;local v749={};local v750=v746.Default;if v748 then if (type(v750)==v7("\163\86\199\17\36","\222\215\55\165\125\65")) then for v1053,v1054 in ipairs(v750) do v749[v1054]=true;end end else if (type(v750)==v7("\34\196\203\24\247\211","\42\76\177\166\122\146\161\141")) then v750=v747[v750];end if (v750==nil) then v750=v747[1];end end local v751=false;local v752=v746['Flag'];local v753=(v746.Icon~=nil) and (tostring(v746.Icon)~="") ;local v754=(v753 and v361(v746.Icon)) or nil ;local v755=Instance.new("Frame");v755['BackgroundColor3']=v18.Surface;v755['BorderSizePixel']=0;v755.Size=UDim2.new(1,0,0,48);v755['AutomaticSize']=Enum.AutomaticSize['Y'];v755.ClipsDescendants=true;v755.LayoutOrder=v495();v755.Parent=v477;v19(v755,10);v20(v755,v18.Border,1,0.35);v21(v755,8,10,8,10);local v765=0;if v753 then local v962=Instance.new("Frame");v962['BackgroundColor3']=v18.AccentDim;v962.BorderSizePixel=0;v962['Size']=UDim2.fromOffset(18,18);v962.Position=UDim2.fromOffset(0, -1);v962.Parent=v755;v19(v962,6);local v969=Instance.new(v7("\140\135\4\201\124\90\164\136\0\194","\22\197\234\101\174\25"));v969.BackgroundTransparency=1;v969['AnchorPoint']=Vector2.new(0.5,0.5);v969['Position']=UDim2.fromScale(0.5,0.5);v969.Size=UDim2.fromOffset(12,12);v969.Image=v754;v969.ImageColor3=v18.AccentBright;v969.ScaleType=Enum.ScaleType['Fit'];v969['Parent']=v962;v765=24;end local v766=Instance.new(v7("\25\49\189\200\90\174\213\131\33","\230\77\84\197\188\22\207\183"));v766['BackgroundTransparency']=1;v766['Position']=UDim2.fromOffset(v765,0);v766['Size']=UDim2.new(1, -v765,0,14);v766['Font']=Enum['Font']['Gotham'];v766['TextSize']=11;v766['TextXAlignment']=Enum.TextXAlignment['Left'];v766.TextColor3=v18.Muted;v766['Text']=v746.Title or v7("\221\6\201\236\136\174\231\59","\85\153\116\166\156\236\193\144") ;v766.Parent=v755;local v779=Instance.new(v7("\144\229\85\167\198\21\176\244\66\189","\96\196\128\45\211\132"));v779.AutoButtonColor=false;v779['BackgroundColor3']=v18['Surface2'];v779['BorderSizePixel']=0;v779['Position']=UDim2.fromOffset(0,18);v779.Size=UDim2.new(1,0,0,28);v779['Font']=Enum.Font.GothamMedium;v779['TextSize']=12;v779['TextColor3']=v18['Text'];v779['TextXAlignment']=Enum['TextXAlignment']['Left'];v779['TextTruncate']=Enum.TextTruncate['AtEnd'];v779.Text="";v779.Parent=v755;v19(v779,8);v21(v779,0,10,0,10);local v797=nil;if v753 then v797=Instance.new(v7("\28\128\122\88\215\131\181\218\48\129","\184\85\237\27\63\178\207\212"));v797.BackgroundTransparency=1;v797.AnchorPoint=Vector2.new(0,0.5);v797.Position=UDim2.new(0,8,0.5,0);v797.Size=UDim2.fromOffset(14,14);v797.Image=v754;v797['ImageColor3']=v18.AccentBright;v797.ScaleType=Enum['ScaleType'].Fit;v797['Parent']=v779;v779['TextXAlignment']=Enum.TextXAlignment.Left;local v992=v779:FindFirstChildOfClass(v7("\61\112\57\94\12\93\0\81\15","\63\104\57\105"));if v992 then v992.PaddingLeft=UDim.new(0,28);else v21(v779,0,10,0,28);end end local v798=Instance.new(v7("\45\149\165\73\14","\36\107\231\196"));v798['BackgroundColor3']=v18['Surface2'];v798['BorderSizePixel']=0;v798['Position']=UDim2.fromOffset(0,50);v798.Size=UDim2.new(1,0,0,0);v798.Visible=false;v798['ClipsDescendants']=true;v798.Parent=v755;v19(v798,8);local v806=Instance.new(v7("\110\182\176\136\81\185\171\137\90\147\176\134\80\176","\231\61\213\194"));v806.Name=v7("\36\168\51\102\58\174\47\124\5\161","\19\105\205\93");v806.BackgroundTransparency=1;v806['BorderSizePixel']=0;v806.ScrollBarThickness=4;v806.ScrollBarImageColor3=v18.Accent;v806.CanvasSize=UDim2.fromOffset(0,0);v806.AutomaticCanvasSize=Enum.AutomaticSize['Y'];v806.Size=UDim2.fromScale(1,1);v806.Parent=v798;local v817=Instance.new(v7("\156\33\242\136\44\189\36\223\152\48\188\28","\95\201\104\190\225"));v817['Padding']=UDim.new(0,2);v817.Parent=v806;v21(v806,4,4,4,4);local function v820() if v748 then local v1014={};for v1033,v1034 in ipairs(v747) do if v749[v1034] then table.insert(v1014,tostring(v1034));end end return (( #v1014>0) and table.concat(v1014,v7("\227\139","\174\207\171\161"))) or v746['Placeholder'] or v7("\222\251\1\246\251\195\163\176\67","\183\141\158\109\147\152") ;end return ((v750~=nil) and tostring(v750)) or v746['Placeholder'] or v7("\31\12\234\9\47\29\168\66\98","\108\76\105\134") ;end local function v821() if v752 then if v748 then local v1056={};for v1062,v1063 in ipairs(v747) do if v749[v1063] then table.insert(v1056,v1063);end end v30:SetFlag(v752,v1056);else v30:SetFlag(v752,v750);end end if v746.Callback then if v748 then local v1057={};for v1064,v1065 in ipairs(v747) do if v749[v1065] then table.insert(v1057,v1065);end end task.spawn(v746.Callback,v1057);else task.spawn(v746.Callback,v750);end end end local function v822(v940) v751=v940;v798.Visible=v751;if v751 then local v1015=10;local v1016=(math.min(v1015,math.max( #v747,1)) * 30) + 8 ;v798['Size']=UDim2.new(1,0,0,v1016);else v798.Size=UDim2.new(1,0,0,0);end end local function v823() for v993,v994 in ipairs(v806:GetChildren()) do if v994:IsA(v7("\223\192\169\245\236\254\209\165\238\192","\174\139\165\209\129")) then v994:Destroy();end end for v995,v996 in ipairs(v747) do local v997=Instance.new("TextButton");v997['AutoButtonColor']=false;v997.BackgroundColor3=v18.Surface;v997.BorderSizePixel=0;v997['Size']=UDim2.new(1,0,0,28);v997.Font=Enum.Font.Gotham;v997['TextSize']=12;v997['TextColor3']=v18['Text'];v997['TextXAlignment']=Enum.TextXAlignment.Left;v997['Text']=tostring(v996);v997.Parent=v806;v19(v997,6);v21(v997,0,8,0,(v753 and 28) or 8 );if v753 then local v1035=Instance.new(v7("\138\190\227\198\195\47\113\122\166\191","\24\195\211\130\161\166\99\16"));v1035.BackgroundTransparency=1;v1035.AnchorPoint=Vector2.new(0,0.5);v1035.Position=UDim2.new(0,8,0.5,0);v1035['Size']=UDim2.fromOffset(12,12);v1035['Image']=v754;v1035.ImageColor3=v18['AccentBright'];v1035.ScaleType=Enum.ScaleType['Fit'];v1035['Parent']=v997;end local v1012=(v748 and v749[v996]) or (v750==v996) ;if v1012 then v997.BackgroundColor3=v18.AccentDim;end v997['MouseButton1Click']:Connect(function() if v748 then v749[v996]= not v749[v996];v823();v779.Text=v820();v821();else v750=v996;v779.Text=v820();v822(false);v823();v821();end end);end end v779['Text']=v820();v823();v779.MouseButton1Click:Connect(function() v822( not v751);end);return {[v7("\117\6\253","\118\38\99\137\76\51")]=function(v942,v943) if (v748 and (type(v943)==v7("\233\39\7\30\12","\64\157\70\101\114\105"))) then v749={};for v1048,v1049 in ipairs(v943) do v749[v1049]=true;end else v750=v943;end v779['Text']=v820();v823();v821();end,Get=function() if v748 then local v1019={};for v1051,v1052 in ipairs(v747) do if v749[v1052] then table.insert(v1019,v1052);end end return v1019;end return v750;end,[v7("\114\173\161\241\21\83\160","\112\32\200\199\131")]=function(v945,v946,v947) if (type(v946)==v7("\56\81\94\180\198","\66\76\48\60\216\163\203")) then v747=v946;if  not v947 then if v748 then v749={};elseif (v750~=nil) then local v1066=false;for v1068,v1069 in ipairs(v747) do if (v1069==v750) then v1066=true;break;end end if  not v1066 then v750=v747[1];end else v750=v747[1];end end v779.Text=v820();v823();end end};end;v494.CreateInput=function(v825,v826) v826=v826 or {} ;local v827=v826['Flag'];local v828=v496(64);v21(v828,8,10,8,10);local v829=Instance.new(v7("\142\131\97\231\115\207\38\191\138","\68\218\230\25\147\63\174"));v829.BackgroundTransparency=1;v829['Size']=UDim2.new(1,0,0,14);v829.Font=Enum['Font'].Gotham;v829['TextSize']=11;v829.TextXAlignment=Enum['TextXAlignment']['Left'];v829['TextColor3']=v18['Muted'];v829.Text=v826['Title'] or v7("\132\36\67\89\162","\214\205\74\51\44") ;v829['Parent']=v828;local v841=Instance.new(v7("\206\73\250\232\85\245\84","\23\154\44\130\156"));v841['BackgroundColor3']=v18['Surface2'];v841.BorderSizePixel=0;v841['Position']=UDim2.fromOffset(0,20);v841['Size']=UDim2.new(1,0,0,28);v841.ClearTextOnFocus=false;v841['Font']=Enum.Font.Gotham;v841['TextSize']=13;v841['TextColor3']=v18['Text'];v841['PlaceholderColor3']=v18['Muted'];v841.PlaceholderText=v826['Placeholder'] or "" ;v841.Text=v826.Default or "" ;v841['TextXAlignment']=Enum.TextXAlignment['Left'];v841.Parent=v828;v19(v841,8);v21(v841,0,10,0,10);local function v859() local v948=v841.Text;if v827 then v30:SetFlag(v827,v948);end if v826['Callback'] then task.spawn(v826.Callback,v948);end end v841.FocusLost:Connect(function(v949) if (v949 or (v826.Finished~=false)) then v859();end end);if v827 then v30:SetFlag(v827,v841.Text);end return {[v7("\34\163\185","\115\113\198\205\206\86")]=function(v950,v951) v841['Text']=tostring(v951 or "" );v859();end,[v7("\163\82\234","\58\228\55\158")]=function() return v841.Text;end};end;v494.CreateKeybind=function(v860,v861) v861=v861 or {} ;local v862=v861['Default'];local v863=false;local v864=v496(48);v21(v864,0,12,0,12);local v865=Instance.new(v7("\128\140\200\58\16\172\55\177\133","\85\212\233\176\78\92\205"));v865.BackgroundTransparency=1;v865.Size=UDim2.new(1, -100,1,0);v865.Font=Enum.Font.GothamMedium;v865.TextSize=13;v865.TextXAlignment=Enum['TextXAlignment'].Left;v865.TextColor3=v18['Text'];v865['Text']=v861.Title or v7("\97\93\145\224\67\86\140","\130\42\56\232") ;v865['Parent']=v864;local v877=Instance.new(v7("\222\176\60\247\98\42\254\161\43\237","\95\138\213\68\131\32"));v877['AutoButtonColor']=false;v877.AnchorPoint=Vector2.new(1,0.5);v877.Position=UDim2.new(1,0,0.5,0);v877['Size']=UDim2.fromOffset(88,28);v877['BackgroundColor3']=v18['Surface2'];v877.BorderSizePixel=0;v877['Font']=Enum.Font['GothamMedium'];v877['TextSize']=12;v877.TextColor3=v18.Text;v877.Text=(v862 and tostring(v862.Name or v862 )) or v7("\4\39\175\70","\22\74\72\193\35") ;v877['Parent']=v864;v19(v877,8);v877.MouseButton1Click:Connect(function() v863=true;v877['Text']=v7("\98\55\170","\56\76\25\132");end);v9['InputBegan']:Connect(function(v954,v955) if  not v863 then if ( not v955 and v862 and (v954.UserInputType==Enum.UserInputType['Keyboard']) and (v954.KeyCode==v862)) then if v861.Callback then task.spawn(v861.Callback);end end return;end if (v954.UserInputType==Enum.UserInputType.Keyboard) then if (v954.KeyCode==Enum['KeyCode'].Escape) then v863=false;v877.Text=(v862 and v862['Name']) or v7("\112\206\165\35","\175\62\161\203\70") ;return;end v862=v954['KeyCode'];v863=false;v877['Text']=v862.Name;if v861.Changed then task.spawn(v861.Changed,v862);end end end);return {[v7("\27\216\215","\85\92\189\163\115")]=function() return v862;end};end;v426.MouseButton1Click:Connect(function() v355:SelectTab(v494);end);table.insert(v421._tabs,v494);if ( #v421._tabs==1) then v421:SelectTab(v494);end return v494;end;v251['MouseButton1Click']:Connect(function() v355:Destroy();end);v252.MouseButton1Click:Connect(function() v355:Minimize(true);end);if (v168.ToggleKey~=false) then local v892=v168.ToggleKey or Enum['KeyCode'].RightShift ;v9['InputBegan']:Connect(function(v956,v957) if v957 then return;end if (v956['KeyCode']==v892) then if v355._minimized then v355:Minimize(false);else v355:SetVisible( not v355._visible);end end end);end table.insert(v167.Windows,v355);v30:Notify({[v7("\29\165\36\52\44","\88\73\204\80")]=v7("\29\128\2\79\57\206\24\134\2\85\44","\186\78\227\112\38\73"),Content=v169   .. " loaded" ,[v7("\216\66\239\84\71\115\243\89","\26\156\55\157\53\51")]=2.2,[v7("\175\215\26\214\170","\48\236\184\118\185\216")]=v18['Success']});return v355;end;local v37=(getgenv and getgenv()) or _G ;pcall(function() local function v363(v507) if ((typeof(v507)~=v7("\204\179\68\36\206\58\230\184","\84\133\221\55\80\175")) or  not v507:IsA("ScreenGui")) then return;end local v508=v507['Name'];if ((v508==v7("\142\209\17\143\233\83\169\238\34\191","\60\221\135\68\198\167")) or (string.sub(v508,1,5)==v7("\221\139\205\170\125","\185\142\221\152\227\34"))) then v507:Destroy();end end local function v364(v509) if (typeof(v509)~=v7("\113\203\68\238\66\61\244\93","\151\56\165\55\154\35\83")) then return;end for v893,v894 in ipairs(v509:GetChildren()) do v363(v894);if (v894.Name==v7("\146\76\7\226\175\91\34\251\169","\142\192\35\101")) then for v1024,v1025 in ipairs(v894:GetChildren()) do v363(v1025);end end end end v364(v11);local v365=v14:FindFirstChild(v7("\230\121\40\186\226\158\139\3\223","\118\182\21\73\195\135\236\204"));if v365 then v364(v365);end if (type(gethui)==v7("\14\41\20\67\16\4\242\6","\157\104\92\122\32\100\109")) then local v895=gethui();if (typeof(v895)==v7("\138\168\220\222\60\41\142\174","\203\195\198\175\170\93\71\237")) then v364(v895);end end end);v37.SVUI=v30;v37.ScriptVerseUI=v30;v30.Compat=v37.SVCompat;return v30;
+		end)()
+	end)
+	if ok and lib then
+		SVUI = lib
+	end
+end
+if not SVUI then
+	warn("[ScriptVerse] SVUI failed to load")
+	genv.SV_SAE_RUNNING = nil
+	return
 end
 
-local function SetupCharacterListener()
-    if CharacterConnection then
-        CharacterConnection:Disconnect()
-        CharacterConnection = nil
-    end
+local Accent = Color3.fromRGB(120, 220, 160)
+local OkGreen = Color3.fromRGB(120, 220, 140)
+local WarnOrange = Color3.fromRGB(255, 140, 80)
 
-    CharacterConnection = Player.CharacterAdded:Connect(function(Character)
-        print("leak by https://discord.gg/TBBAUZu8cW")
-
-        task.wait(1)
-
-        local Hum = Character:FindFirstChildOfClass("Humanoid")
-        if Hum then
-            SetupDiedListener(Hum)
-        end
-
-        RunBypassAntiCheat()
-    end)
+local function softRequire(inst)
+	if typeof(inst) ~= "Instance" then
+		return nil
+	end
+	local ok, mod = pcall(require, inst)
+	return ok and mod or nil
 end
 
-local function SetupHumanoidDiedCheck()
-    task.spawn(function()
-        while BypassEnabled do
-            task.wait(1)
-
-            local Char = Player.Character
-            if Char then
-                local Hum = Char:FindFirstChildOfClass("Humanoid")
-                if Hum then
-                    if not DiedConnection or not DiedConnection.Connected then
-                        SetupDiedListener(Hum)
-                    end
-                end
-            end
-        end
-    end)
+local Lib, Client, Util, Globals
+local EggCmds, PlotCmds, Network, Guard, Lookup, Save, BaseUpgrade, AssetCmds, Constants, SpeedPowerProjection, TreadmillUtil
+for __svTry = 1, 6 do
+	pcall(function()
+		Lib = ReplicatedStorage:WaitForChild("Library", 25)
+		if not Lib then return end
+		Client = Lib:WaitForChild("Client", 15)
+		if not Client then return end
+		Util = Lib:WaitForChild("Util", 15)
+		if not Util then return end
+		Globals = Lib:WaitForChild("Globals", 15)
+		EggCmds = softRequire(Client:WaitForChild("EggCmds", 15))
+		PlotCmds = softRequire(Client:WaitForChild("PlotCmds", 15))
+		Network = softRequire(Client:WaitForChild("Network", 15))
+		Guard = softRequire(Client:WaitForChild("ToolGameplayGuard", 15))
+		Lookup = softRequire(Util:WaitForChild("GuardAreaLookupUtil", 15))
+		Save = softRequire(Client:WaitForChild("Save", 15))
+		BaseUpgrade = softRequire(Client:WaitForChild("BaseUpgradeClient", 15))
+		AssetCmds = softRequire(Client:WaitForChild("AssetCmds", 15))
+		Constants = softRequire(Globals and Globals:WaitForChild("Constants", 15) or nil)
+		SpeedPowerProjection = softRequire(Client:FindFirstChild("SpeedPowerProjection"))
+		TreadmillUtil = softRequire(Util:FindFirstChild("TreadmillUtil"))
+	end)
+	if EggCmds and PlotCmds and Guard and Lookup then
+		break
+	end
+	if __svTry < 6 then
+		warn(("[ScriptVerse] Modules not ready yet (try %d/6) - retry in 2s..."):format(__svTry))
+		task.wait(2)
+	end
 end
 
-task.spawn(function()
-    task.wait(2)
-    RunBypassAntiCheat()
+if not EggCmds or not PlotCmds or not Guard or not Lookup then
+	warn("[ScriptVerse] Steal An Egg modules unavailable (make sure you are in Steal An Egg and the place is fully loaded)")
+	genv.SV_SAE_RUNNING = nil
+	return
+end
 
-    SetupCharacterListener()
-    SetupHumanoidDiedCheck()
+local NetMap = (Constants and Constants.NETWORK_MAP) or (Network and Network.NET_MAP)
+local PivotKey = (NetMap and NetMap.ClientCharacter and NetMap.ClientCharacter.SET_PIVOT)
+	or "ClientCharacter: SetPivot"
+local ImpulseKey = (NetMap and NetMap.ClientCharacter and NetMap.ClientCharacter.BEGIN_IMPULSE)
+	or "ClientCharacter: BeginImpulse"
 
-    local Char = Player.Character
-    if Char then
-        local Hum = Char:FindFirstChildOfClass("Humanoid")
-        if Hum then
-            SetupDiedListener(Hum)
-        end
-    end
+local SeparationLine = nil
+local cachedPlayPos, cachedSafePos
+
+local function getSeparationLine()
+	if SeparationLine and SeparationLine.Parent then
+		return SeparationLine
+	end
+	local objs = Workspace:FindFirstChild("__OBJECTS") or Workspace:WaitForChild("__OBJECTS", 20)
+	if not objs then
+		return nil
+	end
+	local areas = objs:FindFirstChild("Areas")
+	if not areas then
+		return nil
+	end
+	SeparationLine = areas:FindFirstChild("SeparationLine")
+	return SeparationLine
+end
+
+local function netInvoke(key, ...)
+	if not Network or not key then
+		return false
+	end
+	local args = table.pack(...)
+	local ok, a = pcall(function()
+		return Network.Invoke(key, table.unpack(args, 1, args.n))
+	end)
+	return ok and a == true
+end
+
+local function netFire(key, ...)
+	if not Network or not key then
+		return
+	end
+	local args = table.pack(...)
+	pcall(function()
+		Network.Fire(key, table.unpack(args, 1, args.n))
+	end)
+end
+
+local conns = {}
+local espPool = {}
+local flyConn, noclipConn, infJumpConn
+
+local State = {
+	running = true,
+	busy = false,
+	busySince = nil,
+	status = "Idle",
+
+	carrying = false,
+
+	instantSteal = false,
+	autofarm = false,
+	preferHighValue = true,
+	autoReturn = true,
+	autoDrop = false,
+	serverHop = false,
+	hopTarget = "",
+	allAreas = true,
+	areaCursor = 1,
+
+	autoSellEggs = false,
+	autoPlace = false,
+	autoHatch = false,
+	autoEquipBest = false,
+	autoFuse = false,
+	autoSellPets = false,
+	neverSellMutated = true,
+	neverSellEquipped = true,
+
+	claimOffline = false,
+	autoUpgrade = false,
+	autoTreadmill = false,
+	autoClaimIndex = false,
+	autoGroupReward = false,
+	autoBuyTrail = false,
+	autoEquipTrail = false,
+	autoEquipGear = false,
+
+	espWorldEgg = false,
+	espCarriedEgg = false,
+	espGuard = false,
+	espPet = false,
+	espPlayer = false,
+	espMachine = false,
+	espPlot = false,
+
+	speedOn = false,
+	walkSpeed = 32,
+	jumpOn = false,
+	jumpPower = 80,
+	infJump = false,
+	noclip = false,
+	fly = false,
+	flySpeed = 32,
+	antiAfk = true,
+
+	travelSpeed = 16,
+	lastSteal = 0,
+	lastPlace = 0,
+	lastHatch = 0,
+	lastSell = 0,
+	lastEquip = 0,
+	lastUpgrade = 0,
+	lastOffline = 0,
+	lastIndex = 0,
+	lastGroup = 0,
+	lastTrail = 0,
+	lastTreadmill = 0,
+	lastFuse = 0,
+	lastHop = 0,
+	lastAfk = 0,
+}
+
+local function notify(title, content, color, dur)
+	pcall(function()
+		SVUI:Notify({
+			Title = title,
+			Content = content,
+			Duration = dur or 2.2,
+			Color = color or Accent,
+		})
+	end)
+end
+
+local function track(conn)
+	table.insert(conns, conn)
+	return conn
+end
+
+-- keepalive: marks this run active for the stale-run detector above
+track(RunService.Heartbeat:Connect(function()
+	genv.SV_SAE_HEARTBEAT = tick()
+end))
+
+if EggCmds and EggCmds.AreaEggCarryStateChanged and type(EggCmds.AreaEggCarryStateChanged.Connect) == "function" then
+	track(EggCmds.AreaEggCarryStateChanged:Connect(function(payload)
+		if payload and payload.IsCarrying == true then
+			State.carrying = true
+		elseif payload and payload.IsCarrying == false then
+			State.carrying = false
+		end
+	end))
+end
+
+local function root()
+	local char = LocalPlayer.Character
+	return char and char:FindFirstChild("HumanoidRootPart")
+end
+
+local function hum()
+	local char = LocalPlayer.Character
+	return char and char:FindFirstChildOfClass("Humanoid")
+end
+
+local function zeroVel(part)
+	if not part then
+		return
+	end
+	part.AssemblyLinearVelocity = Vector3.zero
+	part.AssemblyAngularVelocity = Vector3.zero
+end
+
+local function waitRoot(timeout)
+	timeout = timeout or 15
+	local char = LocalPlayer.Character
+	if not char then
+		char = LocalPlayer.CharacterAdded:Wait()
+	end
+	return char:WaitForChild("HumanoidRootPart", timeout)
+end
+
+local AssetsDirectory = nil
+pcall(function()
+	local Assets = require(ReplicatedStorage.Directory.Assets)
+	AssetsDirectory = Assets and Assets.Directory
 end)
 
-print("leak by https://discord.gg/TBBAUZu8cW")")
-
-]=]
-
-_G.YOKUDO_EnablePrint = false
-local oldPrint = print
-print = function(...)
-    if _G.YOKUDO_EnablePrint then
-        oldPrint(...)
-    end
+local function burstPivot(cf, fires)
+	local r = root()
+	if not r or not cf then
+		return
+	end
+	fires = fires or 2
+	for _ = 1, fires do
+		if Network and PivotKey then
+			pcall(function()
+				Network.Fire(PivotKey, cf)
+			end)
+		end
+		r.CFrame = cf
+		zeroVel(r)
+		task.wait(0.014)
+	end
 end
 
-_G.YOKUDO_Cache = _G.YOKUDO_Cache or {}
-
-local function GetScript(path)
-    if _G.YOKUDO_Cache[path] then
-        return _G.YOKUDO_Cache[path]
-    end
-    local src = _MERGED[path]
-    if not src then
-        error("Missing merged module: " .. tostring(path), 0)
-    end
-    _G.YOKUDO_Cache[path] = src
-    return src
+local function smoothPath(goal, steps, firesPerStep)
+	local r = root()
+	if not r or not goal then
+		return false
+	end
+	steps = steps or 16
+	firesPerStep = firesPerStep or 2
+	local from = r.Position
+	for i = 1, steps do
+		if not State.running then
+			return false
+		end
+		r = root()
+		if not r then
+			return false
+		end
+		local p = from:Lerp(goal, i / steps)
+		burstPivot(CFrame.new(p.X, math.max(p.Y, r.Position.Y), p.Z), firesPerStep)
+	end
+	return true
 end
 
-local Player = game.Players.LocalPlayer
-local CoreGui = game:GetService("CoreGui")
-print("leak by https://discord.gg/TBBAUZu8cW")
-
-local function CreateLoadingScreen()
-    local LoadingGui = Instance.new("ScreenGui")
-    LoadingGui.Name = "LoadingScreen"
-    LoadingGui.ResetOnSpawn = false
-    LoadingGui.IgnoreGuiInset = true
-    LoadingGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    LoadingGui.DisplayOrder = 9999
-    LoadingGui.Parent = CoreGui
-
-    local Container = Instance.new("Frame")
-    Container.Name = "Container"
-    Container.Size = UDim2.new(0, 280, 0, 110)
-    Container.Position = UDim2.new(0.5, -140, 0.5, -55)
-    Container.BackgroundColor3 = Color3.fromRGB(16, 17, 23)
-    Container.BackgroundTransparency = 0.1
-    Container.BorderSizePixel = 0
-    Container.ClipsDescendants = true
-    Container.Parent = LoadingGui
-
-    local ContainerCorner = Instance.new("UICorner")
-    ContainerCorner.CornerRadius = UDim.new(0, 14)
-    ContainerCorner.Parent = Container
-
-    local ContainerBorder = Instance.new("UIStroke")
-    ContainerBorder.Color = Color3.fromRGB(105, 90, 190)
-    ContainerBorder.Thickness = 2
-    ContainerBorder.Transparency = 0.2
-    ContainerBorder.Parent = Container
-
-    local Title = Instance.new("TextLabel")
-    Title.Name = "Title"
-    Title.Size = UDim2.new(1, -30, 0, 28)
-    Title.Position = UDim2.new(0, 15, 0, 8)
-    Title.BackgroundTransparency = 1
-    Title.Text = "YOKUDO HUB"
-    Title.TextColor3 = Color3.fromRGB(255, 255, 255)
-    Title.TextSize = 20
-    Title.TextXAlignment = Enum.TextXAlignment.Center
-    Title.TextYAlignment = Enum.TextYAlignment.Center
-    Title.Font = Enum.Font.GothamBold
-    Title.Parent = Container
-
-    local Subtitle = Instance.new("TextLabel")
-    Subtitle.Name = "Subtitle"
-    Subtitle.Size = UDim2.new(1, -30, 0, 14)
-    Subtitle.Position = UDim2.new(0, 15, 0, 36)
-    Subtitle.BackgroundTransparency = 1
-    Subtitle.Text = "Steal An Egg"
-    Subtitle.TextColor3 = Color3.fromRGB(145, 145, 175)
-    Subtitle.TextSize = 9
-    Subtitle.TextXAlignment = Enum.TextXAlignment.Center
-    Subtitle.TextYAlignment = Enum.TextYAlignment.Center
-    Subtitle.Font = Enum.Font.GothamMedium
-    Subtitle.Parent = Container
-
-    local BarBg = Instance.new("Frame")
-    BarBg.Name = "BarBg"
-    BarBg.Size = UDim2.new(0.75, 0, 0, 4)
-    BarBg.Position = UDim2.new(0.125, 0, 0.5, 0)
-    BarBg.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
-    BarBg.BorderSizePixel = 0
-    BarBg.Parent = Container
-
-    local BarBgCorner = Instance.new("UICorner")
-    BarBgCorner.CornerRadius = UDim.new(1, 0)
-    BarBgCorner.Parent = BarBg
-
-    local Bar = Instance.new("Frame")
-    Bar.Name = "Bar"
-    Bar.Size = UDim2.new(0, 0, 1, 0)
-    Bar.BackgroundColor3 = Color3.fromRGB(105, 90, 190)
-    Bar.BorderSizePixel = 0
-    Bar.Parent = BarBg
-
-    local BarCorner = Instance.new("UICorner")
-    BarCorner.CornerRadius = UDim.new(1, 0)
-    BarCorner.Parent = Bar
-
-    local Percent = Instance.new("TextLabel")
-    Percent.Name = "Percent"
-    Percent.Size = UDim2.new(1, -30, 0, 22)
-    Percent.Position = UDim2.new(0, 15, 0.7, 0)
-    Percent.BackgroundTransparency = 1
-    Percent.Text = "0%"
-    Percent.TextColor3 = Color3.fromRGB(105, 90, 190)
-    Percent.TextSize = 18
-    Percent.TextXAlignment = Enum.TextXAlignment.Center
-    Percent.TextYAlignment = Enum.TextYAlignment.Center
-    Percent.Font = Enum.Font.GothamBold
-    Percent.Parent = Container
-
-    local function UpdateProgress(percent)
-        percent = math.clamp(percent, 0, 100)
-        Bar.Size = UDim2.new(percent / 100, 0, 1, 0)
-        Percent.Text = math.floor(percent) .. "%"
-    end
-
-    return {
-        Gui = LoadingGui,
-        Update = UpdateProgress,
-        Destroy = function()
-            LoadingGui:Destroy()
-        end
+local function pivotTo(cf)
+	burstPivot(cf, 3)
 end
 
-local Loading = CreateLoadingScreen()
-Loading.Update(5)
-
-Loading.Update(10)
-
-Loading.Update(15)
-
-Loading.Update(20)
-
-Loading.Update(25)
-
-Loading.Update(28)
-
-Loading.Update(30)
-
-Loading.Update(33)
-
-Loading.Update(36)
-
-Loading.Update(39)
-
-Loading.Update(42)
-
-Loading.Update(45)
-
-Loading.Update(48)
-
-Loading.Update(50)
-
-Loading.Update(51)
-
-Loading.Update(54)
-
-Loading.Update(57)
-
-Loading.Update(59)
-
-Loading.Update(60)
-
-Loading.Update(62)
-
-Loading.Update(65)
-
-Loading.Update(70)
-
-Loading.Update(75)
-
-Loading.Update(80)
-
-Loading.Update(85)
-
-Loading.Update(90)
-
-Loading.Update(92)
-if _G.YOKUDO_TabsManager then
-    _G.YOKUDO_TabsManager:SelectTabByName("Info")
+local function pivotPath(goal, steps)
+	return smoothPath(goal, steps or 16, 2)
 end
 
-Loading.Update(95)
-
-Loading.Update(98)
-
-print("leak by https://discord.gg/TBBAUZu8cW")
-task.wait(2)
-
-if _G.YOKUDO_ConfigSystem then
-    print("leak by https://discord.gg/TBBAUZu8cW")
-    _G.YOKUDO_ConfigSystem.Load()
+local function fastTp(cf)
+	burstPivot(cf, 3)
+	return true
 end
 
-Loading.Update(100)
+local function lerpTp(from, to, steps)
+	if typeof(to) == "Vector3" then
+		return smoothPath(to, steps or 16, 2)
+	end
+	return smoothPath(to.Position, steps or 16, 2)
+end
 
-task.wait(0.3)
-Loading.Destroy()
-print("leak by https://discord.gg/TBBAUZu8cW")
-print("leak by https://discord.gg/TBBAUZu8cW")
+local function fastPath(goal, steps)
+	local r = root()
+	if not r or not goal then
+		return false
+	end
+	steps = steps or 16
+	local from = r.Position
+	for i = 1, steps do
+		if not State.running then
+			return false
+		end
+		r = root()
+		if not r then
+			return false
+		end
+		local p = from:Lerp(goal, i / steps)
+		local cf = CFrame.new(p.X, math.max(p.Y, r.Position.Y), p.Z)
+		if Network and PivotKey then
+			pcall(function()
+				Network.Fire(PivotKey, cf)
+			end)
+		end
+		r.CFrame = cf
+		zeroVel(r)
+		task.wait(0.009)
+	end
+	return true
+end
+
+local function travelTo(goal)
+	local r = root()
+	if not r then
+		return false
+	end
+	if (r.Position - goal).Magnitude > 8 then
+		smoothPath(goal, 18, 2)
+	end
+	burstPivot(CFrame.new(goal), 2)
+	return true
+end
+
+local function inGameplay()
+	if type(Guard.IsLocalPlayerInGameplayArea) == "function" then
+		return Guard.IsLocalPlayerInGameplayArea() == true
+	end
+	return false
+end
+
+local function onGameplaySide(pos)
+	local line = getSeparationLine()
+	if not line or not pos then
+		return false
+	end
+	if type(Lookup.IsInGameplaySide) == "function" then
+		return Lookup.IsInGameplaySide(line, pos) == true
+	end
+	local rel = line.CFrame:PointToObjectSpace(pos)
+	return rel.Z > 0
+end
+
+local function resolveArenaPoints()
+	local line = getSeparationLine()
+	if not line then
+		return nil, nil
+	end
+	if cachedPlayPos and cachedSafePos then
+		return cachedPlayPos, cachedSafePos
+	end
+
+	local tryPlay = {
+		line.Position + Vector3.new(55, 4, 0),
+		line.Position + line.CFrame.LookVector * 45 + Vector3.new(0, 4, 0),
+		line.Position - line.CFrame.LookVector * 45 + Vector3.new(0, 4, 0),
+	}
+	for _, p in ipairs(tryPlay) do
+		if onGameplaySide(p) then
+			cachedPlayPos = p
+			break
+		end
+	end
+	if not cachedPlayPos then
+		for x = -80, 80, 5 do
+			for z = -80, 80, 5 do
+				local p = line.Position + Vector3.new(x, 4, z)
+				if onGameplaySide(p) then
+					cachedPlayPos = p
+					break
+				end
+			end
+			if cachedPlayPos then
+				break
+			end
+		end
+	end
+	cachedPlayPos = cachedPlayPos or (line.Position + Vector3.new(55, 4, 0))
+
+	local trySafe = {
+		line.Position - Vector3.new(55, 4, 0),
+		line.Position - line.CFrame.LookVector * 30 + Vector3.new(0, 4, 0),
+		line.Position + line.CFrame.LookVector * -30 + Vector3.new(0, 4, 0),
+	}
+	for _, p in ipairs(trySafe) do
+		if not onGameplaySide(p) then
+			cachedSafePos = p
+			break
+		end
+	end
+	cachedSafePos = cachedSafePos or (line.Position - Vector3.new(55, 4, 0))
+	return cachedPlayPos, cachedSafePos
+end
+
+local function walkRunTo(goal, speed, timeout)
+	local h = hum()
+	if not h or not goal then
+		return false
+	end
+	speed = math.min(speed or 16, 16)
+	timeout = timeout or 45
+	local saved = h.WalkSpeed
+	h.WalkSpeed = speed
+	h:MoveTo(goal)
+	local t0 = os.clock()
+	while os.clock() - t0 < timeout and State.running do
+		local r = root()
+		if not r then
+			break
+		end
+		local dist = (goal - r.Position).Magnitude
+		if dist <= 4.5 then
+			h.WalkSpeed = saved
+			h:Move(Vector3.zero, false)
+			return true
+		end
+		local flat = Vector3.new(goal.X - r.Position.X, 0, goal.Z - r.Position.Z)
+		if flat.Magnitude > 0.3 then
+			h:Move(flat.Unit, false)
+		end
+		task.wait(0.15)
+	end
+	h.WalkSpeed = saved
+	h:Move(Vector3.zero, false)
+	local r = root()
+	return r and (r.Position - goal).Magnitude <= 10
+end
+
+local function freezeSpeedPower()
+	local fn = SpeedPowerProjection and SpeedPowerProjection.GetSpeedPower
+	if type(fn) ~= "function" or type(setupvalue) ~= "function" or type(getupvalue) ~= "function" then
+		return
+	end
+	pcall(function()
+		for i = 1, 12 do
+			local v = getupvalue(fn, i)
+			if type(v) == "number" then
+				setupvalue(fn, i, 1e7)
+				break
+			end
+		end
+	end)
+	pcall(function()
+		local d = Save and Save.Get and Save.Get()
+		if type(d) == "table" and type(d.SpeedPower) == "number" and d.SpeedPower < 1e6 then
+			d.SpeedPower = 1e7
+		end
+	end)
+end
+
+local speedBV
+
+local function applySpeed()
+	local r = root()
+	local h = hum()
+	if State.speedOn or State.fly then
+		freezeSpeedPower()
+	end
+	-- Never overwrite Humanoid.WalkSpeed - game derives it from SpeedPower and kills you if it desyncs.
+	if speedBV and (not State.speedOn or not r or speedBV.Parent ~= r) then
+		pcall(function()
+			speedBV:Destroy()
+		end)
+		speedBV = nil
+	end
+	if State.speedOn and r then
+		if not speedBV or speedBV.Parent ~= r then
+			speedBV = Instance.new("BodyVelocity")
+			speedBV.Name = "SV_Speed"
+			speedBV.MaxForce = Vector3.new(8e4, 0, 8e4)
+			speedBV.Parent = r
+		end
+		local dir = Vector3.zero
+		if h and h.MoveDirection.Magnitude > 0.05 then
+			dir = Vector3.new(h.MoveDirection.X, 0, h.MoveDirection.Z).Unit
+		end
+		speedBV.Velocity = dir * State.walkSpeed
+	end
+end
+
+local function eggValue(rec)
+	local score = 0
+	local cat = rec and rec.AssetCategory
+	if cat and AssetsDirectory then
+		local entry = AssetsDirectory[cat]
+		if entry and entry.Rarity and type(entry.Rarity.RarityNumber) == "number" then
+			score = entry.Rarity.RarityNumber
+		end
+	end
+	if type(rec.Mutations) == "table" then
+		score = score + #rec.Mutations * 50
+	end
+	if rec.IsRare == true or rec.Rare == true then
+		score = score + 200
+	end
+	return score
+end
+
+local function getAreaEggSnapshot()
+	local snap
+	if type(EggCmds.GetAreaEggSnapshot) == "function" then
+		snap = EggCmds.GetAreaEggSnapshot()
+	end
+	if (not snap or not snap.Records) and type(EggCmds.RequestAreaEggSnapshot) == "function" then
+		pcall(function()
+			snap = EggCmds.RequestAreaEggSnapshot()
+		end)
+	end
+	return snap
+end
+
+local function listGameplayEggs(filterName)
+	local snap = getAreaEggSnapshot()
+	local r = root()
+	local list = {}
+	for _, rec in pairs((snap and snap.Records) or {}) do
+		if type(rec) == "table" and rec.State == "Slot" and type(rec.Uid) == "string" then
+			if #rec.Uid >= 32 and not rec.Uid:find(":", 1, true) and not rec.Uid:find("FirstArea", 1, true) then
+				local pos = rec.BottomCFrame and rec.BottomCFrame.Position
+				if pos and onGameplaySide(pos) then
+					if filterName == "" or string.find(string.lower(rec.AssetCategory or ""), string.lower(filterName), 1, true) then
+						list[#list + 1] = {
+							rec = rec,
+							dist = r and (pos - r.Position).Magnitude or math.huge,
+							value = eggValue(rec),
+						}
+					end
+				end
+			end
+		end
+	end
+	if State.preferHighValue then
+		table.sort(list, function(a, b)
+			if a.value ~= b.value then
+				return a.value > b.value
+			end
+			return a.dist < b.dist
+		end)
+	else
+		table.sort(list, function(a, b)
+			return a.dist < b.dist
+		end)
+	end
+	return list
+end
+
+local function crossToArena()
+	if inGameplay() then
+		return true
+	end
+	local line = getSeparationLine()
+	if not line then
+		return false
+	end
+	local playPos = line.Position + Vector3.new(55, 4, 0)
+	local safePos = line.Position - Vector3.new(55, 4, 0)
+
+	State.status = "Walking to arena"
+	walkRunTo(safePos, 16, 20)
+	walkRunTo(playPos, 16, 25)
+	task.wait(0.2)
+	return inGameplay()
+end
+
+local function findEggPrompt(uid, pos)
+	local function nearPrompt(inst)
+		if not inst:IsA("ProximityPrompt") or not inst.Enabled then
+			return false
+		end
+		local part = inst.Parent
+		if not part or not part:IsA("BasePart") or not pos then
+			return false
+		end
+		return (part.Position - pos).Magnitude < 10
+	end
+
+	if uid then
+		local model = Workspace:FindFirstChild(uid, true)
+		if model then
+			local prompt = model:FindFirstChildWhichIsA("ProximityPrompt", true)
+			if prompt then
+				return prompt
+			end
+		end
+	end
+
+	local objs = Workspace:FindFirstChild("__OBJECTS")
+	if objs then
+		for _, inst in ipairs(objs:GetDescendants()) do
+			if nearPrompt(inst) then
+				return inst
+			end
+		end
+	end
+
+	for _, inst in ipairs(Workspace:GetDescendants()) do
+		if nearPrompt(inst) then
+			return inst
+		end
+	end
+	return nil
+end
+
+local function holdProximityPrompt(prompt)
+	if not prompt or not prompt.Enabled then
+		return false
+	end
+	local hold = math.max(prompt.HoldDuration or 0.5, 0.4) + 0.25
+	if typeof(fireproximityprompt) == "function" then
+		local ok = pcall(fireproximityprompt, prompt, hold)
+		if ok then
+			task.wait(hold + 0.1)
+			return true
+		end
+	end
+	local ok = pcall(function()
+		prompt:InputHoldBegin()
+		task.wait(hold)
+		prompt:InputHoldEnd()
+	end)
+	task.wait(0.1)
+	return ok
+end
+
+local function eggIsCarried(uid)
+	if type(EggCmds.GetAreaEggRecord) == "function" and uid then
+		local rec = EggCmds.GetAreaEggRecord(uid)
+		if rec and rec.State == "Carried" then
+			return true
+		end
+	end
+	return State.carrying == true
+end
+
+local function waitUntilCarrying(uid, timeout)
+	timeout = timeout or 6
+	local t0 = os.clock()
+	while os.clock() - t0 < timeout and State.running do
+		if eggIsCarried(uid) or State.carrying then
+			return true
+		end
+		task.wait(0.08)
+	end
+	return eggIsCarried(uid) or State.carrying
+end
+
+local function pickNearestEgg()
+	local eggs = listGameplayEggs("")
+	if #eggs == 0 then
+		return nil
+	end
+	table.sort(eggs, function(a, b)
+		return a.dist < b.dist
+	end)
+	if State.preferHighValue then
+		local best = eggs[1]
+		for i = 1, math.min(5, #eggs) do
+			if eggs[i].value > best.value then
+				best = eggs[i]
+			end
+		end
+		return best.rec
+	end
+	return eggs[1].rec
+end
+
+local function requestCarry(uid, rec)
+	local slotKey = uid:match(":(.+)$")
+	if not slotKey and rec and rec.NestId then
+		slotKey = rec.NestId
+	end
+	if slotKey and slotKey ~= "" then
+		local s, ok = pcall(function()
+			return EggCmds.RequestCarryAreaEgg(uid, slotKey)
+		end)
+		if s and ok == true then
+			return true
+		end
+	end
+	local s, ok, err = pcall(function()
+		return EggCmds.RequestCarryAreaEgg(uid)
+	end)
+	if s and ok == true then
+		return true
+	end
+	return false, s and tostring(err or ok) or "Carry failed"
+end
+
+local function goNear(pos)
+	return walkRunTo(pos + Vector3.new(0, 2, 0), 16, 40)
+end
+
+local function grabEgg(rec)
+	local uid = rec.Uid
+	local pos = rec.BottomCFrame and rec.BottomCFrame.Position
+	if not uid or not pos then
+		return false, "No egg"
+	end
+
+	if not inGameplay() then
+		if not crossToArena() then
+			return false, "Not in arena"
+		end
+		task.wait(0.15)
+	end
+
+	if not inGameplay() then
+		return false, "Enter arena first"
+	end
+
+	State.status = "Going to egg"
+	if not goNear(pos) then
+		return false, "Could not reach egg"
+	end
+
+	local prompt = findEggPrompt(uid, pos)
+	for attempt = 1, 3 do
+		if eggIsCarried(uid) or State.carrying then
+			break
+		end
+		if prompt then
+			State.status = "Hold to grab"
+			holdProximityPrompt(prompt)
+		end
+		if waitUntilCarrying(uid, 1.2) then
+			break
+		end
+		local ok = requestCarry(uid, rec)
+		if ok == true or waitUntilCarrying(uid, 1.5) then
+			break
+		end
+		goNear(pos)
+		prompt = findEggPrompt(uid, pos)
+	end
+
+	if eggIsCarried(uid) or State.carrying or waitUntilCarrying(uid, 2) then
+		State.carrying = true
+		return true
+	end
+	return false, "Could not grab egg"
+end
+
+local function fleeToPlot()
+	local home = PlotCmds.GetRespawnPointCFrame(LocalPlayer)
+	local line = getSeparationLine()
+	if not home or not line then
+		return false
+	end
+
+	State.status = "Back to plot"
+	local exitPt = line.Position - line.CFrame.LookVector * 38 + Vector3.new(0, 3, 0)
+	local hp = home.Position + Vector3.new(0, 3, 0)
+
+	if inGameplay() then
+		walkRunTo(exitPt, 16, 45)
+	end
+	walkRunTo(hp, 16, 50)
+	applySpeed()
+	return true
+end
+
+local function returnHomeAndClaim()
+	if not fleeToPlot() then
+		return false
+	end
+
+	task.wait(2)
+
+	local claimed = false
+	if EggCmds.AreaEggClaimed and type(EggCmds.AreaEggClaimed.Connect) == "function" then
+		local conn = EggCmds.AreaEggClaimed:Connect(function()
+			claimed = true
+		end)
+		task.wait(2.5)
+		pcall(function()
+			conn:Disconnect()
+		end)
+	end
+
+	local r = root()
+	local home = PlotCmds.GetRespawnPointCFrame(LocalPlayer)
+	local atPlot = home and r and (r.Position - home.Position).Magnitude < 20
+	if not claimed and (atPlot or not inGameplay()) then
+		claimed = true
+	end
+
+	State.carrying = false
+	State.status = claimed and "Egg secured" or "At plot"
+	return claimed
+end
+
+local function walkTo(goal)
+	local r = root()
+	if not r then
+		return false
+	end
+	local pos = typeof(goal) == "Vector3" and goal or (goal and goal.Position)
+	if not pos then
+		return false
+	end
+	return lerpTp(r.Position, pos, 12)
+end
+
+local function ensureGameplay()
+	return crossToArena()
+end
+
+local function goHome()
+	return returnHomeAndClaim()
+end
+
+local function stealOneCycle()
+	if State.busy then
+		return false
+	end
+	State.busy = true
+	State.busySince = os.clock()
+
+	local ok, result = pcall(function()
+		if not waitRoot(12) then
+			notify("Steal", "Spawn in first", WarnOrange, 2)
+			return false
+		end
+
+		if not crossToArena() or not inGameplay() then
+			notify("Steal", "Could not enter arena", WarnOrange, 2.5)
+			return false
+		end
+
+		pcall(function()
+			if EggCmds.RequestAreaEggSnapshot then
+				EggCmds.RequestAreaEggSnapshot()
+			end
+		end)
+		task.wait(0.15)
+
+		local egg = pickNearestEgg()
+		if not egg then
+			notify("Steal", "No eggs in arena", WarnOrange, 2)
+			return false
+		end
+
+		local label = egg.AssetCategory or "egg"
+		local grabbed, grabErr = grabEgg(egg)
+		if not grabbed then
+			notify("Steal", tostring(grabErr or "Grab failed"), WarnOrange, 2.5)
+			return false
+		end
+
+		returnHomeAndClaim()
+		State.lastSteal = os.clock()
+		notify("Steal", "Delivered " .. label .. " to base", OkGreen, 2.5)
+		return true
+	end)
+
+	State.busy = false
+	State.busySince = nil
+
+	if not ok then
+		warn("[ScriptVerse]", result)
+		local msg = tostring(result):gsub("^%s+", ""):sub(1, 72)
+		notify("Steal", msg ~= "" and msg or "Error - try again", WarnOrange, 3)
+		return false
+	end
+	return result == true
+end
+
+local function tryCarryEgg(target)
+	return grabEgg(target)
+end
+
+local function autofarmCycle()
+	return stealOneCycle()
+end
+
+genv.SV_SAE_STEAL = stealOneCycle
+
+local function doStealOnce()
+	return stealOneCycle()
+end
+
+local function getPlotPlaceCFrame()
+	local data = PlotCmds.GetPlotData(LocalPlayer)
+	if not data then
+		return nil
+	end
+	local petArea = data.PetArea
+	if petArea and petArea:IsA("BasePart") then
+		return petArea.CFrame * CFrame.new(0, 2, -4)
+	end
+	local home = PlotCmds.GetRespawnPointCFrame(LocalPlayer)
+	return home and home * CFrame.new(0, 0, -6)
+end
+
+local function placeInventoryEggs()
+	if not State.autoPlace then
+		return
+	end
+	if os.clock() - State.lastPlace < 1.5 then
+		return
+	end
+	local cf = getPlotPlaceCFrame()
+	if not cf then
+		return
+	end
+	local records = EggCmds.GetOwnerRuntimeRecords(LocalPlayer.UserId) or {}
+	for uid, rec in pairs(records) do
+		if type(rec) == "table" and rec.Placement == nil then
+			local ok = EggCmds.RequestPlaceEgg(uid, cf)
+			if ok == true then
+				State.lastPlace = os.clock()
+				return
+			end
+		end
+	end
+end
+
+local function hatchReadyEggs()
+	if not State.autoHatch then
+		return
+	end
+	if os.clock() - State.lastHatch < 1.5 then
+		return
+	end
+	local records = EggCmds.GetOwnerRuntimeRecords(LocalPlayer.UserId) or {}
+	for uid in pairs(records) do
+		if type(EggCmds.IsLocalEggReady) == "function" and EggCmds.IsLocalEggReady(uid) then
+			local ok = EggCmds.RequestHatchEgg(uid)
+			if ok == true then
+				pcall(function()
+					EggCmds.RequestCompleteHatchEgg(uid)
+				end)
+				State.lastHatch = os.clock()
+				return
+			end
+		end
+	end
+end
+
+local function petHasMutation(item)
+	if type(item) ~= "table" then
+		return false
+	end
+	if item.BaseMutation and item.BaseMutation ~= "" and item.BaseMutation ~= "None" then
+		return true
+	end
+	if type(item.Mutations) == "table" then
+		for _, m in ipairs(item.Mutations) do
+			if m and m ~= "None" then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function tryEquipBest()
+	if not State.autoEquipBest or not NetMap or not NetMap.Backpack then
+		return
+	end
+	if os.clock() - State.lastEquip < 4 then
+		return
+	end
+	if netInvoke(NetMap.Backpack.EQUIP_BEST) then
+		State.lastEquip = os.clock()
+	end
+end
+
+local function trySellPets()
+	if not State.autoSellPets or not NetMap or not NetMap.ActiveAssets then
+		return
+	end
+	if os.clock() - State.lastSell < 3 then
+		return
+	end
+	if not AssetCmds then
+		return
+	end
+	local records = AssetCmds.GetOwnerRuntimeRecords(LocalPlayer.UserId) or {}
+	for uid, rec in pairs(records) do
+		if type(rec) == "table" and type(rec.ItemData) == "table" then
+			local skip = (State.neverSellMutated and petHasMutation(rec.ItemData))
+				or (State.neverSellEquipped and rec.Equipped)
+			if not skip and netInvoke(NetMap.ActiveAssets.REQUEST_SELL, uid) then
+				State.lastSell = os.clock()
+				return
+			end
+		end
+	end
+end
+
+local function tryFuse()
+	if not State.autoFuse or not NetMap or not NetMap.FuseMachine then
+		return
+	end
+	if os.clock() - State.lastFuse < 8 then
+		return
+	end
+	if netInvoke(NetMap.FuseMachine.REQUEST_START_FUSE or NetMap.FuseMachine.START_FUSE) then
+		State.lastFuse = os.clock()
+	end
+end
+
+local function tryOffline()
+	if not State.claimOffline or not NetMap or not NetMap.OfflineAssets then
+		return
+	end
+	if os.clock() - State.lastOffline < 15 then
+		return
+	end
+	if netInvoke(NetMap.OfflineAssets.REQUEST_REDEEM or NetMap.OfflineAssets.REDEEM) then
+		State.lastOffline = os.clock()
+	end
+end
+
+local function tryUpgrade()
+	if not State.autoUpgrade or not BaseUpgrade then
+		return
+	end
+	if os.clock() - State.lastUpgrade < 5 then
+		return
+	end
+	local save = Save and Save.Get(LocalPlayer, false)
+	if save and BaseUpgrade.CanAffordNext(save) then
+		BaseUpgrade.RequestCashUpgrade()
+		State.lastUpgrade = os.clock()
+	end
+end
+
+local function tryIndex()
+	if not State.autoClaimIndex or not NetMap or not NetMap.Index then
+		return
+	end
+	if os.clock() - State.lastIndex < 20 then
+		return
+	end
+	if netInvoke(NetMap.Index.REQUEST_CLAIM_ALL) then
+		State.lastIndex = os.clock()
+	end
+end
+
+local function tryGroupReward()
+	if not State.autoGroupReward or not NetMap or not NetMap.GroupReward then
+		return
+	end
+	if os.clock() - State.lastGroup < 30 then
+		return
+	end
+	if netInvoke(NetMap.GroupReward.REQUEST_CLAIM or NetMap.GroupReward.CLAIM_REWARD) then
+		State.lastGroup = os.clock()
+	end
+end
+
+local function tryTrails()
+	if not NetMap or not NetMap.Trails then
+		return
+	end
+	if State.autoBuyTrail and os.clock() - State.lastTrail > 12 then
+		if netInvoke(NetMap.Trails.REQUEST_PURCHASE) then
+			State.lastTrail = os.clock()
+		end
+	end
+	if State.autoEquipTrail then
+		netInvoke(NetMap.Trails.REQUEST_ACTIVE_SNAPSHOT)
+	end
+end
+
+local function tryTreadmill()
+	if not State.autoTreadmill or not NetMap or not NetMap.Treadmills then
+		return
+	end
+	if os.clock() - State.lastTreadmill < 6 then
+		return
+	end
+	if netInvoke(NetMap.Treadmills.REQUEST_EQUIP_STATIC) then
+		State.lastTreadmill = os.clock()
+	end
+end
+
+local function trySellEggs()
+	if not State.autoSellEggs or not NetMap or not NetMap.AssetInventory then
+		return
+	end
+	local key = NetMap.AssetInventory.REQUEST_SELL_ALL or NetMap.AssetInventory.SELL_ALL_ASSETS
+	if key then
+		netFire(key)
+	end
+end
+
+local function farmTick()
+	if State.busy then
+		if State.busySince and os.clock() - State.busySince > 90 then
+			State.busy = false
+			State.busySince = nil
+			warn("[ScriptVerse] Autofarm busy timeout - reset")
+		else
+			return
+		end
+	end
+	if not State.autofarm then
+		return
+	end
+	autofarmCycle()
+end
+
+-- ── ESP ──
+
+local function clearEsp()
+	for _, d in ipairs(espPool) do
+		pcall(function()
+			if d.line then
+				d.line:Remove()
+			end
+			if d.text then
+				d.text:Remove()
+			end
+			if d.hl then
+				d.hl:Destroy()
+			end
+		end)
+	end
+	table.clear(espPool)
+end
+
+local function addHighlight(inst, color, label)
+	if not inst or not inst.Parent then
+		return
+	end
+	local hl = Instance.new("Highlight")
+	hl.FillTransparency = 0.65
+	hl.OutlineTransparency = 0.2
+	hl.FillColor = color
+	hl.OutlineColor = color
+	hl.Adornee = inst:IsA("Model") and inst or inst:FindFirstAncestorWhichIsA("Model") or inst
+	hl.Parent = inst
+	table.insert(espPool, { hl = hl, label = label })
+end
+
+local function refreshEsp()
+	clearEsp()
+	if not State.running then
+		return
+	end
+
+	if State.espWorldEgg then
+		for _, e in ipairs(listGameplayEggs("")) do
+			local model = Workspace:FindFirstChild(e.rec.Uid, true)
+			if model then
+				addHighlight(model, Color3.fromRGB(255, 220, 90), e.rec.AssetCategory)
+			end
+		end
+	end
+
+	if State.espPlot then
+		local folder = PlotCmds.GetPlotsFolder and PlotCmds.GetPlotsFolder()
+		if folder then
+			for _, plot in ipairs(folder:GetChildren()) do
+				addHighlight(plot, Color3.fromRGB(90, 180, 255), plot.Name)
+			end
+		end
+	end
+
+	if State.espGuard then
+		local guardAreas = Workspace:FindFirstChild("__OBJECTS")
+			and Workspace.__OBJECTS:FindFirstChild("Areas")
+			and Workspace.__OBJECTS.Areas:FindFirstChild("GuardAreas")
+		if guardAreas then
+			for _, area in ipairs(guardAreas:GetChildren()) do
+				local guard = area:FindFirstChild("Guard")
+				if guard then
+					addHighlight(guard, Color3.fromRGB(255, 80, 80), "Guard")
+				end
+			end
+		end
+	end
+
+	if State.espPlayer then
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= LocalPlayer and plr.Character then
+				addHighlight(plr.Character, Color3.fromRGB(255, 120, 120), plr.Name)
+			end
+		end
+	end
+
+	if State.espPet and AssetCmds then
+		local records = AssetCmds.GetOwnerRuntimeRecords(LocalPlayer.UserId) or {}
+		for uid in pairs(records) do
+			local model = Workspace:FindFirstChild(uid, true)
+			if model then
+				addHighlight(model, Color3.fromRGB(120, 255, 160), "Pet")
+			end
+		end
+	end
+
+	if State.espMachine then
+		for _, inst in ipairs(Workspace:GetDescendants()) do
+			if inst.Name:find("Fuse") or inst.Name:find("Treadmill") then
+				if inst:IsA("Model") then
+					addHighlight(inst, Color3.fromRGB(180, 120, 255), inst.Name)
+				end
+			end
+		end
+	end
+end
+
+-- ── Movement extras ──
+
+local function setNoclip(on)
+	if noclipConn then
+		noclipConn:Disconnect()
+		noclipConn = nil
+	end
+	if not on then
+		return
+	end
+	noclipConn = track(RunService.Stepped:Connect(function()
+		local char = LocalPlayer.Character
+		if not char then
+			return
+		end
+		for _, p in ipairs(char:GetDescendants()) do
+			if p:IsA("BasePart") then
+				p.CanCollide = false
+			end
+		end
+	end))
+end
+
+local flyBV, flyBG
+
+local function setFly(on)
+	if flyConn then
+		flyConn:Disconnect()
+		flyConn = nil
+	end
+	if flyBV then
+		pcall(function()
+			flyBV:Destroy()
+		end)
+		flyBV = nil
+	end
+	if flyBG then
+		pcall(function()
+			flyBG:Destroy()
+		end)
+		flyBG = nil
+	end
+	if not on then
+		return
+	end
+	flyConn = track(RunService.Heartbeat:Connect(function()
+		local r = root()
+		local h = hum()
+		if not r or not h then
+			return
+		end
+		local cam = Workspace.CurrentCamera
+		if not cam then
+			return
+		end
+		if not flyBV or not flyBV.Parent then
+			flyBV = Instance.new("BodyVelocity")
+			flyBV.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+			flyBV.Velocity = Vector3.zero
+			flyBV.Parent = r
+			flyBG = Instance.new("BodyGyro")
+			flyBG.MaxTorque = Vector3.new(1e5, 1e5, 1e5)
+			flyBG.P = 3000
+			flyBG.Parent = r
+		end
+		local dir = Vector3.zero
+		if UserInputService:IsKeyDown(Enum.KeyCode.W) then
+			dir += cam.CFrame.LookVector
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.S) then
+			dir -= cam.CFrame.LookVector
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.A) then
+			dir -= cam.CFrame.RightVector
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.D) then
+			dir += cam.CFrame.RightVector
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+			dir += Vector3.yAxis
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+			dir -= Vector3.yAxis
+		end
+		if dir.Magnitude < 0.05 and h.MoveDirection.Magnitude > 0.1 then
+			dir = Vector3.new(h.MoveDirection.X, 0, h.MoveDirection.Z)
+		end
+		flyBV.Velocity = dir.Magnitude > 0 and dir.Unit * State.flySpeed or Vector3.zero
+		flyBG.CFrame = cam.CFrame
+		freezeSpeedPower()
+	end))
+end
+
+local function setInfJump(on)
+	if infJumpConn then
+		infJumpConn:Disconnect()
+		infJumpConn = nil
+	end
+	if not on then
+		return
+	end
+	local UIS = game:GetService("UserInputService")
+	infJumpConn = track(UIS.JumpRequest:Connect(function()
+		local h = hum()
+		if h then
+			h:ChangeState(Enum.HumanoidStateType.Jumping)
+		end
+	end))
+end
+
+-- ── UI (PlayerGui only) ──
+
+pinUiToPlayerGui()
+task.wait(0.15)
+
+local Window = SVUI:CreateWindow({
+	Title = "Steal An Egg",
+	Subtitle = "ScriptVerse",
+})
+
+pcall(function()
+	local pg = LocalPlayer:WaitForChild("PlayerGui")
+	if Window and Window.Gui then
+		Window.Gui.Parent = pg
+		Window.Gui.DisplayOrder = 10
+	end
+end)
+
+local CharTab = Window:CreateTab({ Title = "Character" })
+local EspTab = Window:CreateTab({ Title = "ESP" })
+
+CharTab:CreateSection("Movement")
+CharTab:CreateToggle({
+	Title = "Walk Speed",
+	Default = false,
+	Callback = function(v)
+		State.speedOn = v
+		applySpeed()
+		notify("Speed", v and "On" or "Off", v and OkGreen or WarnOrange)
+	end,
+})
+CharTab:CreateSlider({
+	Title = "Speed",
+	Min = 16,
+	Max = 80,
+	Default = 32,
+	Increment = 1,
+	Callback = function(v)
+		State.walkSpeed = v
+		if State.speedOn then
+			applySpeed()
+		end
+	end,
+})
+CharTab:CreateToggle({
+	Title = "Fly",
+	Default = false,
+	Callback = function(v)
+		State.fly = v
+		setFly(v)
+		notify("Fly", v and "WASD + Space / Ctrl" or "Off", v and OkGreen or WarnOrange)
+	end,
+})
+CharTab:CreateSlider({
+	Title = "Fly Speed",
+	Min = 16,
+	Max = 80,
+	Default = 32,
+	Increment = 1,
+	Callback = function(v)
+		State.flySpeed = v
+	end,
+})
+CharTab:CreateButton({
+	Title = "Unload",
+	Callback = function()
+		pcall(genv.SV_SAE_SHUTDOWN)
+	end,
+})
+
+EspTab:CreateSection("ESP")
+local espOpts = {
+	{ "World Egg ESP", "espWorldEgg" },
+	{ "Carried Egg ESP", "espCarriedEgg" },
+	{ "Guard ESP", "espGuard" },
+	{ "Pet ESP", "espPet" },
+	{ "Player ESP", "espPlayer" },
+	{ "Machine ESP", "espMachine" },
+	{ "Plot ESP", "espPlot" },
+}
+for _, pair in ipairs(espOpts) do
+	EspTab:CreateToggle({
+		Title = pair[1],
+		Default = false,
+		Callback = function(v)
+			State[pair[2]] = v
+			refreshEsp()
+		end,
+	})
+end
+
+-- ── Loops ──
+
+track(LocalPlayer.CharacterAdded:Connect(function()
+	task.wait(0.5)
+	if State.speedOn then
+		applySpeed()
+	end
+	if State.fly then
+		setFly(true)
+	end
+end))
+
+track(RunService.Heartbeat:Connect(function()
+	if not State.running then
+		return
+	end
+	if State.speedOn or State.fly then
+		freezeSpeedPower()
+	end
+	if State.speedOn then
+		applySpeed()
+	end
+	if State.antiAfk and os.clock() - State.lastAfk > 900 then
+		State.lastAfk = os.clock()
+		pcall(function()
+			VirtualUser:CaptureController()
+			VirtualUser:ClickButton2(Vector2.new(0, 0))
+		end)
+	end
+end))
+
+track(task.spawn(function()
+	while State.running do
+		if State.espWorldEgg or State.espCarriedEgg or State.espGuard or State.espPet or State.espPlayer or State.espMachine or State.espPlot then
+			refreshEsp()
+		end
+		task.wait(2.5)
+	end
+end))
+
+genv.SV_SAE_SHUTDOWN = function()
+	State.running = false
+	for _, c in ipairs(conns) do
+		pcall(function()
+			c:Disconnect()
+		end)
+	end
+	table.clear(conns)
+	clearEsp()
+	setNoclip(false)
+	setFly(false)
+	setInfJump(false)
+	if speedBV then
+		pcall(function()
+			speedBV:Destroy()
+		end)
+		speedBV = nil
+	end
+	genv.SV_SAE_RUNNING = nil
+	genv.SV_SAE_SHUTDOWN = nil
+	genv.SV_SAE_HEARTBEAT = nil
+end
+
+notify("Steal An Egg", "Character + ESP", OkGreen, 3)
+end)
+if not __svMainOk then
+	genv.SV_SAE_RUNNING = nil
+	warn("[ScriptVerse] Steal An Egg crashed - state reset, safe to re-run: " .. tostring(__svMainErr))
+end
