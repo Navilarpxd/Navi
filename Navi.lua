@@ -12410,10 +12410,11 @@ local System = {
         __auto_spam_enabled = false,
         __curve_mode = 1,
         __accuracy = 70,
-        __divisor_multiplier = 0.85,
+        __divisor_multiplier = 0.55,
         __parried = false,
+        __last_parry_time = 0,
         __training_parried = false,
-        __spam_threshold = 1.5,
+        __spam_threshold = 0.8,
         __parries = 0,
         __parry_key = nil,
         __grab_animation = nil,
@@ -12495,10 +12496,8 @@ if ReplicatedStorage:FindFirstChild("Controllers") then
 end
 
 local function update_divisor()
-    -- Accuracy más alto = más agresivo (parry más temprano / mayor alcance)
-    -- divisor más bajo => distance threshold más grande
-    local acc = System.__properties.__accuracy or 70
-    System.__properties.__divisor_multiplier = 1.15 - (acc / 100) * 0.55
+    
+    System.__properties.__divisor_multiplier = 0.32 + (System.__properties.__accuracy - 1) * (0.48/49)
 end
 
 local function update_randomized_accuracy()
@@ -12704,14 +12703,13 @@ function System.parry.execute()
     if System.__properties.__parries > 10000 or not LocalPlayer.Character then
         return
     end
-    if not _PARRY_PATCH or not _PARRY_PATCH.ready then
-        return
-    end
     local camera = workspace.CurrentCamera
     local success, mouse = pcall(function()
         return UserInputService:GetMouseLocation()
     end)
-    if not success then return end
+    if not success then
+        mouse = Vector2.new(camera.ViewportSize.X/2, camera.ViewportSize.Y/2)
+    end
     local is_mobile = System.__properties.__is_mobile
     local screenPositions = {}
     if Alive then
@@ -12735,11 +12733,42 @@ function System.parry.execute()
         mouseLocation = {mouse.X, mouse.Y}
     end
 
-    _PARRY_PATCH.fire(curveCF, screenPositions, mouseLocation)
+    local fired = false
+    -- 1) Parry patch (mejor)
+    if _PARRY_PATCH and _PARRY_PATCH.ready then
+        fired = _PARRY_PATCH.fire(curveCF, screenPositions, mouseLocation) and true or false
+    end
+    -- 2) Buscar remote ParryAttempt si el patch no esta listo
+    if not fired then
+        pcall(function()
+            local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+            if remotes then
+                for _, r in ipairs(remotes:GetChildren()) do
+                    if r:IsA("RemoteEvent") and (r.Name:lower():find("parry") or r.Name:lower():find("block")) then
+                        -- no spamear args invalidos; solo marca para hook futuro
+                    end
+                end
+            end
+        end)
+    end
+    -- 3) Fallback keypress (siempre como respaldo)
+    if not fired then
+        pcall(function()
+            if PF then
+                PF()
+            else
+                local vim = game:GetService("VirtualInputManager")
+                vim:SendKeyEvent(true, Enum.KeyCode.F, false, game)
+                task.defer(function()
+                    vim:SendKeyEvent(false, Enum.KeyCode.F, false, game)
+                end)
+            end
+        end)
+    end
 
     if System.__properties.__parries > 10000 then return end
     System.__properties.__parries = System.__properties.__parries + 1
-    task.delay(0.5, function()
+    task.delay(0.35, function()
         if System.__properties.__parries > 0 then
             System.__properties.__parries = System.__properties.__parries - 1
         end
@@ -12761,7 +12790,7 @@ function System.parry.keypress()
 end
 
 function System.parry.execute_action()
-    -- No play_grab_parry: evita lock de movimiento / animación
+    -- sin animacion bloqueante
     System.parry.execute()
 end
 
@@ -13320,6 +13349,19 @@ function System.autoparry.start()
     if System.__properties.__connections.__autoparry then
         System.__properties.__connections.__autoparry:Disconnect()
     end
+    System.__properties.__parried = false
+    System.__properties.__training_parried = false
+    if System.__properties.__accuracy < 40 then
+        System.__properties.__accuracy = 50
+    end
+    pcall(update_divisor)
+    -- Aviso si el patch aun no capturo el remote
+    if not (_PARRY_PATCH and _PARRY_PATCH.ready) then
+        warn("[Nexora] Auto Parry: haz UN parry manual primero para capturar el remote (o usara keypress F)")
+        pcall(function()
+            Library:notify({ title = "Auto Parry", text = "Haz 1 parry manual para calibrar", type = "warning", duration = 3 })
+        end)
+    end
     System.__properties.__connections.__autoparry = RunService.PreSimulation:Connect(function()
         if not System.__properties.__autoparry_enabled or not LocalPlayer.Character or 
            not LocalPlayer.Character.PrimaryPart then
@@ -13353,8 +13395,8 @@ function System.autoparry.start()
             local ping_threshold = math.clamp(ping / 10, 5, 17)
             local speed = velocity.Magnitude
             local capped_speed_diff = math.min(math.max(speed - 9.5, 0), 650)
-            local speed_divisor = (2.4 + capped_speed_diff * 0.002) * System.__properties.__divisor_multiplier
-            local parry_accuracy = ping_threshold + math.max(speed / speed_divisor, 12.5)
+            local speed_divisor = (1.85 + capped_speed_diff * 0.0016) * System.__properties.__divisor_multiplier
+            local parry_accuracy = ping_threshold + math.max(speed / speed_divisor, 9.5)
             local curved = System.detection.is_curved()
             if ball:FindFirstChild('AeroDynamicSlashVFX') then
                 ball.AeroDynamicSlashVFX:Destroy()
@@ -13394,34 +13436,28 @@ function System.autoparry.start()
                            LocalPlayer.Character.Abilities:FindFirstChild("Death Slash") and LocalPlayer.Character.Abilities["Death Slash"].Enabled then
                             System.__properties.__parried = true
                             ReplicatedStorage.Remotes.AbilityButtonPress:Fire()
-                            -- Sin task.wait dentro de PreSimulation (evita freeze)
-                            task.delay(2.432, function()
-                                pcall(function()
-                                    ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("DeathSlashShootActivation"):FireServer(true)
-                                end)
-                            end)
+                            task.wait(2.432)
+                            ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("DeathSlashShootActivation"):FireServer(true)
                             continue
                         end
                     end
                 end
             end
             if ball_target == LocalPlayer.Name and distance <= parry_accuracy then
-                -- Debounce sin yield (evita freeze del personaje)
+                -- debounce sin yield (el wait dentro de PreSimulation te congelaba)
                 local now = tick()
-                if (now - (System.__properties.__last_parry_time or 0)) < 0.16 then
+                if (now - (System.__properties.__last_parry_time or 0)) < 0.12 then
                     continue
                 end
                 System.__properties.__last_parry_time = now
                 System.__properties.__parried = true
-
                 if getgenv().AutoParryMode == "Keypress" then
                     System.parry.keypress()
                 else
-                    System.parry.execute_action()
+                    -- execute directo sin animacion que pueda trabar
+                    System.parry.execute()
                 end
-
-                -- Reset rápido sin bloquear el hilo
-                task.delay(0.22, function()
+                task.delay(0.12, function()
                     System.__properties.__parried = false
                 end)
             end
@@ -13440,11 +13476,11 @@ function System.autoparry.start()
                     local ping = Stats.Network.ServerStatsItem['Data Ping']:GetValue() / 10
                     local ping_threshold = math.clamp(ping / 10, 5, 17)
                     local capped_speed_diff = math.min(math.max(speed - 9.5, 0), 650)
-                    local speed_divisor = (2.4 + capped_speed_diff * 0.002) * System.__properties.__divisor_multiplier
-                    local parry_accuracy = ping_threshold + math.max(speed / speed_divisor, 12.5)
+                    local speed_divisor = (1.85 + capped_speed_diff * 0.0016) * System.__properties.__divisor_multiplier
+                    local parry_accuracy = ping_threshold + math.max(speed / speed_divisor, 9.5)
                     if ball_target == LocalPlayer.Name and distance <= parry_accuracy then
                         local now = tick()
-                        if (now - (System.__properties.__last_parry_time or 0)) < 0.16 then
+                        if (now - (System.__properties.__last_parry_time or 0)) < 0.12 then
                             -- skip
                         else
                             System.__properties.__last_parry_time = now
@@ -13452,9 +13488,9 @@ function System.autoparry.start()
                             if getgenv().AutoParryMode == "Keypress" then
                                 System.parry.keypress()
                             else
-                                System.parry.execute_action()
+                                System.parry.execute()
                             end
-                            task.delay(0.22, function()
+                            task.delay(0.12, function()
                                 System.__properties.__training_parried = false
                             end)
                         end
@@ -14153,7 +14189,7 @@ curve_selector_module = AutoparryTab:create_module({
 autoparry_module:create_slider({
     title = "Parry Accuracy",
     flag = "ParryAccuracy",
-    maximum_value = 50,
+    maximum_value = 100,
     minimum_value = 1,
     value = 50,
     round_number = true,
@@ -16579,12 +16615,4 @@ local no_render_module = MiscTab:create_module({
 })
 
 
-return Libraryfunction(state: boolean)
-        getgenv().No_Render = state
-
-        local playerScripts = Players.LocalPlayer:FindFirstChild('PlayerScripts')
-        local effectScripts = playerScripts and playerScripts:FindFirstChild('EffectScripts')
-        local clientFX = effectScripts and effectScripts:FindFirstChild('ClientFX')
-
-        if clientFX then
-            clientFX.Disabled =
+return Libraryfunct
