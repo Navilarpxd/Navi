@@ -12409,11 +12409,12 @@ local System = {
         __manual_spam_enabled = false,
         __auto_spam_enabled = false,
         __curve_mode = 1,
-        __accuracy = 1,
-        __divisor_multiplier = 1.1,
+        __accuracy = 70,
+        __divisor_multiplier = 0.55,
         __parried = false,
+        __last_parry_time = 0,
         __training_parried = false,
-        __spam_threshold = 1.5,
+        __spam_threshold = 0.8,
         __parries = 0,
         __parry_key = nil,
         __grab_animation = nil,
@@ -12496,7 +12497,7 @@ end
 
 local function update_divisor()
     
-    System.__properties.__divisor_multiplier = 0.7 + (System.__properties.__accuracy - 1) * 0.0035353535353535
+    System.__properties.__divisor_multiplier = 0.32 + (System.__properties.__accuracy - 1) * (0.48/49)
 end
 
 local function update_randomized_accuracy()
@@ -12789,7 +12790,7 @@ function System.parry.keypress()
 end
 
 function System.parry.execute_action()
-    System.animation.play_grab_parry()
+    -- sin animacion bloqueante
     System.parry.execute()
 end
 
@@ -13348,6 +13349,19 @@ function System.autoparry.start()
     if System.__properties.__connections.__autoparry then
         System.__properties.__connections.__autoparry:Disconnect()
     end
+    System.__properties.__parried = false
+    System.__properties.__training_parried = false
+    if System.__properties.__accuracy < 40 then
+        System.__properties.__accuracy = 50
+    end
+    pcall(update_divisor)
+    -- Aviso si el patch aun no capturo el remote
+    if not (_PARRY_PATCH and _PARRY_PATCH.ready) then
+        warn("[Nexora] Auto Parry: haz UN parry manual primero para capturar el remote (o usara keypress F)")
+        pcall(function()
+            Library:notify({ title = "Auto Parry", text = "Haz 1 parry manual para calibrar", type = "warning", duration = 3 })
+        end)
+    end
     System.__properties.__connections.__autoparry = RunService.PreSimulation:Connect(function()
         if not System.__properties.__autoparry_enabled or not LocalPlayer.Character or 
            not LocalPlayer.Character.PrimaryPart then
@@ -13422,28 +13436,40 @@ function System.autoparry.start()
                            LocalPlayer.Character.Abilities:FindFirstChild("Death Slash") and LocalPlayer.Character.Abilities["Death Slash"].Enabled then
                             System.__properties.__parried = true
                             ReplicatedStorage.Remotes.AbilityButtonPress:Fire()
-                            task.wait(2.432)
-                            ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("DeathSlashShootActivation"):FireServer(true)
+                            task.spawn(function()
+                                task.wait(2.432)
+                                local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+                                local activation = remotes and remotes:FindFirstChild("DeathSlashShootActivation")
+                                if activation then
+                                    activation:FireServer(true)
+                                end
+                            end)
                             continue
                         end
                     end
                 end
             end
             if ball_target == LocalPlayer.Name and distance <= parry_accuracy then
+                -- debounce sin yield (el wait dentro de PreSimulation te congelaba)
+                local now = tick()
+                if (now - (System.__properties.__last_parry_time or 0)) < 0.12 then
+                    continue
+                end
+                System.__properties.__last_parry_time = now
+                System.__properties.__parried = true
                 if getgenv().AutoParryMode == "Keypress" then
                     System.parry.keypress()
                 else
-                    System.parry.execute_action()
+                    -- execute directo sin animacion que pueda trabar
+                    System.parry.execute()
                 end
-                System.__properties.__parried = true
+                task.delay(1, function()
+                    -- Fallback release; target-change signal releases it sooner.
+                    if System.__properties.__parried then
+                        System.__properties.__parried = false
+                    end
+                end)
             end
-            task.delay(1, function()
-                -- Restore the original one-second parry lockout without yielding
-                -- inside PreSimulation. A target-change event may clear it sooner.
-                if System.__properties.__parried then
-                    System.__properties.__parried = false
-                end
-            end)
         end
         if training_ball then
             local zoomies = training_ball:FindFirstChild('zoomies')
@@ -13462,17 +13488,23 @@ function System.autoparry.start()
                     local speed_divisor = (1.85 + capped_speed_diff * 0.0016) * System.__properties.__divisor_multiplier
                     local parry_accuracy = ping_threshold + math.max(speed / speed_divisor, 9.5)
                     if ball_target == LocalPlayer.Name and distance <= parry_accuracy then
-                        if getgenv().AutoParryMode == "Keypress" then
-                            System.parry.keypress()
+                        local now = tick()
+                        if (now - (System.__properties.__last_parry_time or 0)) < 0.12 then
+                            -- skip
                         else
-                            System.parry.execute_action()
-                        end
-                        System.__properties.__training_parried = true
-                        task.delay(1, function()
-                            if System.__properties.__training_parried then
-                                System.__properties.__training_parried = false
+                            System.__properties.__last_parry_time = now
+                            System.__properties.__training_parried = true
+                            if getgenv().AutoParryMode == "Keypress" then
+                                System.parry.keypress()
+                            else
+                                System.parry.execute()
                             end
-                        end)
+                            task.delay(1, function()
+                                if System.__properties.__training_parried then
+                                    System.__properties.__training_parried = false
+                                end
+                            end)
+                        end
                     end
                 end
             end
@@ -14168,7 +14200,7 @@ curve_selector_module = AutoparryTab:create_module({
 autoparry_module:create_slider({
     title = "Parry Accuracy",
     flag = "ParryAccuracy",
-    maximum_value = 50,
+    maximum_value = 100,
     minimum_value = 1,
     value = 50,
     round_number = true,
