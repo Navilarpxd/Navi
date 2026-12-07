@@ -43,6 +43,7 @@ task.spawn(function()
             return
         end
 
+        _PARRY_PATCH.fn          = Parry_Function
         _PARRY_PATCH.keyTable    = ups[3]
         _PARRY_PATCH.transformFn = ups[4]
         _PARRY_PATCH.parryHash   = ups[8]
@@ -134,6 +135,33 @@ function _PARRY_PATCH.fire(curveCFrame, screenPositions, mouseLocation)
         )
     end)
     return fok
+end
+
+function _PARRY_PATCH.press_key()
+    pcall(function()
+        local vim = game:GetService("VirtualInputManager")
+        vim:SendKeyEvent(true, Enum.KeyCode.F, false, game)
+        task.delay(0.05, function()
+            pcall(function() vim:SendKeyEvent(false, Enum.KeyCode.F, false, game) end)
+        end)
+    end)
+    return true
+end
+
+-- getgenv().NexoraParryMethod = "game" (default) | "forge" | "key"
+function _PARRY_PATCH.trigger(curveCF, screenPositions, mouseLocation)
+    local method = getgenv().NexoraParryMethod or "game"
+    if method == "key" then
+        return _PARRY_PATCH.press_key()
+    elseif method == "forge" then
+        return _PARRY_PATCH.fire(curveCF, screenPositions, mouseLocation)
+    end
+    -- "game": usa la propia funcion de parry del juego (sin token falso, sin teclas virtuales)
+    if _PARRY_PATCH.fn then
+        local ok = pcall(_PARRY_PATCH.fn)
+        if ok then return true end
+    end
+    return _PARRY_PATCH.fire(curveCF, screenPositions, mouseLocation)
 end
 
 getgenv().GG = {
@@ -12733,38 +12761,7 @@ function System.parry.execute()
         mouseLocation = {mouse.X, mouse.Y}
     end
 
-    local fired = false
-    -- 1) Parry patch (mejor)
-    if _PARRY_PATCH and _PARRY_PATCH.ready then
-        fired = _PARRY_PATCH.fire(curveCF, screenPositions, mouseLocation) and true or false
-    end
-    -- 2) Buscar remote ParryAttempt si el patch no esta listo
-    if not fired then
-        pcall(function()
-            local remotes = ReplicatedStorage:FindFirstChild("Remotes")
-            if remotes then
-                for _, r in ipairs(remotes:GetChildren()) do
-                    if r:IsA("RemoteEvent") and (r.Name:lower():find("parry") or r.Name:lower():find("block")) then
-                        -- no spamear args invalidos; solo marca para hook futuro
-                    end
-                end
-            end
-        end)
-    end
-    -- 3) Fallback keypress (siempre como respaldo)
-    if not fired then
-        pcall(function()
-            if PF then
-                PF()
-            else
-                local vim = game:GetService("VirtualInputManager")
-                vim:SendKeyEvent(true, Enum.KeyCode.F, false, game)
-                task.defer(function()
-                    vim:SendKeyEvent(false, Enum.KeyCode.F, false, game)
-                end)
-            end
-        end)
-    end
+    _PARRY_PATCH.trigger(curveCF, screenPositions, mouseLocation)
 
     if System.__properties.__parries > 10000 then return end
     System.__properties.__parries = System.__properties.__parries + 1
@@ -12779,7 +12776,7 @@ function System.parry.keypress()
     if System.__properties.__parries > 10000 or not LocalPlayer.Character then
         return
     end
-    if PF then pcall(PF) end
+    _PARRY_PATCH.press_key()
     if System.__properties.__parries > 10000 then return end
     System.__properties.__parries = System.__properties.__parries + 1
     task.delay(0.5, function()
@@ -13355,13 +13352,6 @@ function System.autoparry.start()
         System.__properties.__accuracy = 50
     end
     pcall(update_divisor)
-    -- Aviso si el patch aun no capturo el remote
-    if not (_PARRY_PATCH and _PARRY_PATCH.ready) then
-        warn("[Nexora] Auto Parry: haz UN parry manual primero para capturar el remote (o usara keypress F)")
-        pcall(function()
-            Library:notify({ title = "Auto Parry", text = "Haz 1 parry manual para calibrar", type = "warning", duration = 3 })
-        end)
-    end
     System.__properties.__connections.__autoparry = RunService.PreSimulation:Connect(function()
         if not System.__properties.__autoparry_enabled or not LocalPlayer.Character or 
            not LocalPlayer.Character.PrimaryPart then
@@ -16631,5 +16621,51 @@ local no_render_module = MiscTab:create_module({
     end
 })
 
+
+-- Anti-freeze: si la bola te apunta y el personaje queda bloqueado, lo desbloquea y avisa en consola (F9)
+task.spawn(function()
+    local lp = Players.LocalPlayer
+    local controls
+    pcall(function()
+        controls = require(lp:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
+    end)
+    local good = {ws = 16, jp = 50, jh = 7.2}
+    local warned = {}
+    local function note(kind, detail)
+        if warned[kind] then return end
+        warned[kind] = true
+        warn("[Nexora AntiFreeze] bloqueo detectado: " .. kind .. " -> " .. tostring(detail))
+    end
+    RunService.Heartbeat:Connect(function()
+        if getgenv().NexoraAntiFreeze == false then return end
+        local char = lp.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        local root = char and char.PrimaryPart
+        if not hum or not root or hum.Health <= 0 then return end
+
+        if hum.WalkSpeed > 0 then good.ws = hum.WalkSpeed end
+        if hum.JumpPower > 0 then good.jp = hum.JumpPower end
+        if hum.JumpHeight > 0 then good.jh = hum.JumpHeight end
+
+        local targeted = false
+        local balls = workspace:FindFirstChild("Balls")
+        if balls then
+            for _, b in ipairs(balls:GetChildren()) do
+                if b:GetAttribute("realBall") and b:GetAttribute("target") == lp.Name then
+                    targeted = true
+                    break
+                end
+            end
+        end
+        if not targeted then return end
+
+        if hum.WalkSpeed <= 0 then note("WalkSpeed=0", hum.WalkSpeed); hum.WalkSpeed = good.ws end
+        if hum.UseJumpPower and hum.JumpPower <= 0 then note("JumpPower=0", hum.JumpPower); hum.JumpPower = good.jp end
+        if (not hum.UseJumpPower) and hum.JumpHeight <= 0 then note("JumpHeight=0", hum.JumpHeight); hum.JumpHeight = good.jh end
+        if hum.PlatformStand and not getgenv().FlyEnabled then note("PlatformStand", true); hum.PlatformStand = false end
+        if root.Anchored then note("Anchored", true); root.Anchored = false end
+        if controls and controls.enabled == false then note("Controls disabled", true); pcall(function() controls:Enable() end) end
+    end)
+end)
 
 return Library
