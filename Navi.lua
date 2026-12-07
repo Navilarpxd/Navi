@@ -12409,12 +12409,11 @@ local System = {
         __manual_spam_enabled = false,
         __auto_spam_enabled = false,
         __curve_mode = 1,
-        __accuracy = 88,
-        __divisor_multiplier = 0.55,
+        __accuracy = 70,
+        __divisor_multiplier = 0.85,
         __parried = false,
-        __last_parry_time = 0,
         __training_parried = false,
-        __spam_threshold = 0.8,
+        __spam_threshold = 1.5,
         __parries = 0,
         __parry_key = nil,
         __grab_animation = nil,
@@ -12496,8 +12495,10 @@ if ReplicatedStorage:FindFirstChild("Controllers") then
 end
 
 local function update_divisor()
-    
-    System.__properties.__divisor_multiplier = 0.32 + (System.__properties.__accuracy - 1) * (0.48/49)
+    -- Accuracy más alto = más agresivo (parry más temprano / mayor alcance)
+    -- divisor más bajo => distance threshold más grande
+    local acc = System.__properties.__accuracy or 70
+    System.__properties.__divisor_multiplier = 1.15 - (acc / 100) * 0.55
 end
 
 local function update_randomized_accuracy()
@@ -12699,351 +12700,775 @@ end
 
 System.parry = {}
 
--- Cache de remotes (se actualiza solo)
-local _parryRemotesCache = {}
-local _parryCacheTime = 0
-
-local function refresh_parry_remotes()
-    local now = tick()
-    if now - _parryCacheTime < 8 and #_parryRemotesCache > 0 then return end
-    _parryCacheTime = now
-    _parryRemotesCache = {}
-
-    local candidates = {
-        "ParryButtonPress", "ParryAttempt", "kni:ParryMain", "ParryMain",
-        "BlockAttempt", "BlockButtonPress", "Deflect", "SwordParry"
-    }
-
-    local function add_remote(r)
-        if r and (r:IsA("RemoteEvent") or r:IsA("RemoteFunction")) then
-            for _, existing in ipairs(_parryRemotesCache) do
-                if existing == r then return end
-            end
-            table.insert(_parryRemotesCache, r)
-        end
-    end
-
-    -- 1) Remotes folder
-    local remotes = ReplicatedStorage:FindFirstChild("Remotes")
-    if remotes then
-        for _, name in ipairs(candidates) do
-            add_remote(remotes:FindFirstChild(name))
-        end
-        for _, child in ipairs(remotes:GetChildren()) do
-            local ln = string.lower(child.Name)
-            if ln:find("parry") or ln:find("block") or ln:find("deflect") then
-                add_remote(child)
-            end
-        end
-    end
-
-    -- 2) Deep search por si el juego movió el remote
-    pcall(function()
-        for _, desc in ipairs(ReplicatedStorage:GetDescendants()) do
-            if desc:IsA("RemoteEvent") or desc:IsA("RemoteFunction") then
-                local ln = string.lower(desc.Name)
-                if ln:find("parry") or ln == "kni:parrymain" or ln:find("blockbutton") then
-                    add_remote(desc)
-                end
-            end
-        end
-    end)
-end
-
 function System.parry.execute()
-    if not LocalPlayer.Character then return end
-
-    -- Multi-fire: no depende de un solo método
-    -- A) Advanced patch (si sigue vivo después del parche)
-    pcall(function()
-        if _PARRY_PATCH and _PARRY_PATCH.ready and _PARRY_PATCH.fire then
-            local camera = workspace.CurrentCamera
-            local mouse = UserInputService:GetMouseLocation()
-            local screenPositions = {}
-            local curveCF = (System.curve and System.curve.get_cframe and System.curve.get_cframe()) or camera.CFrame
-            local ml = {mouse.X, mouse.Y}
-            if System.__properties.__is_mobile then
-                local vp = camera.ViewportSize
-                ml = {vp.X/2, vp.Y/2}
-            end
-            _PARRY_PATCH.fire(curveCF, screenPositions, ml)
-        end
-    end)
-
-    -- B) Todos los remotes conocidos (FireServer sin args + con args comunes)
-    refresh_parry_remotes()
-    for _, r in ipairs(_parryRemotesCache) do
-        pcall(function()
-            if r:IsA("RemoteEvent") then
-                r:FireServer()
-                -- algunos hubs usan args
-                pcall(function() r:FireServer(0.5) end)
-            elseif r:IsA("RemoteFunction") then
-                r:InvokeServer()
-            end
-        end)
+    if System.__properties.__parries > 10000 or not LocalPlayer.Character then
+        return
     end
-
-    -- C) GUI Block (funciona en mobile y PC)
-    pcall(function()
-        local gui = LocalPlayer:FindFirstChild("PlayerGui")
-        local hotbar = gui and gui:FindFirstChild("Hotbar")
-        local block = hotbar and hotbar:FindFirstChild("Block")
-        if block then
-            if firesignal then
-                for _, sig in ipairs({"Activated", "MouseButton1Click", "MouseButton1Down", "MouseButton1Up"}) do
-                    pcall(function()
-                        if block[sig] then firesignal(block[sig]) end
-                    end)
+    if not _PARRY_PATCH or not _PARRY_PATCH.ready then
+        return
+    end
+    local camera = workspace.CurrentCamera
+    local success, mouse = pcall(function()
+        return UserInputService:GetMouseLocation()
+    end)
+    if not success then return end
+    local is_mobile = System.__properties.__is_mobile
+    local screenPositions = {}
+    if Alive then
+        for _, entity in pairs(Alive:GetChildren()) do
+            if entity.PrimaryPart then
+                local ok2, sp = pcall(function()
+                    return camera:WorldToScreenPoint(entity.PrimaryPart.Position)
+                end)
+                if ok2 then
+                    screenPositions[entity.Name] = sp
                 end
             end
-            if getconnections then
-                pcall(function()
-                    for _, conn in ipairs(getconnections(block.Activated)) do
-                        pcall(function() conn:Fire() end)
-                    end
-                end)
-            end
         end
-    end)
+    end
+    local curveCF = (System.curve and System.curve.get_cframe and System.curve.get_cframe()) or camera.CFrame
+    local mouseLocation
+    if is_mobile then
+        local vp = camera.ViewportSize
+        mouseLocation = {vp.X / 2, vp.Y / 2}
+    else
+        mouseLocation = {mouse.X, mouse.Y}
+    end
 
-    -- D) VirtualInputManager F (el más confiable post-parche)
-    pcall(function()
-        local vim = game:GetService("VirtualInputManager")
-        vim:SendKeyEvent(true, Enum.KeyCode.F, false, game)
-        task.defer(function()
-            vim:SendKeyEvent(false, Enum.KeyCode.F, false, game)
-        end)
-    end)
+    _PARRY_PATCH.fire(curveCF, screenPositions, mouseLocation)
 
-    -- E) keypress si el executor lo tiene
-    pcall(function()
-        if keypress then
-            keypress(Enum.KeyCode.F.Value)
-            task.defer(function()
-                if keyrelease then keyrelease(Enum.KeyCode.F.Value) end
-            end)
-        end
-    end)
-
-    System.__properties.__parries = (System.__properties.__parries or 0) + 1
-    task.delay(0.25, function()
-        if System.__properties.__parries and System.__properties.__parries > 0 then
+    if System.__properties.__parries > 10000 then return end
+    System.__properties.__parries = System.__properties.__parries + 1
+    task.delay(0.5, function()
+        if System.__properties.__parries > 0 then
             System.__properties.__parries = System.__properties.__parries - 1
         end
     end)
 end
 
 function System.parry.keypress()
-    return System.parry.execute()
+    if System.__properties.__parries > 10000 or not LocalPlayer.Character then
+        return
+    end
+    if PF then pcall(PF) end
+    if System.__properties.__parries > 10000 then return end
+    System.__properties.__parries = System.__properties.__parries + 1
+    task.delay(0.5, function()
+        if System.__properties.__parries > 0 then
+            System.__properties.__parries = System.__properties.__parries - 1
+        end
+    end)
 end
 
 function System.parry.execute_action()
+    -- No play_grab_parry: evita lock de movimiento / animación
     System.parry.execute()
 end
 
--- ====== AUTO PARRY V3: AGRESIVO + MULTI-METHOD (post-parche Dec 2026) ======
-System.autoparry = System.autoparry or {}
-
-local function get_ball_speed_dir(ball)
-    local zoomies = ball:FindFirstChild("zoomies")
-    if zoomies and zoomies:FindFirstChild("VectorVelocity") then
-        local vv = zoomies.VectorVelocity
-        if typeof(vv) == "Vector3" then return vv end
-        if typeof(vv.Value) == "Vector3" then return vv.Value end
-    end
-    local alv = ball.AssemblyLinearVelocity
-    if typeof(alv) == "Vector3" then return alv end
-    return Vector3.zero
+local function linear_predict(a, b, time_volume)
+    return a + (b - a) * time_volume
 end
 
-local function time_to_hit(ball, hrp)
-    local vel = get_ball_speed_dir(ball)
-    local toPlayer = hrp.Position - ball.Position
-    local dist = toPlayer.Magnitude
-    if dist < 0.5 then return 0, dist, vel.Magnitude end
-    local dir = toPlayer.Unit
-    local closing = vel:Dot(dir)
-    if closing <= 3 then
-        local speed = math.max(vel.Magnitude, 8)
-        return dist / speed, dist, speed
+System.detection = {
+    __ball_properties = {
+        __aerodynamic_time = tick(),
+        __last_warping = tick(),
+        __lerp_radians = 0,
+        __curving = tick()
+    }
+}
+
+function System.detection.is_curved()
+    local ball_properties = System.detection.__ball_properties
+    local ball = System.ball.get()
+    if not ball then return false end
+    if not LocalPlayer.Character or not LocalPlayer.Character.PrimaryPart then return false end
+    local zoomies = ball:FindFirstChild('zoomies')
+    if not zoomies then return false end
+    local velocity = zoomies.VectorVelocity or Vector3.new()
+    local speed = velocity.Magnitude
+    if speed == 0 then return false end
+    local ball_direction = velocity.Unit
+    local direction_vector = LocalPlayer.Character.PrimaryPart.Position - ball.Position
+    if direction_vector.Magnitude == 0 then return false end
+    local direction = direction_vector.Unit
+    local dot = direction:Dot(ball_direction)
+    local speed_threshold = math.min(speed / 100, 40)
+    local direction_difference = ball_direction - velocity
+    local direction_similarity = 0
+    if direction_difference.Magnitude > 0 then
+        direction_similarity = direction:Dot(direction_difference.Unit)
     end
-    return dist / closing, dist, closing
-end
-
-local function should_parry_now(ball, hrp, pingMs)
-    local tti, dist, closing = time_to_hit(ball, hrp)
-    local pingSec = math.clamp((pingMs or 70) / 1000, 0.02, 0.35)
-
-    -- Umbral MUY agresivo (dispara más temprano)
-    local speedFactor = math.clamp(closing / 90, 0, 1.5)
-    local threshold = 0.28 + pingSec * 0.85 + speedFactor * 0.12
-
-    -- Accuracy slider (más alto = más temprano / ventana más grande)
-    local acc = System.__properties.__accuracy or 85
-    threshold = threshold * (0.85 + (acc / 100) * 0.9)
-
-    -- Distancia de emergencia (casi seguro)
-    local emergencyDist = 11 + speedFactor * 9 + (pingSec * 25)
-    if dist <= emergencyDist then
-        return true, tti, dist
+    local dot_difference = dot - direction_similarity
+    local distance = (LocalPlayer.Character.PrimaryPart.Position - ball.Position).Magnitude
+    local ping = Stats.Network.ServerStatsItem['Data Ping']:GetValue()
+    local dot_threshold = 0.5 - (ping / 1000)
+    local reach_time = distance / speed - (ping / 1000)
+    local ball_distance_threshold = 15 - math.min(distance / 1000, 15) + speed_threshold
+    local clamped_dot = math.clamp(dot, -1, 1)
+    local radians = math.rad(math.asin(clamped_dot))
+    ball_properties.__lerp_radians = linear_predict(ball_properties.__lerp_radians, radians, 0.8)
+    if speed > 0 and reach_time > ping / 10 then
+        ball_distance_threshold = math.max(ball_distance_threshold - 15, 15)
     end
-
-    return (tti <= threshold and tti >= -0.05), tti, dist
-end
-
-local function is_ball_targeting_me(ball, hrp)
-    -- 1) Attribute target
-    local target = ball:GetAttribute("target")
-    if target == LocalPlayer.Name or target == LocalPlayer.UserId then
+    if distance < ball_distance_threshold then return false end
+    if dot_difference < dot_threshold then return true end
+    if ball_properties.__lerp_radians < 0.018 then
+        ball_properties.__last_warping = tick()
+    end
+    if (tick() - ball_properties.__last_warping) < (reach_time / 1.5) then
         return true
     end
-
-    -- 2) Highlight en el character (el juego pone highlight cuando te apunta)
-    local char = LocalPlayer.Character
-    if char and char:FindFirstChildOfClass("Highlight") then
+    if (tick() - ball_properties.__curving) < (reach_time / 1.5) then
         return true
     end
-
-    -- 3) Velocidad + dirección hacia ti
-    local vel = get_ball_speed_dir(ball)
-    if vel.Magnitude < 8 then return false end
-    local toMe = hrp.Position - ball.Position
-    if toMe.Magnitude < 1 then return true end
-    local closing = vel:Dot(toMe.Unit)
-    return closing > 12
+    return dot < dot_threshold
 end
 
-function System.autoparry.start()
-    if System.__properties.__connections.__autoparry then
-        pcall(function() System.__properties.__connections.__autoparry:Disconnect() end)
+ReplicatedStorage.Remotes.DeathBall.OnClientEvent:Connect(function(c, d)
+    System.__properties.__deathslash_active = d or false
+end)
+
+ReplicatedStorage.Remotes.InfinityBall.OnClientEvent:Connect(function(a, b)
+    System.__properties.__infinity_active = b or false
+end)
+
+ReplicatedStorage.Packages._Index["sleitnick_net@0.1.0"].net["RE/TimeHoleActivate"].OnClientEvent:Connect(function(...)
+    local args = {...}
+    local player = args[1]
+    if player == LocalPlayer or player == LocalPlayer.Name or (player and player.Name == LocalPlayer.Name) then
+        System.__properties.__timehole_active = true
     end
-    System.__properties.__parried = false
-    System.__properties.__last_parry_time = 0
-    refresh_parry_remotes()
+end)
 
-    -- Heartbeat para lógica general
-    System.__properties.__connections.__autoparry = RunService.Heartbeat:Connect(function()
-        if not System.__properties.__autoparry_enabled then return end
+ReplicatedStorage.Packages._Index["sleitnick_net@0.1.0"].net["RE/TimeHoleDeactivate"].OnClientEvent:Connect(function()
+    System.__properties.__timehole_active = false
+end)
 
-        local char = LocalPlayer.Character
-        if not char then return end
-        local hrp = char.PrimaryPart or char:FindFirstChild("HumanoidRootPart")
-        if not hrp then return end
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum and hum.Health <= 0 then return end
+ReplicatedStorage.Packages._Index["sleitnick_net@0.1.0"].net["RE/SlashesOfFuryActivate"].OnClientEvent:Connect(function(...)
+    local args = {...}
+    local player = args[1]
+    if player == LocalPlayer or player == LocalPlayer.Name or (player and player.Name == LocalPlayer.Name) then
+        System.__properties.__slashesoffury_active = true
+        System.__properties.__slashesoffury_count = 0
+    end
+end)
 
-        local pingMs = 70
-        pcall(function()
-            pingMs = Stats.Network.ServerStatsItem["Data Ping"]:GetValue() or 70
-        end)
+ReplicatedStorage.Packages._Index["sleitnick_net@0.1.0"].net["RE/SlashesOfFuryEnd"].OnClientEvent:Connect(function()
+    System.__properties.__slashesoffury_active = false
+    System.__properties.__slashesoffury_count = 0
+end)
 
-        local balls = {}
-        if System.ball and System.ball.get_all then
-            balls = System.ball.get_all() or {}
+ReplicatedStorage.Packages._Index["sleitnick_net@0.1.0"].net["RE/SlashesOfFuryParry"].OnClientEvent:Connect(function()
+    System.__properties.__slashesoffury_count = System.__properties.__slashesoffury_count + 1
+end)
+
+ReplicatedStorage.Packages._Index["sleitnick_net@0.1.0"].net["RE/SlashesOfFuryCatch"].OnClientEvent:Connect(function()
+    spawn(function()
+        while System.__properties.__slashesoffury_active and System.__properties.__slashesoffury_count < maxParryCount do
+            if System.__config.__detections.__slashesoffury then
+                System.parry.execute()
+                task.wait(parryDelay)
+            else
+                break
+            end
         end
-        if #balls == 0 then
-            local folder = workspace:FindFirstChild("Balls")
-            if folder then
-                for _, b in ipairs(folder:GetChildren()) do
-                    if b:IsA("BasePart") and (b:GetAttribute("realBall") or b.Name:lower():find("ball")) then
-                        table.insert(balls, b)
+    end)
+end)
+
+Runtime.ChildAdded:Connect(function(Object)
+    if System.__config.__detections.__phantom then
+        if Object.Name == "maxTransmission" or Object.Name == "transmissionpart" then
+            local Weld = Object:FindFirstChildWhichIsA("WeldConstraint")
+            if Weld then
+                local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+                if Character and Weld.Part1 == Character.HumanoidRootPart then
+                    local CurrentBall = System.ball.get()
+                    Weld:Destroy()
+                    if CurrentBall then
+                        local FocusConnection
+                        FocusConnection = RunService.RenderStepped:Connect(function()
+                            local Highlighted = CurrentBall:GetAttribute("highlighted")
+                            if Highlighted == true then
+                                ReplicatedStorage.Remotes.AbilityButtonPress:Fire()
+                                System.__properties.__parried = true
+                                task.delay(1, function()
+                                    System.__properties.__parried = false
+                                end)
+                            elseif Highlighted == false then
+                                FocusConnection:Disconnect()
+                            end
+                        end)
+                        task.delay(3, function()
+                            if FocusConnection and FocusConnection.Connected then
+                                FocusConnection:Disconnect()
+                            end
+                        end)
                     end
                 end
             end
         end
+    end
+end)
 
-        local now = tick()
-        local cooldown = 0.14 -- más agresivo en clashes
+ReplicatedStorage.Remotes.ParrySuccessAll.OnClientEvent:Connect(function(_, root)
+    if root.Parent and root.Parent ~= LocalPlayer.Character then
+        if not Alive or root.Parent.Parent ~= Alive then
+            return
+        end
+    end
+    if not LocalPlayer.Character or not LocalPlayer.Character.PrimaryPart then
+        return
+    end
+    local closest = System.player.get_closest()
+    local ball = System.ball.get()
+    if not ball or not closest or not closest.PrimaryPart then return end
+    local target_distance = (LocalPlayer.Character.PrimaryPart.Position - closest.PrimaryPart.Position).Magnitude
+    local direction_vector = LocalPlayer.Character.PrimaryPart.Position - ball.Position
+    if direction_vector.Magnitude == 0 then return end
+    local distance = direction_vector.Magnitude
+    local direction = direction_vector.Unit
+    local ball_velocity = ball.AssemblyLinearVelocity or Vector3.new()
+    if ball_velocity.Magnitude == 0 then return end
+    local dot = direction:Dot(ball_velocity.Unit)
+    local curve_detected = System.detection.is_curved()
+    if target_distance < 15 and distance < 15 and dot > -0.25 then
+        if curve_detected then
+            System.parry.execute_action()
+        end
+    end
+    if System.__properties.__grab_animation then
+        System.__properties.__grab_animation:Stop()
+    end
+end)
 
-        for _, ball in ipairs(balls) do
-            if not ball or not ball.Parent then continue end
-            if not is_ball_targeting_me(ball, hrp) then continue end
 
-            local ok, tti, dist = should_parry_now(ball, hrp, pingMs)
-            if not ok then continue end
 
-            if (now - (System.__properties.__last_parry_time or 0)) < cooldown then
-                continue
-            end
 
-            -- Si ya parrieamos y sigue muy cerca, no spam innecesario
-            if System.__properties.__parried and dist < 18 and tti > 0.08 then
-                continue
-            end
-
-            System.__properties.__last_parry_time = now
-            System.__properties.__parried = true
-            System.parry.execute()
-
-            -- Reset rápido del flag para poder volver a parry en el mismo round
-            task.delay(0.22, function()
-                System.__properties.__parried = false
-            end)
+task.spawn(function()
+    while task.wait(0.5) do
+        local enabled = false
+        if System and System.__config and System.__config.__detections then
+            enabled = System.__config.__detections.__dribble or getgenv().DribbleDetection
+        else
+            enabled = getgenv().DribbleDetection
+        end
+        if not enabled then
+            if System and System.__properties then System.__properties.__dribble_active = false end
+            continue
         end
 
-        -- Training balls (lobby)
-        local trainFolder = workspace:FindFirstChild("TrainingBalls")
-        if trainFolder then
-            for _, ball in ipairs(trainFolder:GetChildren()) do
-                if not ball:IsA("BasePart") then continue end
-                local ok = should_parry_now(ball, hrp, pingMs)
-                if ok and (now - (System.__properties.__last_parry_time or 0)) >= cooldown then
-                    System.__properties.__last_parry_time = now
-                    System.parry.execute()
+        local found = false
+        local balls = workspace:FindFirstChild('Balls')
+        if balls then
+            for _, ball in pairs(balls:GetChildren()) do
+                if not ball then continue end
+                
+                local ok = false
+                pcall(function()
+                    if ball:GetAttribute (ball:GetAttribute('dribble') or ball:GetAttribute('Dribble')) then
+                        ok = true
+                    end
+                end)
+                if not ok then
+                    if ball.Name and string.find(ball.Name:lower(), 'dribble') then ok = true end
+                end
+                if not ok then
+                    if ball:FindFirstChild('Dribble') or ball:FindFirstChild('Dribbling') then ok = true end
+                end
+                if ok then
+                    found = true
+                    break
+                end
+            end
+        end
+        if System and System.__properties then
+            System.__properties.__dribble_active = found
+        end
+    end
+end)
+
+
+getgenv().AutoParryMode = getgenv().AutoParryMode or "Remote"
+getgenv().AutoParryNotify = getgenv().AutoParryNotify or false
+getgenv().CooldownProtection = getgenv().CooldownProtection or false
+getgenv().AutoAbility = getgenv().AutoAbility or false
+getgenv().TriggerbotNotify = getgenv().TriggerbotNotify or false
+getgenv().InfinityNotify = getgenv().InfinityNotify or false
+getgenv().ManualSpamNotify = getgenv().ManualSpamNotify or false
+getgenv().ManualSpamAnimationFix = getgenv().ManualSpamAnimationFix or false
+getgenv().ManualSpamCPSEnabled = getgenv().ManualSpamCPSEnabled or false
+getgenv().ManualSpamCPS = getgenv().ManualSpamCPS or 1
+getgenv().AutoSpamNotify = getgenv().AutoSpamNotify or false
+getgenv().AutoSpamMode = getgenv().AutoSpamMode or "Remote"
+getgenv().AutoSpamAnimationFix = getgenv().AutoSpamAnimationFix or false
+getgenv().AutoStop = getgenv().AutoStop or false
+getgenv().CameraEnabled = getgenv().CameraEnabled or false
+getgenv().CameraFOV = getgenv().CameraFOV or 70
+getgenv().AutoVote = getgenv().AutoVote or false
+getgenv().DribbleDetection = getgenv().DribbleDetection or false
+
+
+local maxParryCount = 36
+local parryDelay = 0.05
+ 
+System.triggerbot = {}
+
+function System.triggerbot.trigger(ball)
+    if System.__triggerbot.__is_parrying or System.__triggerbot.__parries > System.__triggerbot.__max_parries then
+        return
+    end
+    if LocalPlayer.Character and LocalPlayer.Character.PrimaryPart and 
+       LocalPlayer.Character.PrimaryPart:FindFirstChild('SingularityCape') then
+        return
+    end
+    System.__triggerbot.__is_parrying = true
+    System.__triggerbot.__parries = System.__triggerbot.__parries + 1
+    System.animation.play_grab_parry()
+    System.parry.execute()
+    task.delay(System.__triggerbot.__parry_delay, function()
+        if System.__triggerbot.__parries > 0 then
+            System.__triggerbot.__parries = System.__triggerbot.__parries - 1
+        end
+    end)
+    local connection
+    connection = ball:GetAttributeChangedSignal('target'):Once(function()
+        System.__triggerbot.__is_parrying = false
+        if connection then
+            connection:Disconnect()
+        end
+    end)
+    task.spawn(function()
+        local start_time = tick()
+        repeat
+            RunService.Heartbeat:Wait()
+        until (tick() - start_time >= 1 or not System.__triggerbot.__is_parrying)
+        System.__triggerbot.__is_parrying = false
+    end)
+end
+
+function System.triggerbot.loop()
+    if not System.__triggerbot.__enabled then return end
+    if LocalPlayer.Character and LocalPlayer.Character.PrimaryPart and 
+       LocalPlayer.Character.PrimaryPart:FindFirstChild('SingularityCape') then
+        return
+    end
+    local balls = workspace:FindFirstChild('Balls')
+    if not balls then return end
+    for _, ball in pairs(balls:GetChildren()) do
+        if ball:IsA('BasePart') and ball:GetAttribute('target') == LocalPlayer.Name then
+            System.triggerbot.trigger(ball)
+            break
+        end
+    end
+end
+
+function System.triggerbot.enable(enabled)
+    System.__triggerbot.__enabled = enabled
+    if enabled then
+        if not System.__properties.__connections.__triggerbot then
+            System.__properties.__connections.__triggerbot = RunService.Heartbeat:Connect(System.triggerbot.loop)
+        end
+    else
+        if System.__properties.__connections.__triggerbot then
+            System.__properties.__connections.__triggerbot:Disconnect()
+            System.__properties.__connections.__triggerbot = nil
+        end
+        System.__triggerbot.__is_parrying = false
+        System.__triggerbot.__parries = 0
+    end
+end
+
+local function get_manual_spam_interval()
+    local cps = math.clamp(getgenv().ManualSpamCPS or 200, 1, 2000)
+    if System and System.__properties and System.__properties.__is_mobile then
+        cps = math.clamp(cps, 5, 60)
+    end
+    return 1 / cps
+end
+
+System.manual_spam = {}
+
+function System.manual_spam.loop(delta)
+    if not System.__properties.__manual_spam_enabled then return end
+    if not LocalPlayer.Character or LocalPlayer.Character.Parent ~= Alive then return end
+    if getgenv().spamui then return end
+
+    System.__properties.__spam_accumulator = (System.__properties.__spam_accumulator or 0) + delta
+    local interval
+    if getgenv().ManualSpamCPSEnabled then
+        interval = get_manual_spam_interval()
+    else
+        interval = 1 / math.max(1, System.__properties.__spam_rate or 100)
+    end
+    if (System.__properties.__spam_accumulator or 0) < interval then
+        return
+    end
+
+    System.__properties.__spam_accumulator = 0
+    System.parry.execute()
+    if getgenv().ManualSpamAnimationFix and PF then
+        PF()
+    end
+end
+
+function System.manual_spam.start()
+    if System.__properties.__connections.__manual_spam then
+        System.__properties.__connections.__manual_spam:Disconnect()
+    end
+    System.__properties.__manual_spam_enabled = true
+    System.__properties.__connections.__manual_spam = RunService.Heartbeat:Connect(System.manual_spam.loop)
+end
+
+function System.manual_spam.stop()
+    System.__properties.__manual_spam_enabled = false
+    if System.__properties.__connections.__manual_spam then
+        System.__properties.__connections.__manual_spam:Disconnect()
+        System.__properties.__connections.__manual_spam = nil
+    end
+end
+
+System.auto_spam = {}
+
+function System.auto_spam:get_entity_properties()
+    System.player.get_closest()
+    if not Closest_Entity or not Closest_Entity.PrimaryPart then return false end
+    if not LocalPlayer.Character or not LocalPlayer.Character.PrimaryPart then return false end
+    local entity_velocity = Closest_Entity.PrimaryPart.Velocity
+    local entity_direction = (LocalPlayer.Character.PrimaryPart.Position - Closest_Entity.PrimaryPart.Position).Unit
+    local entity_distance = (LocalPlayer.Character.PrimaryPart.Position - Closest_Entity.PrimaryPart.Position).Magnitude
+    return {
+        Velocity = entity_velocity,
+        Direction = entity_direction,
+        Distance = entity_distance
+    }
+end
+
+function System.auto_spam:get_ball_properties()
+    local ball = System.ball.get()
+    if not ball then return false end
+    if not LocalPlayer.Character or not LocalPlayer.Character.PrimaryPart then return false end
+    local ball_velocity = ball.AssemblyLinearVelocity or Vector3.new()
+    local ball_origin = ball
+    local ball_direction_vector = LocalPlayer.Character.PrimaryPart.Position - ball_origin.Position
+    local ball_distance = ball_direction_vector.Magnitude
+    local ball_direction = Vector3.new()
+    local ball_dot = 0
+    if ball_distance > 0 then
+        ball_direction = ball_direction_vector.Unit
+        if ball_velocity.Magnitude > 0 then
+            ball_dot = ball_direction:Dot(ball_velocity.Unit)
+        end
+    end
+    return {
+        Velocity = ball_velocity,
+        Direction = ball_direction,
+        Distance = ball_distance,
+        Dot = ball_dot
+    }
+end
+
+function System.auto_spam.spam_service(self)
+    
+    local ball = System.ball.get()
+    local entity = System.player.get_closest()
+    if not ball or not entity or not entity.PrimaryPart then
+        return false
+    end
+    if not LocalPlayer.Character or not LocalPlayer.Character.PrimaryPart then
+        return false
+    end
+
+    
+    local D = 5
+
+    local velocity = ball.AssemblyLinearVelocity or Vector3.new()
+    local n = velocity.Magnitude
+    if n == 0 then
+        return D
+    end
+
+    local to_ball = (LocalPlayer.Character.PrimaryPart.Position - ball.Position)
+    if to_ball.Magnitude == 0 then
+        return D
+    end
+
+    local r = to_ball.Unit
+    local t = 0
+    if n > 0 and velocity.Magnitude > 0 then
+        t = r:Dot(velocity.Unit)
+    end
+
+    local target_pos = entity.PrimaryPart.Position
+    local X = LocalPlayer:DistanceFromCharacter(target_pos)
+
+    local E = 1
+    local Fmove = Vector3.new()
+    local success, humanoid = pcall(function()
+        return LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass('Humanoid')
+    end)
+    if success and humanoid and humanoid.MoveDirection then
+        Fmove = humanoid.MoveDirection
+    end
+
+    local N = (target_pos - LocalPlayer.Character.PrimaryPart.Position)
+    if N.Magnitude > 0 then N = N.Unit else N = Vector3.new() end
+    local lmove = Vector3.new()
+    if entity then
+        local ehum = entity:FindFirstChildOfClass('Humanoid')
+        if ehum and ehum.MoveDirection then lmove = ehum.MoveDirection end
+    end
+
+    
+    _G.Last_Close_Contact = _G.Last_Close_Contact or 0
+    _G.In_Close_Contact = _G.In_Close_Contact or false
+    local now = tick()
+    if X <= 3 then
+        _G.In_Close_Contact = true
+    end
+    if _G.In_Close_Contact and X > 3.3 then
+        _G.In_Close_Contact = false
+        _G.Last_Close_Contact = now
+    end
+    local u = (not _G.In_Close_Contact) and (now - (_G.Last_Close_Contact or 0) >= 1.5)
+    if u and (Fmove.Magnitude > 0.2 and Fmove:Dot(N) < -0.4) then
+        E = 10
+    end
+    if u and (lmove.Magnitude > 0.2 and lmove:Dot(-N) < -0.4) then
+        E = 10
+    end
+
+    
+    local B = (self.Ping or 50) * 0.7 + math.min(n / (E * 1.2), 80)
+
+    
+    if (self.Entity_Properties and self.Entity_Properties.Distance or math.huge) > B then
+        return D
+    end
+    if (self.Ball_Properties and self.Ball_Properties.Distance or math.huge) > B then
+        return D
+    end
+    if X > B then
+        return D
+    end
+
+    local U = math.clamp(-t, 0, 1)
+    local q = math.clamp(U * (n / 40), 0, 4)
+    D = B - q
+    return D
+end
+
+function System.auto_spam.start()
+    if System.__properties.__connections.__auto_spam then
+        System.__properties.__connections.__auto_spam:Disconnect()
+    end
+    System.__properties.__auto_spam_enabled = true
+    System.__properties.__connections.__auto_spam = RunService.PreSimulation:Connect(function()
+        local ball = System.ball.get()
+        if not ball then return end
+        if System.__properties.__slashesoffury_active then return end
+        local zoomies = ball:FindFirstChild('zoomies')
+        if not zoomies then return end
+        System.player.get_closest()
+        local ping = Stats.Network.ServerStatsItem['Data Ping']:GetValue()
+        local ping_threshold = math.clamp(ping / 10, 1, 16)
+        local ball_target = ball:GetAttribute('target')
+        local ball_properties = System.auto_spam:get_ball_properties()
+        local entity_properties = System.auto_spam:get_entity_properties()
+        if not ball_properties or not entity_properties then return end
+        local spam_accuracy = System.auto_spam.spam_service({
+            Ball_Properties = ball_properties,
+            Entity_Properties = entity_properties,
+            Ping = ping_threshold
+        })
+        local target_position = Closest_Entity.PrimaryPart.Position
+        local target_distance = LocalPlayer:DistanceFromCharacter(target_position)
+        if zoomies.VectorVelocity.Magnitude == 0 then return end
+        local direction = (LocalPlayer.Character.PrimaryPart.Position - ball.Position).Unit
+        local ball_direction = zoomies.VectorVelocity.Unit
+        local dot = direction:Dot(ball_direction)
+        local distance = LocalPlayer:DistanceFromCharacter(ball.Position)
+        if not ball_target then return end
+        if target_distance > spam_accuracy or distance > spam_accuracy then return end
+        local pulsed = LocalPlayer.Character:GetAttribute('Pulsed')
+        if pulsed then return end
+        if ball_target == LocalPlayer.Name and target_distance > 30 and distance > 30 then return end
+        if distance <= spam_accuracy and System.__properties.__parries > System.__properties.__spam_threshold then
+            if getgenv().AutoSpamMode == "Keypress" then
+                if PF then PF() end
+            else
+                System.parry.execute()
+                if getgenv().AutoSpamAnimationFix and PF then
+                    PF()
                 end
             end
         end
     end)
+end
 
-    -- PreSimulation extra para timing más tight (si el executor lo soporta)
-    pcall(function()
-        if System.__properties.__connections.__autoparry_pre then
-            System.__properties.__connections.__autoparry_pre:Disconnect()
+function System.auto_spam.stop()
+    System.__properties.__auto_spam_enabled = false
+    if System.__properties.__connections.__auto_spam then
+        System.__properties.__connections.__auto_spam:Disconnect()
+        System.__properties.__connections.__auto_spam = nil
+    end
+end
+
+System.autoparry = {}
+
+function System.autoparry.start()
+    if System.__properties.__connections.__autoparry then
+        System.__properties.__connections.__autoparry:Disconnect()
+    end
+    System.__properties.__connections.__autoparry = RunService.PreSimulation:Connect(function()
+        if not System.__properties.__autoparry_enabled or not LocalPlayer.Character or 
+           not LocalPlayer.Character.PrimaryPart then
+            return
         end
-        System.__properties.__connections.__autoparry_pre = RunService.PreSimulation:Connect(function()
-            if not System.__properties.__autoparry_enabled then return end
-            local char = LocalPlayer.Character
-            local hrp = char and (char.PrimaryPart or char:FindFirstChild("HumanoidRootPart"))
-            if not hrp then return end
-
-            local folder = workspace:FindFirstChild("Balls")
-            if not folder then return end
-
-            local now = tick()
-            if (now - (System.__properties.__last_parry_time or 0)) < 0.11 then return end
-
-            for _, ball in ipairs(folder:GetChildren()) do
-                if not ball:IsA("BasePart") then continue end
-                local dist = (hrp.Position - ball.Position).Magnitude
-                if dist > 35 then continue end
-                if not is_ball_targeting_me(ball, hrp) then continue end
-
-                local vel = get_ball_speed_dir(ball)
-                local closing = vel:Dot((hrp.Position - ball.Position).Unit)
-                -- Disparo de emergencia muy cercano / muy rápido
-                if dist < 14 or (closing > 40 and dist < 22) then
-                    System.__properties.__last_parry_time = now
-                    System.__properties.__parried = true
-                    System.parry.execute()
-                    task.delay(0.18, function()
-                        System.__properties.__parried = false
-                    end)
+        local balls = System.ball.get_all()
+        local one_ball = System.ball.get()
+        local training_ball = nil
+        if workspace:FindFirstChild("TrainingBalls") then
+            for _, Instance in pairs(workspace.TrainingBalls:GetChildren()) do
+                if Instance:GetAttribute("realBall") then
+                    training_ball = Instance
                     break
                 end
             end
-        end)
+        end
+        for _, ball in pairs(balls) do
+            if System.__triggerbot.__enabled then return end
+            if getgenv().BallVelocityAbove800 then return end
+            if not ball then continue end
+            local zoomies = ball:FindFirstChild('zoomies')
+            if not zoomies then continue end
+            ball:GetAttributeChangedSignal('target'):Once(function()
+                System.__properties.__parried = false
+            end)
+            if System.__properties.__parried then continue end
+            local ball_target = ball:GetAttribute('target')
+            local velocity = zoomies.VectorVelocity
+            local distance = (LocalPlayer.Character.PrimaryPart.Position - ball.Position).Magnitude
+            local ping = Stats.Network.ServerStatsItem['Data Ping']:GetValue() / 10
+            local ping_threshold = math.clamp(ping / 10, 5, 17)
+            local speed = velocity.Magnitude
+            local capped_speed_diff = math.min(math.max(speed - 9.5, 0), 650)
+            local speed_divisor = (2.4 + capped_speed_diff * 0.002) * System.__properties.__divisor_multiplier
+            local parry_accuracy = ping_threshold + math.max(speed / speed_divisor, 12.5)
+            local curved = System.detection.is_curved()
+            if ball:FindFirstChild('AeroDynamicSlashVFX') then
+                ball.AeroDynamicSlashVFX:Destroy()
+                System.__properties.__tornado_time = tick()
+            end
+            if Runtime:FindFirstChild('Tornado') then
+                if (tick() - System.__properties.__tornado_time) < 
+                   (Runtime.Tornado:GetAttribute('TornadoTime') or 1) + 0.314159 then
+                    continue
+                end
+            end
+            if one_ball and one_ball:GetAttribute('target') == LocalPlayer.Name and curved then
+                continue
+            end
+            if ball:FindFirstChild('ComboCounter') then continue end
+            if LocalPlayer.Character.PrimaryPart:FindFirstChild('SingularityCape') then continue end
+            if System.__config.__detections.__infinity and System.__properties.__infinity_active then continue end
+            if System.__config.__detections.__deathslash and System.__properties.__deathslash_active then continue end
+            if System.__config.__detections.__timehole and System.__properties.__timehole_active then continue end
+            if System.__config.__detections.__slashesoffury and System.__properties.__slashesoffury_active then continue end
+            if ball_target == LocalPlayer.Name and distance <= parry_accuracy then
+                if getgenv().CooldownProtection then
+                    local ParryCD = LocalPlayer.PlayerGui.Hotbar.Block.UIGradient
+                    if ParryCD.Offset.Y < 0.4 then
+                        ReplicatedStorage.Remotes.AbilityButtonPress:Fire()
+                        continue
+                    end
+                end
+                if getgenv().AutoAbility then
+                    local AbilityCD = LocalPlayer.PlayerGui.Hotbar.Ability.UIGradient
+                    if AbilityCD.Offset.Y == 0.5 then
+                        if LocalPlayer.Character.Abilities:FindFirstChild("Raging Deflection") and LocalPlayer.Character.Abilities["Raging Deflection"].Enabled or
+                           LocalPlayer.Character.Abilities:FindFirstChild("Rapture") and LocalPlayer.Character.Abilities["Rapture"].Enabled or
+                           LocalPlayer.Character.Abilities:FindFirstChild("Calming Deflection") and LocalPlayer.Character.Abilities["Calming Deflection"].Enabled or
+                           LocalPlayer.Character.Abilities:FindFirstChild("Aerodynamic Slash") and LocalPlayer.Character.Abilities["Aerodynamic Slash"].Enabled or
+                           LocalPlayer.Character.Abilities:FindFirstChild("Fracture") and LocalPlayer.Character.Abilities["Fracture"].Enabled or
+                           LocalPlayer.Character.Abilities:FindFirstChild("Death Slash") and LocalPlayer.Character.Abilities["Death Slash"].Enabled then
+                            System.__properties.__parried = true
+                            ReplicatedStorage.Remotes.AbilityButtonPress:Fire()
+                            -- Sin task.wait dentro de PreSimulation (evita freeze)
+                            task.delay(2.432, function()
+                                pcall(function()
+                                    ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("DeathSlashShootActivation"):FireServer(true)
+                                end)
+                            end)
+                            continue
+                        end
+                    end
+                end
+            end
+            if ball_target == LocalPlayer.Name and distance <= parry_accuracy then
+                -- Debounce sin yield (evita freeze del personaje)
+                local now = tick()
+                if (now - (System.__properties.__last_parry_time or 0)) < 0.16 then
+                    continue
+                end
+                System.__properties.__last_parry_time = now
+                System.__properties.__parried = true
+
+                if getgenv().AutoParryMode == "Keypress" then
+                    System.parry.keypress()
+                else
+                    System.parry.execute_action()
+                end
+
+                -- Reset rápido sin bloquear el hilo
+                task.delay(0.22, function()
+                    System.__properties.__parried = false
+                end)
+            end
+        end
+        if training_ball then
+            local zoomies = training_ball:FindFirstChild('zoomies')
+            if zoomies then
+                training_ball:GetAttributeChangedSignal('target'):Once(function()
+                    System.__properties.__training_parried = false
+                end)
+                if not System.__properties.__training_parried then
+                    local ball_target = training_ball:GetAttribute('target')
+                    local velocity = zoomies.VectorVelocity
+                    local distance = LocalPlayer:DistanceFromCharacter(training_ball.Position)
+                    local speed = velocity.Magnitude
+                    local ping = Stats.Network.ServerStatsItem['Data Ping']:GetValue() / 10
+                    local ping_threshold = math.clamp(ping / 10, 5, 17)
+                    local capped_speed_diff = math.min(math.max(speed - 9.5, 0), 650)
+                    local speed_divisor = (2.4 + capped_speed_diff * 0.002) * System.__properties.__divisor_multiplier
+                    local parry_accuracy = ping_threshold + math.max(speed / speed_divisor, 12.5)
+                    if ball_target == LocalPlayer.Name and distance <= parry_accuracy then
+                        local now = tick()
+                        if (now - (System.__properties.__last_parry_time or 0)) < 0.16 then
+                            -- skip
+                        else
+                            System.__properties.__last_parry_time = now
+                            System.__properties.__training_parried = true
+                            if getgenv().AutoParryMode == "Keypress" then
+                                System.parry.keypress()
+                            else
+                                System.parry.execute_action()
+                            end
+                            task.delay(0.22, function()
+                                System.__properties.__training_parried = false
+                            end)
+                        end
+                    end
+                end
+            end
+        end
     end)
 end
 
 function System.autoparry.stop()
     if System.__properties.__connections.__autoparry then
-        pcall(function() System.__properties.__connections.__autoparry:Disconnect() end)
+        System.__properties.__connections.__autoparry:Disconnect()
         System.__properties.__connections.__autoparry = nil
-    end
-    if System.__properties.__connections.__autoparry_pre then
-        pcall(function() System.__properties.__connections.__autoparry_pre:Disconnect() end)
-        System.__properties.__connections.__autoparry_pre = nil
     end
 end
 
@@ -13728,9 +14153,9 @@ curve_selector_module = AutoparryTab:create_module({
 autoparry_module:create_slider({
     title = "Parry Accuracy",
     flag = "ParryAccuracy",
-    maximum_value = 100,
+    maximum_value = 50,
     minimum_value = 1,
-    value = 88,
+    value = 50,
     round_number = true,
     callback = function(value)
         if System and not System.__properties.__humanizer_enabled then
@@ -15718,74 +16143,48 @@ local function startBackgroundOrbit()
     if Connections_Manager.immortal_orbit then
         pcall(function() Connections_Manager.immortal_orbit:Disconnect() end)
     end
-    -- SIN Wait() (eso te congelaba en mobile) y SIN poner velocity en 0
-    local phase = 0
-    Connections_Manager.immortal_orbit = RunService.Heartbeat:Connect(function(dt)
-        if not backgroundOrbitState.Enabled then return end
-        local hrp = backgroundOrbitHRP
-        if not hrp or not hrp.Parent then
+    Connections_Manager.immortal_orbit = RunService.Heartbeat:Connect(function()
+        if not backgroundOrbitState.Enabled or not backgroundOrbitHRP then
+            return
+        end
+        if not backgroundOrbitHRP.Parent then
             backgroundOrbitHRP = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
-            hrp = backgroundOrbitHRP
-            if not hrp then return end
+            if not backgroundOrbitHRP then return end
         end
-
-        local hum = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
-        local move = hum and hum.MoveDirection or Vector3.zero
-        local realCF = hrp.CFrame
-        local realVel = hrp.AssemblyLinearVelocity
-
-        -- orbit desync solo en fase "server", restaura mismo frame sin yield
-        phase = (phase + (dt or 0.016) * 14) % (math.pi * 2)
-        local radius = 18
-        local offset = Vector3.new(math.cos(phase) * radius, 0.2, math.sin(phase) * radius)
-
-        -- aplica desync momentaneo
-        hrp.CFrame = realCF + offset
-        -- NO toca velocity si el jugador se esta moviendo
-        if move.Magnitude < 0.05 then
-            -- quieto: micro hold
-        else
-            -- conserva movimiento del jugador
-            local keep = Vector3.new(move.X * (hum.WalkSpeed or 16), realVel.Y, move.Z * (hum.WalkSpeed or 16))
-            hrp.AssemblyLinearVelocity = keep
+        DesyncTypes[1] = backgroundOrbitHRP.CFrame
+        DesyncTypes[2] = backgroundOrbitHRP.AssemblyLinearVelocity
+        local orbitRadius = 20
+        local angleMultiplier = 20
+        local rotAngle = tick() * math.pi * 2 * angleMultiplier / 5
+        local pos = Vector3.new(
+            math.cos(rotAngle) * orbitRadius,
+            0,
+            math.sin(rotAngle) * orbitRadius
+        )
+        backgroundOrbitHRP.CFrame = DesyncTypes[1] + pos
+        backgroundOrbitHRP.AssemblyLinearVelocity = Vector3.zero
+        RunService.RenderStepped:Wait()
+        if backgroundOrbitState.Enabled and backgroundOrbitHRP then
+            backgroundOrbitHRP.CFrame = DesyncTypes[1]
+            backgroundOrbitHRP.AssemblyLinearVelocity = DesyncTypes[2]
         end
-
-        -- restaura visual inmediatamente (sin RenderStepped:Wait)
-        task.defer(function()
-            if not backgroundOrbitState.Enabled or not hrp or not hrp.Parent then return end
-            hrp.CFrame = realCF
-            if move.Magnitude > 0.05 and hum then
-                hrp.AssemblyLinearVelocity = Vector3.new(move.X * (hum.WalkSpeed or 16), hrp.AssemblyLinearVelocity.Y, move.Z * (hum.WalkSpeed or 16))
-            else
-                hrp.AssemblyLinearVelocity = realVel
-            end
-        end)
     end)
 
     if Connections_Manager.immortal_offset then
         pcall(function() Connections_Manager.immortal_offset:Disconnect() end)
     end
-    Connections_Manager.immortal_offset = nil -- quitado el +Y constante que te empujaba
+    Connections_Manager.immortal_offset = RunService.Heartbeat:Connect(function()
+        if not backgroundOrbitState.Enabled then return end
+        local char = LP.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            hrp.CFrame = hrp.CFrame + Vector3.new(0, 0.01, 0)
+        end
+    end)
 end
 
 local function stopBackgroundOrbit()
     backgroundOrbitState.Enabled = false
-    local CM = getgenv().Connections_Manager or {}
-    if CM.immortal_orbit then pcall(function() CM.immortal_orbit:Disconnect() end) CM.immortal_orbit = nil end
-    -- asegura que puedas moverte al apagar
-    pcall(function()
-        local char = Players.LocalPlayer.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        local hrp = char and char:FindFirstChild("HumanoidRootPart")
-        if hum then
-            hum.PlatformStand = false
-            hum:ChangeState(Enum.HumanoidStateType.Running)
-            if hum.WalkSpeed < 16 then hum.WalkSpeed = 16 end
-        end
-        if hrp then
-            hrp.Anchored = false
-        end
-    end)
 end
 
 if ImmortalTab then
@@ -16188,8 +16587,4 @@ return Libraryfunction(state: boolean)
         local clientFX = effectScripts and effectScripts:FindFirstChild('ClientFX')
 
         if clientFX then
-            clientFX.Disabled = state
-        end
-
-        if state then
-            if not Connections_Manager['No Render'] the
+            clientFX.Disabled =
