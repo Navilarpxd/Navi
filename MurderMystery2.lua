@@ -1,5481 +1,1084 @@
---[[
-===============================================================================
-                         KEVEN HUB — AVISO DE AUTORÍA
-===============================================================================
-Autor / proyecto: KEVEN HUB
-Copyright (c) 2026 KEVEN HUB. Todos los derechos reservados.
-
-Este archivo y sus elementos originales de marca, diseño y presentación
-pertenecen a su autor, siempre que este tenga los derechos correspondientes.
-
-NO SE AUTORIZA, SIN PERMISO ESCRITO DEL TITULAR:
-- Quitar o reemplazar los créditos de autoría.
-- Redistribuir el proyecto atribuyéndoselo a otra persona.
-- Publicar copias modificadas como si fueran el proyecto original.
-
-La modificación técnica de una copia no transfiere la autoría del proyecto.
-Este aviso identifica la autoría, pero no impide técnicamente editar el archivo.
-
-===============================================================================
-]]
-
--- ===== KEVEN HUB =====
-Players = game:GetService("Players")
-RunService = game:GetService("RunService")
-UserInputService = game:GetService("UserInputService")
-ReplicatedStorage = game:GetService("ReplicatedStorage")
-TweenService = game:GetService("TweenService")
-MarketplaceService = game:GetService("MarketplaceService")
-HttpService = game:GetService("HttpService")
-workspace = game:GetService("Workspace")
-TeleportService = game:GetService("TeleportService")
-SoundService = game:GetService("SoundService")
-
-player = Players.LocalPlayer
-while not player do task.wait() player = Players.LocalPlayer end
-
-camera = workspace.CurrentCamera
-mouse = player:GetMouse()
-
-fovVisiblePreference = false
-fovRadius = 120
-autoShootEnabled = false
-autoShootAgresivoEnabled = false
-autoShootTargetPart = "Cabeza"
-silentAimManualEnabled = false
-silentAimFovEnabled = false
-silentAimTargetPart = "Cabeza"
-teamCheckEnabled = true
-espEnabled = false
-espColor = Color3.fromRGB(255, 255, 255)
-espSettings = { Glow = true }
-KillAllEnabled = false
-hitboxEnabled = false
-hitboxInvisible = false
-hitboxSize = 4.5
-hitboxNombre = "Cuerpo"
-hitboxColor = Color3.fromRGB(255, 0, 0)
-hitboxBigEnabled = false
-hitboxBigInvisible = false
-hitboxBigSize = 9
-hitboxBigColor = Color3.fromRGB(0, 255, 255)
-speedEnabled = false
-speedValue = 26
-speedVariacion = true
-speedVarActual = 0
-speedVarTimer = 0
-underEnabled = false
-underDepth = 45
-underSpeed = 40
-underFloorY = nil
-underConn = nil
-underInputUp = false
-underInputDown = false
-
-animacionActualActiva = nil
-misAnimacionesOriginales = nil
-UIElements = {}
-NotificationsEnabled = false
-
-Keybinds = { ToggleUI = "RightControl", ToggleKillAll = "K", ToggleFly = "F" }
-
-function notify(title, text)
-    warn("[" .. tostring(title) .. "] " .. tostring(text))
-    pcall(function()
-        game:GetService("StarterGui"):SetCore("SendNotification", {
-            Title = tostring(title),
-            Text = tostring(text),
-            Duration = 8
-        })
-    end)
-end
-
-screenGui = Instance.new("ScreenGui")
-screenGui.Name = "NexvyrHub_Overlays"
-screenGui.ResetOnSpawn = false
-screenGui.IgnoreGuiInset = true
-screenGui.DisplayOrder = 999
-screenGui.Parent = player:WaitForChild("PlayerGui")
-
-espFolder = Instance.new("Folder")
-espFolder.Name = "NexvyrESPFolder"
-espFolder.Parent = screenGui
-
-function makeDraggable(guiObject, objectToMove, callback)
-    local dragging, dragInput, dragStart, startPos, moved = false, nil, nil, nil, false
-    local function isClickInput(input)
-        return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
-    end
-    guiObject.InputBegan:Connect(function(input)
-        if not isClickInput(input) then return end
-        local target = input.Target
-        if target and target ~= guiObject then
-            if target:IsA("GuiButton") or target:FindFirstAncestorOfClass("GuiButton") then return end
-        end
-        dragging = true; moved = false; dragStart = input.Position; startPos = objectToMove.Position
-    end)
-    guiObject.InputChanged:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-            dragInput = input
-        end
-    end)
-    UserInputService.InputChanged:Connect(function(input)
-        if input ~= dragInput or not dragging then return end
-        local delta = input.Position - dragStart
-        if delta.Magnitude > 6 then moved = true end
-        if moved then
-            objectToMove.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-        end
-    end)
-    UserInputService.InputEnded:Connect(function(input)
-        if not isClickInput(input) or not dragging then return end
-        dragging = false
-        if not moved and callback then callback() end
-    end)
-end
-
-NotifContainer = Instance.new("Frame")
-NotifContainer.Name = "NexvyrMinimalNotifs"
-NotifContainer.Size = UDim2.new(0, 300, 0.5, 0)
-NotifContainer.AnchorPoint = Vector2.new(1, 1)
-NotifContainer.Position = UDim2.new(1, -20, 1, -20)
-NotifContainer.BackgroundTransparency = 1
-NotifContainer.Parent = screenGui
-
-layout = Instance.new("UIListLayout", NotifContainer)
-layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
-layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
-layout.SortOrder = Enum.SortOrder.LayoutOrder
-layout.Padding = UDim.new(0, 8)
-
-function showBottomMessage(text)
-    if not NotificationsEnabled then return end
-end
-
-_load = loadstring or load
-_version = "1.6.68"
-uiFileName = "KevenHub_UI_" .. _version .. ".lua"
-timeFileName = "KevenHub_UI_" .. _version .. ".time"
-
-if not _load then
-    notify("KEVEN HUB", "Tu ejecutor no tiene loadstring/load.")
-    return
-end
-
-UI_MIRRORS = {
-    "https://cdn.jsdelivr.net/gh/Footagesus/WindUI@main/main.lua",
-    "https://raw.githubusercontent.com/Footagesus/WindUI/main/main.lua",
-    "https://github.com/Footagesus/WindUI/releases/latest/download/main.lua",
-    "https://cdn.statically.io/gh/Footagesus/WindUI/main/main.lua",
-    "https://github.com/Footagesus/WindUI/raw/main/main.lua",
-}
-
-function httpGetTexto(url)
-    local ok, res = pcall(function() return game:HttpGet(url) end)
-    if ok and type(res) == "string" and #res > 2000 then return res end
-
-    local ok2, res2 = pcall(function() return game:HttpGet(url, true) end)
-    if ok2 and type(res2) == "string" and #res2 > 2000 then return res2 end
-
-    local okReq, reqRes = pcall(function()
-        if syn and syn.request then
-            return syn.request({ Url = url, Method = "GET" }).Body
-        elseif http_request then
-            return http_request({ Url = url, Method = "GET" }).Body
-        elseif request then
-            return request({ Url = url, Method = "GET" }).Body
-        end
-    end)
-    if okReq and type(reqRes) == "string" and #reqRes > 2000 then return reqRes end
-
-    return nil
-end
-
-function construirDesdeCodigo(code)
-    if type(code) ~= "string" or #code < 2000 then return nil, "respuesta vacía" end
-    if not string.find(code, "CreateWindow", 1, true) then return nil, "no parece ser WindUI" end
-    local fn, err = _load(code)
-    if not fn then return nil, "loadstring falló: " .. tostring(err) end
-    local okRun, res = pcall(fn)
-    if not okRun then return nil, "error al ejecutar: " .. tostring(res) end
-    if type(res) ~= "table" then return nil, "la librería no devolvió tabla" end
-    return res
-end
-
-cargado = false
-erroresCarga = {}
-
-if type(getgenv().WindUI) == "table" then
-    WindUI = getgenv().WindUI
-    cargado = true
-end
-
-if not cargado and isfile and readfile and isfile(uiFileName) then
-    local okRead, code = pcall(readfile, uiFileName)
-    if okRead and code then
-        local lib, err = construirDesdeCodigo(code)
-        if lib then
-            WindUI = lib
-            cargado = true
-        else
-            pcall(function() if delfile then delfile(uiFileName) end end)
-            table.insert(erroresCarga, "cache roto -> " .. tostring(err))
-        end
-    end
-end
-
-if not cargado then
-    for _, url in ipairs(UI_MIRRORS) do
-        if cargado then break end
-        local code = httpGetTexto(url)
-        if code then
-            local lib, err = construirDesdeCodigo(code)
-            if lib then
-                WindUI = lib
-                cargado = true
-                if writefile then
-                    pcall(writefile, uiFileName, code)
-                    pcall(writefile, timeFileName, tostring(os.time()))
-                end
-            else
-                table.insert(erroresCarga, url .. " -> " .. tostring(err))
-            end
-        else
-            table.insert(erroresCarga, url .. " -> sin respuesta")
-        end
-        task.wait(0.15)
-    end
-end
-
-if not cargado then
-    local api = httpGetTexto("https://api.github.com/repos/Footagesus/WindUI/releases/latest")
-    local tag = api and api:match('"tag_name"%s*:%s*"([^"]+)"')
-    if tag then
-        local url = "https://github.com/Footagesus/WindUI/releases/download/" .. tag .. "/main.lua"
-        local code = httpGetTexto(url)
-        if code then
-            local lib, err = construirDesdeCodigo(code)
-            if lib then
-                WindUI = lib
-                cargado = true
-                if writefile then
-                    pcall(writefile, uiFileName, code)
-                    pcall(writefile, timeFileName, tostring(os.time()))
-                end
-            else
-                table.insert(erroresCarga, url .. " -> " .. tostring(err))
-            end
-        else
-            table.insert(erroresCarga, url .. " -> sin respuesta")
-        end
-    end
-end
-
-if not cargado or type(WindUI) ~= "table" then
-    notify("KEVEN HUB", "No se pudo cargar la interfaz. Revisa conexión o ejecutor.")
-    for _, e in ipairs(erroresCarga) do warn("[WindUI] " .. e) end
-    return
-end
-
-okWindow, Window = pcall(function()
-    return WindUI:CreateWindow({
-        Title = "KEVEN HUB",
-        Author = "KEVEN HUB",
-        Folder = "Nexvyr_WindUI",
-        Acrylic = false,
-        Transparent = false,
-        NewElements = true,
-        HideSearchBar = false,
-        Background = "rbxthumb://type=Asset&id=7607741428&w=420&h=420",
-        BackgroundImageTransparency = 0.35,
-        OpenButton = {
-            Title = "KEVEN HUB",
-            Icon = "rbxthumb://type=Asset&id=118232139384203&w=420&h=420",
-            IconSize = 9,
-            CornerRadius = UDim.new(1),
-            StrokeThickness = 2,
-            Enabled = true,
-            Draggable = true,
-            Scale = 0.82,
-            Color = ColorSequence.new(Color3.fromHex("#110070"), Color3.fromHex("#300364"))
-        },
-        Topbar = { Height = 44, ButtonsType = "Default" }
-    })
-end)
-
-if not okWindow or not Window then
-    notify("KEVEN HUB", "Error creando la ventana: " .. tostring(Window))
-    return
-end
-
-rainbowEnabled = true
-rainbowHue = 0
-rainbowLabels = {}
-rainbowGradients = {}
-rainbowLastScan = 0
-
-function rainbowHasTitleInside(obj)
-    for _, sub in ipairs(obj:GetDescendants()) do
-        if (sub:IsA("TextLabel") or sub:IsA("TextButton")) and sub.Text == "KEVEN HUB" then
-            return true
-        end
-    end
-    return false
-end
-
-function rainbowScan()
-    for label in pairs(rainbowLabels) do
-        if not label.Parent then rainbowLabels[label] = nil end
-    end
-    for grad in pairs(rainbowGradients) do
-        if not grad.Parent then rainbowGradients[grad] = nil end
-    end
-
-    local roots = {}
-    local pg = player:FindFirstChild("PlayerGui")
-    if pg then table.insert(roots, pg) end
-    local okcg, cg = pcall(function() return game:GetService("CoreGui") end)
-    if okcg and cg then table.insert(roots, cg) end
-
-    for _, root in ipairs(roots) do
-        for _, d in ipairs(root:GetDescendants()) do
-            if (d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox")) and d.Text == "KEVEN HUB" then
-                rainbowLabels[d] = true
-            elseif d:IsA("UIGradient") then
-                local parent = d.Parent
-                if parent and rainbowHasTitleInside(parent) then
-                    rainbowGradients[d] = true
-                end
-            end
-        end
-    end
-end
-
-rainbowScan()
-
-RunService.RenderStepped:Connect(function(dt)
-    if not rainbowEnabled then return end
-    rainbowHue = (rainbowHue + dt * 0.35) % 1
-
-    local now = os.clock()
-    if now - rainbowLastScan > 2 then
-        rainbowLastScan = now
-        rainbowScan()
-    end
-
-    local c1 = Color3.fromHSV(rainbowHue, 1, 1)
-    local c2 = Color3.fromHSV((rainbowHue + 0.12) % 1, 1, 1)
-
-    for label in pairs(rainbowLabels) do
-        if label.Parent then label.TextColor3 = c1 end
-    end
-    for grad in pairs(rainbowGradients) do
-        if grad.Parent then grad.Color = ColorSequence.new(c1, c2) end
-    end
-end)
-
-MainSection = Window:Section({ Title = "Funciones Principales", Icon = "solar:star-bold", Opened = true })
-TrollSection = Window:Section({ Title = "Configs & Extra", Icon = "solar:widget-bold", Opened = true })
-OwnersSection = Window:Section({ Title = "Owners", Icon = "solar:crown-bold" })
-
-Tabs = {
-    Inicio = MainSection:Tab({ Title = "Inicio", Icon = "solar:home-bold" }),
-    Aim = MainSection:Tab({ Title = "Aimbot", Icon = "solar:target-bold" }),
-    Vis = MainSection:Tab({ Title = "Visuales", Icon = "solar:eye-bold" }),
-    Farm = MainSection:Tab({ Title = "AutoFarm", Icon = "solar:dollar-bold" }),
-    Fly = MainSection:Tab({ Title = "Fly", Icon = "solar:rocket-bold" }),
-    Speed = MainSection:Tab({ Title = "Speed", Icon = "solar:walking-bold" }),
-    Under = MainSection:Tab({ Title = "Under Map", Icon = "solar:layers-minimalistic-bold" }),
-    Estructuras = MainSection:Tab({ Title = "Estructuras", Icon = "solar:buildings-bold" }),
-    KillAll = MainSection:Tab({ Title = "Kill All", Icon = "solar:danger-triangle-bold" }),
-    RachaFarm = MainSection:Tab({ Title = "Racha Farm", Icon = "solar:flame-bold" }),
-    Animaciones = MainSection:Tab({ Title = "Animaciones", Icon = "solar:smile-circle-bold" }),
-    Sonidos = TrollSection:Tab({ Title = "Sonidos", Icon = "solar:speaker-bold" }),
-    Guardado = TrollSection:Tab({ Title = "Guardado", Icon = "solar:diskette-bold" }),
-    Music = TrollSection:Tab({ Title = "Música", Icon = "solar:music-note-2-bold" }),
-    Fondos = TrollSection:Tab({ Title = "Fondos", Icon = "solar:gallery-bold" }),
-    Emotes = TrollSection:Tab({ Title = "Emotes", Icon = "solar:emoji-funny-circle-bold" }),
-    Items = TrollSection:Tab({ Title = "Items", Icon = "solar:crown-star-bold" }),
-    Com = TrollSection:Tab({ Title = "Comunidad", Icon = "solar:chat-line-bold" }),
-    Owners = OwnersSection:Tab({ Title = "Owners", Icon = "solar:crown-bold" }),
-    Avisos = OwnersSection:Tab({ Title = "Avisos", Icon = "solar:shield-warning-bold" }),
-    Update = OwnersSection:Tab({ Title = "Update", Icon = "solar:cloud-download-bold" })
-}
-
-COLORES_NEUTROS = {
-    ["White"] = true,
-    ["Medium stone grey"] = true,
-    ["Medium Stone Grey"] = true,
-    ["Really black"] = true,
-    ["Really Black"] = true,
-    ["Institutional white"] = true,
-    ["Institutional White"] = true,
-    ["Ghost grey"] = true,
-    ["Ghost Grey"] = true,
-}
-
-function esColorVerde(c)
-    if typeof(c) ~= "Color3" then return false end
-    return c.G >= 0.55 and c.G > c.R and c.G > c.B and (c.G - c.R) >= 0.15 and (c.G - c.B) >= 0.15
-end
-
-function guiTieneVerde(obj)
-    if not obj then return false end
-    local okBg, bg = pcall(function() return obj.BackgroundColor3 end)
-    if okBg and bg and esColorVerde(bg) then return true end
-    if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
-        local okT, tc = pcall(function() return obj.TextColor3 end)
-        if okT and tc and esColorVerde(tc) then return true end
-    end
-    if obj:IsA("ImageLabel") or obj:IsA("ImageButton") then
-        local okI, ic = pcall(function() return obj.ImageColor3 end)
-        if okI and ic and esColorVerde(ic) then return true end
-    end
-    return false
-end
-
-function contenedorTieneVerde(container)
-    if not container then return false end
-    for _, desc in ipairs(container:GetDescendants()) do
-        if desc:IsA("GuiObject") and guiTieneVerde(desc) then
-            return true
-        end
-        if desc:IsA("Highlight") then
-            if esColorVerde(desc.FillColor) or esColorVerde(desc.OutlineColor) then
-                return true
-            end
-        end
-        if desc:IsA("ParticleEmitter") then
-            local ok, cs = pcall(function() return desc.Color end)
-            if ok and cs then
-                local c0 = cs.Keypoints and cs.Keypoints[1] and cs.Keypoints[1].Value
-                if c0 and esColorVerde(c0) then return true end
-            end
-        end
-        if desc:IsA("PointLight") or desc:IsA("SpotLight") then
-            local ok, c = pcall(function() return desc.Color end)
-            if ok and esColorVerde(c) then return true end
-        end
-        if desc:IsA("BillboardGui") then
-            for _, sub in ipairs(desc:GetDescendants()) do
-                if sub:IsA("GuiObject") and guiTieneVerde(sub) then return true end
-            end
-        end
-    end
-    return false
-end
-
-marcaAliadoCache = {}
-MARCA_CACHE_TTL = 1.0
-
-function invalidarMarcaAliado(targetPlayer)
-    if targetPlayer then marcaAliadoCache[targetPlayer] = nil end
-end
-
-ATTRS_ALIADO = {
-    "IsAlly","Ally","AllyMarker","isAlly","is_ally","ally",
-    "Teammate","isTeammate","is_teammate","IsTeammate",
-    "Friendly","isFriendly","IsFriendly","is_friendly"
-}
-
-function tieneMarcaAliado(targetPlayer)
-    if not targetPlayer then return false end
-    local now = os.clock()
-    local cached = marcaAliadoCache[targetPlayer]
-    if cached and (now - cached.time) < MARCA_CACHE_TTL then
-        return cached.value
-    end
-
-    local resultado = false
-    local char = targetPlayer.Character
-
-    for _, attrName in ipairs(ATTRS_ALIADO) do
-        local v1 = targetPlayer:GetAttribute(attrName)
-        if v1 == true or v1 == "true" or v1 == "Ally" or v1 == "ally" then
-            resultado = true; break
-        end
-        if char then
-            local v2 = char:GetAttribute(attrName)
-            if v2 == true or v2 == "true" or v2 == "Ally" or v2 == "ally" then
-                resultado = true; break
-            end
-        end
-    end
-
-    if not resultado then
-        local myAttr = player:GetAttribute("Team") or player:GetAttribute("team")
-        local otherAttr = targetPlayer:GetAttribute("Team") or targetPlayer:GetAttribute("team")
-        if myAttr ~= nil and otherAttr ~= nil and myAttr ~= "" and otherAttr ~= "" and myAttr == otherAttr then
-            resultado = true
-        end
-    end
-
-    if not resultado and char then
-        local head = char:FindFirstChild("Head")
-        if head then
-            for _, child in ipairs(head:GetChildren()) do
-                if child:IsA("BillboardGui") and contenedorTieneVerde(child) then resultado = true; break end
-                if child:IsA("Highlight") and (esColorVerde(child.FillColor) or esColorVerde(child.OutlineColor)) then resultado = true; break end
-                if child:IsA("Attachment") and contenedorTieneVerde(child) then resultado = true; break end
-            end
-        end
-    end
-
-    if not resultado and char then
-        local hrp = char:FindFirstChild("HumanoidRootPart")
-        if hrp then
-            for _, child in ipairs(hrp:GetChildren()) do
-                if child:IsA("BillboardGui") and contenedorTieneVerde(child) then resultado = true; break end
-                if child:IsA("Attachment") and contenedorTieneVerde(child) then resultado = true; break end
-                if child:IsA("Highlight") and (esColorVerde(child.FillColor) or esColorVerde(child.OutlineColor)) then resultado = true; break end
-            end
-        end
-    end
-
-    if not resultado and char then
-        for _, child in ipairs(char:GetChildren()) do
-            if child:IsA("Highlight") then
-                if esColorVerde(child.FillColor) or esColorVerde(child.OutlineColor) then resultado = true; break end
-            end
-        end
-    end
-
-    if not resultado and char then
-        local head = char:FindFirstChild("Head")
-        local hrp = char:FindFirstChild("HumanoidRootPart")
-        if head and contenedorTieneVerde(head) then resultado = true end
-        if not resultado and hrp and contenedorTieneVerde(hrp) then resultado = true end
-    end
-
-    marcaAliadoCache[targetPlayer] = { value = resultado, time = now }
-    return resultado
-end
-
-function isEnemy(targetPlayer)
-    if not targetPlayer or targetPlayer == player then return false end
-
-    if tieneMarcaAliado(targetPlayer) then return false end
-
-    if not teamCheckEnabled then return true end
-
-    local myColorName = player.TeamColor and player.TeamColor.Name or "White"
-    local otherColorName = targetPlayer.TeamColor and targetPlayer.TeamColor.Name or "White"
-    local myColorNeutral = COLORES_NEUTROS[myColorName] == true
-    local otherColorNeutral = COLORES_NEUTROS[otherColorName] == true
-    if not myColorNeutral and not otherColorNeutral then
-        if player.TeamColor == targetPlayer.TeamColor then
-            return false
-        else
-            return true
-        end
-    end
-
-    if player.Team ~= nil and targetPlayer.Team ~= nil then
-        if player.Team == targetPlayer.Team then return false end
-        return true
-    end
-
-    local myAttr = player:GetAttribute("Team") or player:GetAttribute("team")
-    local otherAttr = targetPlayer:GetAttribute("Team") or targetPlayer:GetAttribute("team")
-    if myAttr ~= nil and otherAttr ~= nil and myAttr ~= "" and otherAttr ~= "" then
-        return myAttr ~= otherAttr
-    end
-
-    return true
-end
-
-function esCompaneroDeEquipo(targetPlayer)
-    if not targetPlayer or targetPlayer == player then return true end
-
-    local myColor = player.TeamColor
-    local otherColor = targetPlayer.TeamColor
-    if myColor and otherColor then
-        local myName = myColor.Name
-        local otherName = otherColor.Name
-        local myNeutral = COLORES_NEUTROS[myName] == true
-        local otherNeutral = COLORES_NEUTROS[otherName] == true
-        if not myNeutral and not otherNeutral then
-            return myColor == otherColor
-        end
-    end
-
-    if player.Team and targetPlayer.Team then
-        return player.Team == targetPlayer.Team
-    end
-
-    local myAttr = player:GetAttribute("Team") or player:GetAttribute("team")
-    local otherAttr = targetPlayer:GetAttribute("Team") or targetPlayer:GetAttribute("team")
-    if myAttr and otherAttr and myAttr ~= "" and otherAttr ~= "" then
-        return myAttr == otherAttr
-    end
-
-    return false
-end
-
-function estaEnLobby()
-    local char = player.Character
-    if not char then return true end
-    if char:FindFirstChildOfClass("ForceField") then return true end
-    if player.Team then
-        local tName = string.lower(player.Team.Name)
-        if string.find(tName, "lobby") or string.find(tName, "spectat") or string.find(tName, "espectador") or string.find(tName, "menu") or string.find(tName, "dead") then
-            return true
-        end
-    end
-    return false
-end
-
-function IsInMatchStrict()
-    local gui = player:FindFirstChild("PlayerGui")
-    if not gui then return false end
-    local main = gui:FindFirstChild("Main") or gui
-
-    local gameFrame = main:FindFirstChild("MainGameFrame")
-    if not gameFrame or not gameFrame.Visible then return false end
-
-    local score = gameFrame:FindFirstChild("IngameScore")
-    local timer = score and score:FindFirstChild("Timer")
-    if not timer then return false end
-    if not (timer:IsA("TextLabel") or timer:IsA("TextButton") or timer:IsA("TextBox")) then
-        return false
-    end
-
-    local txt = tostring(timer.Text or ""):gsub("%s", "")
-    if txt == "" then return false end
-    if string.find(txt, "-") then return false end
-    if txt == "0:00" or txt == "00:00" or txt == "0:0" then return false end
-
-    return txt:match("^%d+:%d%d$") ~= nil
-end
-
-function IsInMatchOrLoading()
-    local gui = player:FindFirstChild("PlayerGui")
-    if not gui then return false end
-    local main = gui:FindFirstChild("Main") or gui
-    local gameFrame = main:FindFirstChild("MainGameFrame")
-    if not gameFrame or not gameFrame.Visible then return false end
-
-    local gameAttr = player:GetAttribute("Game")
-    if gameAttr == nil or gameAttr == "" then return false end
-
-    return true
-end
-
-function esEnemigoValido(targetPlayer)
-    if not targetPlayer or targetPlayer == player then return false end
-    if not isEnemy(targetPlayer) then return false end
-    local char = targetPlayer.Character
-    if not char then return false end
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    if not hum or hum.Health <= 0 then return false end
-    if char:FindFirstChildOfClass("ForceField") then return false end
-    if targetPlayer.Team then
-        local tName = string.lower(targetPlayer.Team.Name)
-        if string.find(tName, "lobby") or string.find(tName, "spectat") or string.find(tName, "espectador") or string.find(tName, "menu") or string.find(tName, "dead") then
-            return false
-        end
-    end
-    return true
-end
-
-function esCuchillo(item)
-    if not item or not item:IsA("Tool") then return false end
-    if item:FindFirstChild("Slash") or item:FindFirstChild("SlashStart") then return true end
-    local nombre = string.lower(item.Name)
-    if string.find(nombre, "knife") or string.find(nombre, "cuchillo") or string.find(nombre, "dagger") then return true end
-    return false
-end
-
-function esPistola(item)
-    if not item or not item:IsA("Tool") then return false end
-    if item:FindFirstChild("Throw", true) or item:FindFirstChild("KnifeClient", true) or item:FindFirstChild("KnifeServer", true) then return false end
-    if esCuchillo(item) then return false end
-    local nombre = string.lower(item.Name)
-    local ignorar = {"combat", "fist", "wallet", "phone", "punch", "boombox", "radio", "knife", "blade", "cuchillo", "dagger", "kunai", "sword", "toy", "juguete", "pizza", "burger", "teddy", "balloon", "drink", "food", "delete"}
-    for _, palabra in ipairs(ignorar) do if string.find(nombre, palabra) then return false end end
-    return true
-end
-
-function obtenerPistola()
-    local char = player.Character
-    if not char then return nil end
-    local backpack = player:FindFirstChildOfClass("Backpack")
-    if char then for _, item in ipairs(char:GetChildren()) do if esPistola(item) then return item end end end
-    if backpack then for _, item in ipairs(backpack:GetChildren()) do if esPistola(item) then return item end end end
-    return nil
-end
-
-function estaRecargando(arma)
-    if not arma or not arma:IsA("Tool") then return false end
-
-    for _, name in ipairs({"Reloading", "IsReloading", "reloading", "isReloading", "Reload", "reload"}) do
-        local v = arma:GetAttribute(name)
-        if v == true or v == "true" then return true end
-    end
-
-    for _, child in ipairs(arma:GetChildren()) do
-        if child:IsA("BoolValue") and child.Value == true then
-            local n = string.lower(child.Name)
-            if string.find(n, "reload") or string.find(n, "recarg") then
-                return true
-            end
-        end
-    end
-
-    local char = player.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if hum then
-        for _, track in ipairs(hum:GetPlayingAnimationTracks()) do
-            local animId = track.Animation and track.Animation.AnimationId or ""
-            if string.find(string.lower(animId), "reload") then
-                return true
-            end
-        end
-    end
-
-    for _, s in ipairs(arma:GetDescendants()) do
-        if s:IsA("Sound") and s.Playing then
-            local n = string.lower(s.Name)
-            if string.find(n, "reload") or string.find(n, "recarg") then
-                return true
-            end
-        end
-    end
-
-    return false
-end
-
-for _, p in ipairs(Players:GetPlayers()) do
-    if p ~= player then
-        p.CharacterAdded:Connect(function() invalidarMarcaAliado(p) end)
-    end
-end
-Players.PlayerAdded:Connect(function(p)
-    if p ~= player then
-        p.CharacterAdded:Connect(function() invalidarMarcaAliado(p) end)
-    end
-end)
-Players.PlayerRemoving:Connect(function(p) invalidarMarcaAliado(p) end)
-player.CharacterAdded:Connect(function() for p in pairs(marcaAliadoCache) do marcaAliadoCache[p] = nil end end)
-
-ConnectionManager = {}
-ConnectionManager.__index = ConnectionManager
-
-function ConnectionManager.new() return setmetatable({ Items = {} }, ConnectionManager) end
-function ConnectionManager:Add(task) self.Items[#self.Items + 1] = task; return task end
-function ConnectionManager:Cleanup()
-    for i = #self.Items, 1, -1 do
-        local item = self.Items[i]
-        self.Items[i] = nil
-        local t = typeof(item)
-        if t == "RBXScriptConnection" then pcall(function() item:Disconnect() end)
-        elseif t == "Instance" then pcall(function() item:Destroy() end)
-        elseif t == "function" then pcall(item) end
-    end
-end
-
--- ================= HITBOX (caja unica, estilo clasico) =================
-hitboxCajas = setmetatable({}, { __mode = "k" })
-
-function limpiarHitboxChar(char)
-    if not char then return end
-    local caja = hitboxCajas[char]
-    if caja then
-        if caja.Parent then pcall(function() caja:Destroy() end) end
-        hitboxCajas[char] = nil
-    end
-end
-
-function limpiarHitboxes()
-    for _, p in ipairs(Players:GetPlayers()) do
-        limpiarHitboxChar(p.Character)
-    end
-    table.clear(hitboxCajas)
-end
-
-function crearHitbox(char, size, inv, color, nombre)
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    if not hrp then return nil end
-    local caja = Instance.new("Part")
-    caja.Name = nombre or "Cuerpo"
-    caja.Size = Vector3.new(size, size * 1.35, size)
-    caja.Transparency = inv and 1 or 0.5
-    caja.Color = color or Color3.fromRGB(255, 0, 0)
-    caja.Material = Enum.Material.SmoothPlastic
-    caja.CanCollide = false
-    caja.CanTouch = false
-    caja.CanQuery = true
-    caja.Massless = true
-    caja.CastShadow = false
-    caja.Anchored = false
-    caja.CFrame = hrp.CFrame
-    caja.Parent = char
-
-    local weld = Instance.new("WeldConstraint")
-    weld.Part0 = hrp
-    weld.Part1 = caja
-    weld.Parent = caja
-
-    hitboxCajas[char] = caja
-    return caja
-end
-
-task.spawn(function()
-    while task.wait(0.2) do
-        if not (hitboxEnabled or hitboxBigEnabled) then
-            if next(hitboxCajas) then limpiarHitboxes() end
-            continue
-        end
-
-        if not IsInMatchStrict() then continue end
-
-        local usarGrande = hitboxBigEnabled
-        local size = usarGrande and hitboxBigSize or hitboxSize
-        local inv = usarGrande and hitboxBigInvisible or hitboxInvisible
-        local col = usarGrande and hitboxBigColor or hitboxColor
-
-        for _, p in ipairs(Players:GetPlayers()) do
-            local c = p.Character
-            if c then
-                if p ~= player and esEnemigoValido(p) then
-                    local caja = hitboxCajas[c]
-                    if not caja or not caja.Parent then
-                        caja = crearHitbox(c, size, inv, col, hitboxNombre)
-                    end
-                    if caja then
-                        local tamano = Vector3.new(size, size * 1.35, size)
-                        if caja.Size ~= tamano then pcall(function() caja.Size = tamano end) end
-                        local trans = inv and 1 or 0.5
-                        if caja.Transparency ~= trans then pcall(function() caja.Transparency = trans end) end
-                        if caja.Color ~= col then pcall(function() caja.Color = col end) end
-                        if caja.Name ~= hitboxNombre then pcall(function() caja.Name = hitboxNombre end) end
-                    end
-                elseif hitboxCajas[c] then
-                    limpiarHitboxChar(c)
-                end
-            end
-        end
-    end
-end)
-
-Players.PlayerRemoving:Connect(function(p)
-    limpiarHitboxChar(p.Character)
-end)
-
-Players.PlayerAdded:Connect(function(p)
-    p.CharacterRemoving:Connect(function() limpiarHitboxChar(p.Character) end)
-end)
-
-PadZoneConfig = {
-    ["Right Platforms"] = {
-        ["1v1"] = { ZoneName = "PadZone1", MainPad = "Pad1", AltPad = "Pad2" },
-        ["2v2"] = { ZoneName = "PadZone2", MainPad = "Pad1", AltPad = "Pad2" },
-        ["3v3"] = { ZoneName = "PadZone3", MainPad = "Pad1", AltPad = "Pad2" },
-        ["4v4"] = { ZoneName = "PadZone4", MainPad = "Pad1", AltPad = "Pad2" }
-    },
-    ["Left Platforms"] = {
-        ["1v1"] = { ZoneName = "PadZone5", MainPad = "Pad1", AltPad = "Pad2" },
-        ["2v2"] = { ZoneName = "PadZone6", MainPad = "Pad1", AltPad = "Pad2" },
-        ["3v3"] = { ZoneName = "PadZone7", MainPad = "Pad1", AltPad = "Pad2" },
-        ["4v4"] = { ZoneName = "PadZone8", MainPad = "Pad1", AltPad = "Pad2" }
-    }
-}
-
-AutoTeleportMainAlt = {}
-AutoTeleportMainAlt.__index = AutoTeleportMainAlt
-
-function AutoTeleportMainAlt.new()
-    return setmetatable({
-        Running = false, Connections = ConnectionManager.new(), Acc = 0, TickInterval = 0.5,
-        ActiveRole = nil, DuelType = "1v1", PlatformRow = "Right Platforms",
-        LastTeleport = 0, LastVote = 0, LastCancel = 0,
-        TeleportCooldown = 0.5, VoteCooldown = 1, CancelCooldown = 1,
-        VotedMap = nil, HighlightedPad = nil, PadColors = {}, ManualHold = false,
-    }, AutoTeleportMainAlt)
-end
-
-function AutoTeleportMainAlt:GetActiveRole()
-    if self.ActiveRole == "Main" then return "Main" end
-    if self.ActiveRole == "Alt" then return "Alt" end
-    return nil
-end
-
-function AutoTeleportMainAlt:GetRoot()
-    local char = player.Character
-    if not char then return nil end
-    local root = char:FindFirstChild("HumanoidRootPart")
-    if root and root:IsA("BasePart") then return root end
-    return nil
-end
-
-function AutoTeleportMainAlt:GetHumanoid()
-    local char = player.Character
-    return char and char:FindFirstChildOfClass("Humanoid") or nil
-end
-
-function AutoTeleportMainAlt:Attr(name)
-    local v = player:GetAttribute(name)
-    if typeof(v) == "string" and v ~= "" then return v end
-    return nil
-end
-
-function AutoTeleportMainAlt:Snapshot()
-    local gameAttr = self:Attr("Game")
-    local mapAttr = self:Attr("Map")
-    local char = player.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    local alive = hum ~= nil and hum.Health > 0 and root ~= nil
-    return { Game = gameAttr, Map = mapAttr, InGame = gameAttr ~= nil, InMap = gameAttr ~= nil and mapAttr ~= nil, Alive = alive }
-end
-
-function AutoTeleportMainAlt:IsOnMatch()
-    local s = self:Snapshot()
-    return s and s.InGame == true and s.InMap ~= true and s.Alive
-end
-
-function AutoTeleportMainAlt:IsQueued() return self:Snapshot().InGame == true end
-
-function AutoTeleportMainAlt:ResolvePad(role)
-    local rowConfig = PadZoneConfig[self.PlatformRow] or PadZoneConfig["Right Platforms"]
-    local cfg = rowConfig[self.DuelType] or rowConfig["1v1"]
-    local padZones = workspace:FindFirstChild("PadZones")
-    if not padZones then return nil end
-    local zone = padZones:FindFirstChild(cfg.ZoneName)
-    if not zone then return nil end
-    local padName = (role == "Alt") and cfg.AltPad or cfg.MainPad
-    local holder = zone:FindFirstChild(padName)
-    if not holder then return nil end
-    local pad = holder:FindFirstChild("Pad")
-    if pad and pad:IsA("BasePart") then return pad end
-    return nil
-end
-
-function AutoTeleportMainAlt:IsOnPad(pad)
-    if not pad then return false end
-    local root = self:GetRoot()
-    if not root then return false end
-    local rel = pad.CFrame:PointToObjectSpace(root.Position)
-    local half = pad.Size / 2
-    return math.abs(rel.X) <= half.X + 0.5 and math.abs(rel.Z) <= half.Z + 0.5 and rel.Y >= -(half.Y + 6) and rel.Y <= half.Y + 14
-end
-
-function AutoTeleportMainAlt:MarkPad(pad, isAlt)
-    if not pad then self:UnmarkPad(); return end
-    if self.HighlightedPad == pad then return end
-    self:UnmarkPad()
-    self.HighlightedPad = pad
-    self.PadColors[pad] = { Color = pad.Color, Transparency = pad.Transparency }
-    pcall(function()
-        pad.Color = isAlt and Color3.fromRGB(255, 70, 70) or Color3.fromRGB(70, 145, 255)
-        pad.Transparency = 0.5
-    end)
-end
-
-function AutoTeleportMainAlt:UnmarkPad()
-    if self.HighlightedPad and self.PadColors[self.HighlightedPad] then
-        local pad = self.HighlightedPad
-        local saved = self.PadColors[pad]
-        pcall(function()
-            if pad.Parent then
-                pad.Color = saved.Color
-                pad.Transparency = saved.Transparency
-            end
-        end)
-    end
-    self.HighlightedPad = nil
-end
-
-function AutoTeleportMainAlt:FindVoteRemote()
-    local pkgs = ReplicatedStorage:FindFirstChild("Packages")
-    local net = pkgs and pkgs:FindFirstChild("Networking")
-    local r = net and net:FindFirstChild("RF/Voting/Vote")
-    if r and r:IsA("RemoteFunction") then return r end
-    return nil
-end
-
-function AutoTeleportMainAlt:FindVisibleMapVote()
-    local pg = player:FindFirstChild("PlayerGui")
-    local main = pg and pg:FindFirstChild("Main")
-    local mv = main and main:FindFirstChild("MapVoting")
-    local holder = mv and mv:FindFirstChild("VotingHolder")
-    if not holder then return nil end
-    for _, b in ipairs(holder:GetChildren()) do
-        if b:IsA("ImageButton") and b.Visible and b.Name ~= "" then return b.Name end
-    end
-    return nil
-end
-
-function AutoTeleportMainAlt:VoteMap()
-    local s = self:Snapshot()
-    if not self:IsOnMatch() then return end
-    if self.VotedMap == s.Game then return end
-    local now = os.clock()
-    if now - (self.LastVote or 0) < self.VoteCooldown then return end
-    self.LastVote = now
-    local target = self:FindVisibleMapVote()
-    local rf = self:FindVoteRemote()
-    if not (target and rf) then return end
-    self.VotedMap = s.Game
-    pcall(function() rf:InvokeServer(target) end)
-end
-
-function AutoTeleportMainAlt:FindSetStateRemote()
-    local pkgs = ReplicatedStorage:FindFirstChild("Packages")
-    local net = pkgs and pkgs:FindFirstChild("Networking")
-    local r = net and net:FindFirstChild("RE/Match/SetStatePlr")
-    if r and r:IsA("RemoteEvent") then return r end
-    return nil
-end
-
-function AutoTeleportMainAlt:CancelQueue()
-    local now = os.clock()
-    if now - (self.LastCancel or 0) < self.CancelCooldown then return end
-    local ev = self:FindSetStateRemote()
-    if not ev then return end
-    self.LastCancel = now
-    pcall(function() ev:FireServer("REMOVE") end)
-end
-
-function AutoTeleportMainAlt:HideGameFrame()
-    local pg = player:FindFirstChild("PlayerGui")
-    local main = pg and pg:FindFirstChild("Main")
-    local mgf = main and main:FindFirstChild("MainGameFrame")
-    if mgf and mgf:IsA("GuiObject") then pcall(function() mgf.Visible = false end) end
-end
-
-function AutoTeleportMainAlt:HoldCenter()
-    local hum = self:GetHumanoid()
-    local root = self:GetRoot()
-    if hum and root then pcall(function() hum:MoveTo(root.Position) end) end
-end
-
-function AutoTeleportMainAlt:Teleport(pad)
-    if not pad then return end
-    local root = self:GetRoot()
-    local hum = self:GetHumanoid()
-    if not (root and hum) then return end
-    pcall(function()
-        root.AssemblyAngularVelocity = Vector3.zero
-        root.AssemblyLinearVelocity = Vector3.zero
-        self:CancelQueue()
-        self:HideGameFrame()
-        hum:MoveTo(pad.Position)
-    end)
-end
-
-function AutoTeleportMainAlt:Process()
-    if not self.Running then return end
-    local s = self:Snapshot()
-    if s.InGame then
-        self:UnmarkPad(); self:HoldCenter(); self:VoteMap(); return
-    end
-    local role = self:GetActiveRole()
-    if not role then self:UnmarkPad(); return end
-    local pad = self:ResolvePad(role)
-    self:MarkPad(pad, role == "Alt")
-    if not pad then return end
-    if self:IsOnPad(pad) then return end
-    local now = os.clock()
-    if not self.ManualHold and now - (self.LastTeleport or 0) < self.TeleportCooldown then return end
-    self.LastTeleport = now
-    self:Teleport(pad)
-end
-
-function AutoTeleportMainAlt:Kick() if self.Running then self:Process() end end
-
-function AutoTeleportMainAlt:Start()
-    if self.Running then return end
-    self.Running = true
-    self.Acc = 0; self.LastTeleport = 0; self.LastVote = 0; self.LastCancel = 0
-    self.Connections:Add(player:GetAttributeChangedSignal("Game"):Connect(function() task.defer(function() if self.Running then self:Process() end end) end))
-    self.Connections:Add(player:GetAttributeChangedSignal("Map"):Connect(function() task.defer(function() if self.Running then self:Process() end end) end))
-    self.Connections:Add(player:GetAttributeChangedSignal("Team"):Connect(function() task.defer(function() if self.Running then self:Process() end end) end))
-    self.Connections:Add(RunService.Heartbeat:Connect(function(dt)
-        if not self.Running then return end
-        self.Acc = self.Acc + dt
-        if self.Acc >= self.TickInterval then self.Acc = 0; self:Process() end
-    end))
-    self:Process()
-end
-
-function AutoTeleportMainAlt:Stop()
-    if not self.Running then return end
-    self.Running = false
-    self.Connections:Cleanup()
-    self.Connections = ConnectionManager.new()
-    self:UnmarkPad()
-    self.VotedMap = nil
-end
-
-AutoTeleportMainAltInstance = AutoTeleportMainAlt.new()
-
-KILLALL_MOVE_SPEED               = 30
-KILLALL_APPROACH_DISTANCE        = 2.0
-KILLALL_APPROACH_TOLERANCE       = 0.35
-KILLALL_SWING_INTERVAL           = 0.3
-KILLALL_SAFE_GROUND_THRESHOLD    = 3
-KILLALL_STICK_MAX_TIME           = 1.8
-KILLALL_STICK_MAX_DISTANCE       = 20
-KILLALL_VOID_PROTECTION          = 15
-KILLALL_HEALTH_STALL_TIME        = 1.2
-KILLALL_TARGET_GRACE_TIME        = 1.2
-KILLALL_PITCH_DEGREES            = 90
-KILLALL_HEIGHT_OFFSET            = 1.9
-KILLALL_HIDE_DEPTH               = 4
-KILLALL_HIDE_DURATION            = 0.5
-KILLALL_KNIFE_RANGE_Y            = 6
-KILLALL_PREDICTION_TIME          = 0.08
-
-KILLALL_JITTER_AMPLITUDE         = 0.8
-KILLALL_JITTER_SWITCH_MIN        = 0.05
-KILLALL_JITTER_SWITCH_MAX        = 0.12
-KILLALL_JITTER_LERP_SPEED        = 25
-
-KILLALL_UNDERGROUND_DEPTH        = 2.5
-KILLALL_UNDERGROUND_TOLERANCE    = 1.5
-
-KILLALL_TRIGGER_RADIUS           = 5.0
-KILLALL_VALIDATION_TOLERANCE     = 1.0
-KILLALL_VALIDATION_FRAMES        = 3
-
-KILLALL_MAX_TARGET_DISTANCE      = 400
-KILLALL_CROSSHAIR_PRIORITY       = false
-KILLALL_REQUIRE_KNIFE            = true
-KILLALL_INSTANT_MODE             = false
-
-KillAll = {}
-KillAll.__index = KillAll
-
-function KillAll.new()
-    return setmetatable({
-        running = false,
-        connections = ConnectionManager.new(),
-        savedCollisions = {},
-        swingAccumulator = 0,
-        safePosition = nil,
-        sticking = false,
-        stickingStartTime = 0,
-        lastEnemyHealth = nil,
-        lastHealthChangeTime = 0,
-        lastTargetSeenTime = 0,
-        currentTarget = nil,
-        lockedTargetPlayer = nil,
-        lastStickTarget = nil,
-        lastStickTargetHum = nil,
-        hiding = false,
-        hidingUntil = 0,
-        targetFloor = nil,
-        targetFloorY = nil,
-        lastFloorTarget = nil,
-        inKnifeRangeNow = false,
-        forceDescent = false,
-        jitterSide = 1,
-        jitterCurrent = 0,
-        jitterNextSwitch = 0,
-        lastSetCFrame = nil,
-        validFrames = 0,
-        killActivated = false,
-        crossRoot = nil,
-        equipAt = 0,
-    }, KillAll)
-end
-
-function KillAll:DisableCollisions()
-    local char = player.Character
-    if not char then return end
-    for _, part in ipairs(char:GetDescendants()) do
-        if part:IsA("BasePart") and part.CanCollide then
-            if self.savedCollisions[part] == nil then
-                self.savedCollisions[part] = part.CanCollide
-            end
-            part.CanCollide = false
-        end
-    end
-end
-
-function KillAll:RestoreCollisions()
-    for part, value in pairs(self.savedCollisions) do
-        if part.Parent then
-            pcall(function() part.CanCollide = value end)
-        end
-    end
-    table.clear(self.savedCollisions)
-end
-
-function KillAll:GetRoot(p)
-    local char = p and p.Character
-    if not char then return nil end
-    local root = char:FindFirstChild("HumanoidRootPart")
-    if root and root:IsA("BasePart") then return root end
-    return nil
-end
-
-function KillAll:GetHumanoid(p)
-    local char = p and p.Character
-    return char and char:FindFirstChildOfClass("Humanoid") or nil
-end
-
-function KillAll:GetFloorY(targetRoot)
-    local hum = targetRoot.Parent and targetRoot.Parent:FindFirstChildOfClass("Humanoid")
-    local hip = hum and tonumber(hum.HipHeight) or 2
-    return targetRoot.Position.Y - hip - targetRoot.Size.Y / 2
-end
-
-function KillAll:GetPlatformFloorY(targetRoot)
-    if not targetRoot then return nil end
-    if self.lastFloorTarget == targetRoot and self.targetFloorY then
-        return self.targetFloorY
-    end
-    local params = RaycastParams.new()
-    params.FilterType = Enum.RaycastFilterType.Exclude
-    params.FilterDescendantsInstances = { player.Character, targetRoot.Parent }
-    local origin = targetRoot.Position + Vector3.new(0, 3, 0)
-    local result = workspace:Raycast(origin, Vector3.new(0, -500, 0), params)
-    if result then
-        self.targetFloorY = result.Position.Y
-        self.lastFloorTarget = targetRoot
-        return self.targetFloorY
-    end
-    self.targetFloorY = self:GetFloorY(targetRoot)
-    self.lastFloorTarget = targetRoot
-    return self.targetFloorY
-end
-
-function KillAll:IsInKnifeRange(myRoot, targetRoot)
-    if not myRoot or not targetRoot then return false end
-    local delta = targetRoot.Position - myRoot.Position
-    local horizontal = Vector3.new(delta.X, 0, delta.Z).Magnitude
-    local vertical = math.abs(delta.Y)
-    return horizontal <= (KILLALL_APPROACH_DISTANCE + KILLALL_APPROACH_TOLERANCE) and vertical <= KILLALL_KNIFE_RANGE_Y
-end
-
-function KillAll:IsLockedTargetValid()
-    local lp = self.lockedTargetPlayer
-    if not lp then return false end
-    if not lp.Parent then return false end
-    if not esEnemigoValido(lp) then return false end
-    local char = lp.Character
-    if not char then return false end
-    local root = char:FindFirstChild("HumanoidRootPart")
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    if not root or not hum then return false end
-    if hum.Health <= 0 then return false end
-    return root
-end
-
-function KillAll:GetPredictedPos(targetRoot)
-    local vel = Vector3.zero
-    if targetRoot:IsA("BasePart") then
-        vel = targetRoot.AssemblyLinearVelocity
-    end
-    vel = Vector3.new(vel.X, 0, vel.Z)
-    return targetRoot.Position + vel * KILLALL_PREDICTION_TIME
-end
-
-function KillAll:GetClosestEnemy()
-    local myRoot = self:GetRoot(player)
-    if not myRoot then return nil end
-
-    local lockedRoot = self:IsLockedTargetValid()
-    if lockedRoot then
-        if (lockedRoot.Position - myRoot.Position).Magnitude <= KILLALL_MAX_TARGET_DISTANCE then
-            return lockedRoot
-        end
-        self.lockedTargetPlayer = nil
-    end
-
-    self.lockedTargetPlayer = nil
-    self.currentTarget = nil
-    self.crossRoot = nil
-
-    local cam = workspace.CurrentCamera
-    local center = cam and Vector2.new(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2) or Vector2.zero
-
-    local best, bestDist, bestPlayer = nil, nil, nil
-    local bestScreen, bestScreenPlayer = nil, nil, nil
-
-    for _, other in ipairs(Players:GetPlayers()) do
-        if other ~= player and esEnemigoValido(other) then
-            local hum = self:GetHumanoid(other)
-            local root = self:GetRoot(other)
-            if root and hum and hum.Health > 0 then
-                local dist = (root.Position - myRoot.Position).Magnitude
-                if dist <= KILLALL_MAX_TARGET_DISTANCE then
-                    if not bestDist or dist < bestDist then
-                        best, bestDist, bestPlayer = root, dist, other
-                    end
-                    if KILLALL_CROSSHAIR_PRIORITY and cam then
-                        local head = root.Parent and root.Parent:FindFirstChild("Head")
-                        local probe = head and head.Position or root.Position
-                        local sp, onScreen = cam:WorldToViewportPoint(probe)
-                        if onScreen then
-                            local d2 = (Vector2.new(sp.X, sp.Y) - center).Magnitude
-                            if not bestScreen or d2 < bestScreen then
-                                bestScreen = d2
-                                bestScreenPlayer = other
-                                self.crossRoot = root
-                            end
-                        end
-                    end
-                end
-            end
-        end
-    end
-
-    if KILLALL_CROSSHAIR_PRIORITY and bestScreenPlayer and self.crossRoot then
-        self.lockedTargetPlayer = bestScreenPlayer
-        return self.crossRoot
-    end
-
-    if bestPlayer then
-        self.lockedTargetPlayer = bestPlayer
-    end
-
-    return best
-end
-
-function KillAll:IsInMatch()
-    return IsInMatchStrict()
-end
-
-function KillAll:ResetState()
-    self.sticking = false
-    self.stickingStartTime = 0
-    self.lastEnemyHealth = nil
-    self.lastHealthChangeTime = 0
-    self.targetFloor = nil
-    self.inKnifeRangeNow = false
-    self.forceDescent = false
-    self.jitterSide = 1
-    self.jitterCurrent = 0
-    self.jitterNextSwitch = 0
-    self.lastSetCFrame = nil
-    self.validFrames = 0
-    self.killActivated = false
-    self:RestoreCollisions()
-    local hum = self:GetHumanoid(player)
-    if hum and hum.PlatformStand then
-        pcall(function() hum.PlatformStand = false end)
-    end
-end
-
-function KillAll:ReturnToSafePosition(myRoot)
-    if not self.safePosition or not myRoot then return end
-    local currentY = myRoot.Position.Y
-    if currentY < (self.safePosition.Y - KILLALL_SAFE_GROUND_THRESHOLD) then
-        pcall(function()
-            myRoot.CFrame = CFrame.new(self.safePosition)
-            myRoot.AssemblyLinearVelocity  = Vector3.zero
-            myRoot.AssemblyAngularVelocity = Vector3.zero
-        end)
-    end
-end
-
-function KillAll:ForceReturnToSafe(myRoot)
-    if not self.safePosition or not myRoot then return end
-    pcall(function()
-        myRoot.CFrame = CFrame.new(self.safePosition)
-        myRoot.AssemblyLinearVelocity  = Vector3.zero
-        myRoot.AssemblyAngularVelocity = Vector3.zero
-    end)
-end
-
-function KillAll:IsFallingIntoVoid(myRoot)
-    if not self.safePosition or not myRoot then return false end
-    return myRoot.Position.Y < (self.safePosition.Y - KILLALL_VOID_PROTECTION)
-end
-
-function KillAll:HideBelowMap()
-    local myRoot = self:GetRoot(player)
-    if not myRoot then return end
-    local baseY = self.safePosition and self.safePosition.Y or myRoot.Position.Y
-    local hideY = baseY - KILLALL_HIDE_DEPTH
-    local currentX, currentZ = myRoot.Position.X, myRoot.Position.Z
-    pcall(function()
-        myRoot.CFrame = CFrame.new(currentX, hideY, currentZ)
-        myRoot.AssemblyLinearVelocity  = Vector3.zero
-        myRoot.AssemblyAngularVelocity = Vector3.zero
-    end)
-    self.hiding = true
-    self.hidingUntil = os.clock() + KILLALL_HIDE_DURATION
-end
-
-function KillAll:IsKnife(tool)
-    if not (tool and tool:IsA("Tool")) then return false end
-    if tool:FindFirstChild("fire") or tool:FindFirstChild("showBeam") then return false end
-    return tool:FindFirstChild("Slash") ~= nil or tool:FindFirstChild("SlashStart") ~= nil
-end
-
-function KillAll:FindKnife()
-    local char = player.Character
-    if char then
-        for _, child in ipairs(char:GetChildren()) do
-            if self:IsKnife(child) then return child, true end
-        end
-    end
-    local backpack = player:FindFirstChildOfClass("Backpack")
-    if backpack then
-        for _, child in ipairs(backpack:GetChildren()) do
-            if self:IsKnife(child) then return child, false end
-        end
-    end
-    return nil, false
-end
-
-function KillAll:EquipKnife()
-    local tool, equipped = self:FindKnife()
-    if not tool or equipped then return tool, equipped end
-    local hum = self:GetHumanoid(player)
-    if not hum then return tool, equipped end
-    pcall(function() hum:EquipTool(tool) end)
-    self.equipAt = os.clock() + 0.3
-    return tool, true
-end
-
-function KillAll:SwingKnife(dt)
-    if os.clock() < (self.equipAt or 0) then return end
-
-    self.swingAccumulator = self.swingAccumulator + dt
-    if self.swingAccumulator < KILLALL_SWING_INTERVAL then return end
-    self.swingAccumulator = 0
-
-    local tool, equipped = self:FindKnife()
-    if not tool then return end
-
-    if not equipped then
-        self:EquipKnife()
-        return
-    end
-
-    pcall(function() tool:Activate() end)
-    task.delay(0.06, function()
-        pcall(function() if tool.Parent == player.Character then tool:Deactivate() end end)
-    end)
-end
-
-function KillAll:UpdateJitter(dt)
-    local now = os.clock()
-    if now >= self.jitterNextSwitch then
-        self.jitterSide = (math.random() < 0.5) and 1 or -1
-        self.jitterNextSwitch = now + KILLALL_JITTER_SWITCH_MIN + math.random() * (KILLALL_JITTER_SWITCH_MAX - KILLALL_JITTER_SWITCH_MIN)
-    end
-    local targetOffset = self.jitterSide * KILLALL_JITTER_AMPLITUDE
-    self.jitterCurrent = self.jitterCurrent + (targetOffset - self.jitterCurrent) * math.clamp(dt * KILLALL_JITTER_LERP_SPEED, 0, 1)
-end
-
-function KillAll:CheckServerValidation(myRoot)
-    if self.killActivated then return true end
-    if not self.lastSetCFrame then return false end
-    local desiredPos = self.lastSetCFrame.Position
-    local actualPos = myRoot.Position
-    local diff = (actualPos - desiredPos).Magnitude
-
-    if diff <= KILLALL_VALIDATION_TOLERANCE then
-        self.validFrames = self.validFrames + 1
-        if self.validFrames >= KILLALL_VALIDATION_FRAMES then
-            self.killActivated = true
-            self.swingAccumulator = KILLALL_SWING_INTERVAL
-            return true
-        end
-    else
-        self.validFrames = 0
-    end
-    return false
-end
-
-function KillAll:ForceUnderground(myRoot, targetRoot)
-    if not myRoot or not targetRoot then return end
-    local floorY = self:GetPlatformFloorY(targetRoot)
-    if not floorY then return end
-    local targetY = floorY - KILLALL_UNDERGROUND_DEPTH
-    if myRoot.Position.Y > targetY + KILLALL_UNDERGROUND_TOLERANCE then
-        pcall(function()
-            myRoot.CFrame = CFrame.new(myRoot.Position.X, targetY, myRoot.Position.Z)
-            myRoot.AssemblyLinearVelocity  = Vector3.zero
-            myRoot.AssemblyAngularVelocity = Vector3.zero
-        end)
-    end
-end
-
-function KillAll:ApproachTarget(myRoot, targetRoot, dt)
-    dt = dt or 0
-    local myPos = myRoot.Position
-    local targetPos = targetRoot.Position
-
-    local deltaXZ = Vector3.new(targetPos.X - myPos.X, 0, targetPos.Z - myPos.Z)
-    local hDist = deltaXZ.Magnitude
-
-    if hDist <= KILLALL_TRIGGER_RADIUS or KILLALL_INSTANT_MODE then
-        if not self.sticking then
-            local dir = Vector3.new(myPos.X - targetPos.X, 0, myPos.Z - targetPos.Z)
-            if dir.Magnitude < 0.05 then
-                dir = Vector3.new(0, 0, 1)
-            else
-                dir = dir.Unit
-            end
-
-            local baseY = myPos.Y
-            if KILLALL_INSTANT_MODE then
-                local floorY = self:GetPlatformFloorY(targetRoot)
-                if floorY then baseY = floorY - KILLALL_HEIGHT_OFFSET end
-            end
-
-            local placePos = Vector3.new(targetPos.X + dir.X * KILLALL_APPROACH_DISTANCE, baseY, targetPos.Z + dir.Z * KILLALL_APPROACH_DISTANCE)
-            local lookTarget = Vector3.new(targetPos.X, baseY, targetPos.Z)
-            local targetCF = CFrame.lookAt(placePos, lookTarget)
-
-            if KILLALL_INSTANT_MODE then
-                if (myPos - placePos).Magnitude > 3 then
-                    self.lastSetCFrame = targetCF
-                    pcall(function()
-                        myRoot.CFrame = targetCF
-                        myRoot.AssemblyLinearVelocity = Vector3.zero
-                        myRoot.AssemblyAngularVelocity = Vector3.zero
-                    end)
-                end
-            else
-                self.lastSetCFrame = targetCF
-                pcall(function()
-                    myRoot.CFrame = targetCF
-                    myRoot.AssemblyLinearVelocity = Vector3.zero
-                    myRoot.AssemblyAngularVelocity = Vector3.zero
-                end)
-            end
-
-            if KILLALL_INSTANT_MODE or self:CheckServerValidation(myRoot) then
-                self.sticking = true
-                self.stickingStartTime = os.clock()
-                self.lastStickTarget = targetRoot
-                self.targetFloor = nil
-                self.forceDescent = true
-                local hum = self:GetHumanoid(targetRoot.Parent)
-                self.lastEnemyHealth = hum and hum.Health or nil
-                self.lastHealthChangeTime = os.clock()
-                self.lastStickTargetHum = hum
-                self.jitterCurrent = 0
-                if KILLALL_INSTANT_MODE then
-                    self.killActivated = true
-                    self.swingAccumulator = KILLALL_SWING_INTERVAL
-                end
-            end
-        end
-        return
-    end
-
-    self.lastSetCFrame = nil
-    self.validFrames = 0
-
-    local dir = deltaXZ.Unit
-    local perp = Vector3.new(-dir.Z, 0, dir.X)
-
-    self:UpdateJitter(dt)
-
-    local step = KILLALL_MOVE_SPEED * dt
-    local travel = math.min(step, math.max(0, hDist - KILLALL_TRIGGER_RADIUS))
-
-    local maxJitterByDistance = math.sqrt(math.max(0, travel * (2 * hDist - travel))) * 0.85
-    local jitterFactor = math.clamp((hDist - KILLALL_TRIGGER_RADIUS) / 8, 0, 1)
-    local desiredJitter = self.jitterCurrent * jitterFactor
-    local actualJitter = math.clamp(desiredJitter, -maxJitterByDistance, maxJitterByDistance)
-
-    local baseX = myPos.X + dir.X * travel
-    local baseZ = myPos.Z + dir.Z * travel
-    local newX = baseX + perp.X * actualJitter
-    local newZ = baseZ + perp.Z * actualJitter
-
-    local floorY = self:GetPlatformFloorY(targetRoot)
-    local newY
-    if floorY then
-        newY = floorY - KILLALL_UNDERGROUND_DEPTH
-    else
-        newY = myPos.Y
-    end
-
-    local newPos = Vector3.new(newX, newY, newZ)
-    local lookTarget = Vector3.new(targetPos.X, newPos.Y, targetPos.Z)
-    local newCFrame = CFrame.lookAt(newPos, lookTarget)
-
-    pcall(function()
-        myRoot.CFrame = newCFrame
-        myRoot.AssemblyLinearVelocity = Vector3.zero
-        myRoot.AssemblyAngularVelocity = Vector3.zero
-    end)
-end
-
-function KillAll:CanStickToTarget(myRoot, targetRoot)
-    if not targetRoot or not targetRoot.Parent then return false end
-
-    local targetPlayer = Players:GetPlayerFromCharacter(targetRoot.Parent)
-    if not targetPlayer or not esEnemigoValido(targetPlayer) then return false end
-
-    local targetHum = targetRoot.Parent:FindFirstChildOfClass("Humanoid")
-    if not targetHum or targetHum.Health <= 0 then return false end
-
-    local distHorizontal = (Vector3.new(myRoot.Position.X, 0, myRoot.Position.Z) - Vector3.new(targetRoot.Position.X, 0, targetRoot.Position.Z)).Magnitude
-    if distHorizontal > KILLALL_STICK_MAX_DISTANCE then return false end
-
-    return true
-end
-
-function KillAll:StickToTarget(myRoot, targetRoot)
-    local targetPos = targetRoot.Position
-    local targetHum = targetRoot.Parent and targetRoot.Parent:FindFirstChildOfClass("Humanoid")
-    local onGround  = targetHum and targetHum.FloorMaterial ~= Enum.Material.Air
-
-    if targetRoot ~= self.lastStickTarget then
-        self.lastStickTarget = targetRoot
-        self.targetFloor     = nil
-    end
-
-    if onGround or not self.targetFloor then
-        self.targetFloor = self:GetFloorY(targetRoot)
-    end
-
-    local myPos = myRoot.Position
-    local dir = Vector3.new(myPos.X - targetPos.X, 0, myPos.Z - targetPos.Z)
-    if dir.Magnitude < 0.05 then
-        dir = Vector3.new(0, 0, 1)
-    else
-        dir = dir.Unit
-    end
-
-    local x = targetPos.X + dir.X * KILLALL_APPROACH_DISTANCE
-    local z = targetPos.Z + dir.Z * KILLALL_APPROACH_DISTANCE
-
-    local inRange = self:IsInKnifeRange(myRoot, targetRoot)
-    local y
-    if inRange and not self.forceDescent then
-        y = myPos.Y
-    else
-        y = self.targetFloor - KILLALL_HEIGHT_OFFSET
-        if inRange then
-            self.forceDescent = false
-        end
-    end
-
-    pcall(function()
-        myRoot.CFrame = CFrame.new(x, y, z) * CFrame.Angles(math.rad(KILLALL_PITCH_DEGREES), 0, 0)
-        myRoot.AssemblyLinearVelocity  = Vector3.zero
-        myRoot.AssemblyAngularVelocity = Vector3.zero
-    end)
-end
-
-function KillAll:CheckEnemyHealth(targetRoot)
-    local targetHum = targetRoot.Parent and targetRoot.Parent:FindFirstChildOfClass("Humanoid")
-    if not targetHum then return false end
-
-    local currentHealth = targetHum.Health
-
-    if self.lastEnemyHealth == nil then
-        self.lastEnemyHealth = currentHealth
-        self.lastHealthChangeTime = os.clock()
-        return false
-    end
-
-    if currentHealth < self.lastEnemyHealth then
-        self.lastEnemyHealth = currentHealth
-        self.lastHealthChangeTime = os.clock()
-        return false
-    end
-
-    if (os.clock() - self.lastHealthChangeTime) >= KILLALL_HEALTH_STALL_TIME then
-        return true
-    end
-
-    return false
-end
-
-function KillAll:Update(dt)
-    if not self:IsInMatch() then
-        self:ResetState()
-        self.currentTarget = nil
-        self.lockedTargetPlayer = nil
-        self.lastStickTarget = nil
-        self.lastFloorTarget = nil
-        self.targetFloorY = nil
-        return
-    end
-
-    local myRoot = self:GetRoot(player)
-    if not myRoot then
-        self:ResetState()
-        self.currentTarget = nil
-        self.lockedTargetPlayer = nil
-        return
-    end
-
-    if KILLALL_REQUIRE_KNIFE then
-        local knife, equipada = self:FindKnife()
-        if not knife then
-            local humNoKnife = self:GetHumanoid(player)
-            if humNoKnife and humNoKnife.PlatformStand then
-                pcall(function() humNoKnife.PlatformStand = false end)
-            end
-            self.sticking = false
-            self.lastStickTarget = nil
-            self.inKnifeRangeNow = false
-            return
-        end
-        if not equipada then
-            self:EquipKnife()
-        end
-    end
-
-    if self.lastStickTargetHum then
-        local hum = self.lastStickTargetHum
-        if not hum.Parent or hum.Health <= 0 then
-            self:HideBelowMap()
-            self.inKnifeRangeNow      = false
-            self.forceDescent         = false
-            self.lastStickTargetHum   = nil
-            self.lastStickTarget      = nil
-            self.sticking             = false
-            self.stickingStartTime    = 0
-            self.lastEnemyHealth      = nil
-            self.lastHealthChangeTime = 0
-            self.targetFloor          = nil
-            self.killActivated        = false
-            self.validFrames          = 0
-            self.lastSetCFrame        = nil
-            return
-        end
-    end
-
-    if self.hiding then
-        if os.clock() >= self.hidingUntil then
-            self.hiding = false
-        else
-            pcall(function()
-                myRoot.AssemblyLinearVelocity  = Vector3.zero
-                myRoot.AssemblyAngularVelocity = Vector3.zero
-            end)
-            return
-        end
-    end
-
-    if self:IsFallingIntoVoid(myRoot) then
-        self:ForceReturnToSafe(myRoot)
-        self:ResetState()
-        self.currentTarget = nil
-        self.lockedTargetPlayer = nil
-        self.lastStickTarget = nil
-        local hum = self:GetHumanoid(player)
-        if hum then
-            pcall(function() hum.PlatformStand = false end)
-        end
-        return
-    end
-
-    local target = self:GetClosestEnemy()
-
-    if target then
-        self.currentTarget      = target
-        self.lastTargetSeenTime = os.clock()
-    end
-
-    if not target then
-        local justLostTarget = (os.clock() - (self.lastTargetSeenTime or 0)) < KILLALL_TARGET_GRACE_TIME
-        local isUnderground  = self.safePosition and myRoot.Position.Y < (self.safePosition.Y - 2)
-
-        if justLostTarget and isUnderground then
-            pcall(function()
-                myRoot.AssemblyLinearVelocity  = Vector3.zero
-                myRoot.AssemblyAngularVelocity = Vector3.zero
-            end)
-            return
-        end
-
-        self:ReturnToSafePosition(myRoot)
-        self:ResetState()
-        self.currentTarget = nil
-        self.lockedTargetPlayer = nil
-        self.lastStickTarget = nil
-        self.lastFloorTarget = nil
-        self.targetFloorY = nil
-        if self.safePosition then
-            local hum = self:GetHumanoid(player)
-            if hum then
-                pcall(function() hum.PlatformStand = false end)
-            end
-        end
-        return
-    end
-
-    self:DisableCollisions()
-
-    if self.lastStickTarget then
-        local inRange = self:IsInKnifeRange(myRoot, self.lastStickTarget)
-        if inRange and not self.inKnifeRangeNow then
-            self.swingAccumulator = KILLALL_SWING_INTERVAL
-            self.inKnifeRangeNow = true
-        elseif not inRange then
-            self.inKnifeRangeNow = false
-        end
-    end
-
-    self:SwingKnife(dt or 0)
-
-    local hum = self:GetHumanoid(player)
-    if hum and not hum.PlatformStand then
-        pcall(function() hum.PlatformStand = true end)
-    end
-
-    if self.safePosition and myRoot.Position.Y >= (self.safePosition.Y - KILLALL_SAFE_GROUND_THRESHOLD) then
-        self.safePosition = Vector3.new(myRoot.Position.X, self.safePosition.Y, myRoot.Position.Z)
-    end
-
-    if not self.sticking and not KILLALL_INSTANT_MODE then
-        self:ForceUnderground(myRoot, target)
-    end
-
-    if self.sticking then
-        local lostTarget  = (target ~= self.lastStickTarget)
-        local timedOut    = (os.clock() - self.stickingStartTime) > KILLALL_STICK_MAX_TIME
-        local cannotStick = not self:CanStickToTarget(myRoot, target)
-        local cannotKill  = self:CheckEnemyHealth(target)
-
-        if lostTarget or timedOut or cannotStick or cannotKill then
-            self.sticking             = false
-            self.stickingStartTime    = 0
-            self.lastEnemyHealth      = nil
-            self.lastHealthChangeTime = 0
-            self.targetFloor          = nil
-            self.inKnifeRangeNow      = false
-            self.forceDescent         = false
-            self.killActivated        = false
-            self.validFrames          = 0
-            self.lastSetCFrame        = nil
-
-            if lostTarget then
-                self.lastStickTarget = nil
-            end
-        else
-            self:StickToTarget(myRoot, target)
-            return
-        end
-    end
-
-    self:ApproachTarget(myRoot, target, dt or 0)
-end
-
-function KillAll:Start()
-    if self.running then return end
-    self.running = true
-    self.swingAccumulator      = 0
-    self.sticking              = false
-    self.stickingStartTime     = 0
-    self.lastEnemyHealth       = nil
-    self.lastHealthChangeTime  = 0
-    self.lastTargetSeenTime    = 0
-    self.currentTarget         = nil
-    self.lockedTargetPlayer    = nil
-    self.lastStickTarget       = nil
-    self.lastStickTargetHum    = nil
-    self.hiding                = false
-    self.hidingUntil           = 0
-    self.targetFloor           = nil
-    self.targetFloorY          = nil
-    self.lastFloorTarget       = nil
-    self.inKnifeRangeNow       = false
-    self.forceDescent          = false
-    self.jitterSide = 1
-    self.jitterCurrent = 0
-    self.jitterNextSwitch = 0
-    self.lastSetCFrame = nil
-    self.validFrames = 0
-    self.killActivated = false
-    self.crossRoot = nil
-    self.equipAt = 0
-
-    local myRoot = self:GetRoot(player)
-    if myRoot then
-        local params = RaycastParams.new()
-        params.FilterType = Enum.RaycastFilterType.Exclude
-        params.FilterDescendantsInstances = { player.Character }
-
-        local origin = myRoot.Position + Vector3.new(0, 5, 0)
-        local result = workspace:Raycast(origin, Vector3.new(0, -500, 0), params)
-
-        if result then
-            self.safePosition = Vector3.new(myRoot.Position.X, result.Position.Y + 3, myRoot.Position.Z)
-        else
-            self.safePosition = myRoot.Position
-        end
-    else
-        self.safePosition = nil
-    end
-
-    self.connections:Add(RunService.Heartbeat:Connect(function(dt)
-        if not self.running then return end
-        self:Update(dt)
-    end))
-
-    self.connections:Add(player.CharacterAdded:Connect(function()
-        table.clear(self.savedCollisions)
-        self.sticking              = false
-        self.safePosition          = nil
-        self.stickingStartTime     = 0
-        self.lastEnemyHealth       = nil
-        self.lastHealthChangeTime  = 0
-        self.lastTargetSeenTime    = 0
-        self.currentTarget         = nil
-        self.lockedTargetPlayer    = nil
-        self.lastStickTarget       = nil
-        self.lastStickTargetHum    = nil
-        self.hiding                = false
-        self.hidingUntil           = 0
-        self.targetFloor           = nil
-        self.targetFloorY          = nil
-        self.lastFloorTarget       = nil
-        self.inKnifeRangeNow       = false
-        self.forceDescent          = false
-        self.jitterSide = 1
-        self.jitterCurrent = 0
-        self.jitterNextSwitch = 0
-        self.lastSetCFrame = nil
-        self.validFrames = 0
-        self.killActivated = false
-        self.crossRoot = nil
-        self.equipAt = 0
-    end))
-end
-
-function KillAll:Stop()
-    if not self.running then return end
-
-    local myRoot = self:GetRoot(player)
-    if myRoot and self.safePosition then
-        pcall(function()
-            myRoot.CFrame = CFrame.new(self.safePosition)
-            myRoot.AssemblyLinearVelocity  = Vector3.zero
-            myRoot.AssemblyAngularVelocity = Vector3.zero
-        end)
-    end
-
-    self.running = false
-    self.connections:Cleanup()
-    self.connections = ConnectionManager.new()
-    self:ResetState()
-    self.currentTarget      = nil
-    self.lockedTargetPlayer = nil
-    self.lastStickTarget    = nil
-    self.lastStickTargetHum = nil
-    self.hiding             = false
-    self.hidingUntil        = 0
-    self.inKnifeRangeNow    = false
-    self.forceDescent       = false
-    self.killActivated      = false
-    self.targetFloorY       = nil
-    self.lastFloorTarget    = nil
-    self.crossRoot          = nil
-end
-
-KillAllInstance = KillAll.new()
-
--- ================= FLY =================
-flyEnabled = false
-flySpeed = 55
-flyConn = nil
-flySavedCollide = {}
-flyInput = { f = false, b = false, l = false, r = false, u = false, d = false }
-flyButtons = {}
-underButtons = {}
-
-FLY_ACCENT = Color3.fromRGB(120, 40, 255)
-UNDER_ACCENT = Color3.fromRGB(40, 120, 160)
-FLY_BTN = 46
-FLY_PAD = 8
-
-flyTouchGui = Instance.new("ScreenGui")
-flyTouchGui.Name = "KevenFlyControls"
-flyTouchGui.ResetOnSpawn = false
-flyTouchGui.DisplayOrder = 998
-flyTouchGui.Parent = player:WaitForChild("PlayerGui")
-
-function resetBotones(registro)
-    for _, reset in ipairs(registro) do pcall(reset) end
-end
-
-function makeFlyPanel(ancho, alto, posicion, accent)
-    local frame = Instance.new("Frame")
-    frame.Size = UDim2.fromOffset(ancho, alto)
-    frame.Position = posicion
-    frame.BackgroundColor3 = Color3.fromRGB(17, 0, 60)
-    frame.BackgroundTransparency = 0.2
-    frame.BorderSizePixel = 0
-    frame.Visible = false
-    frame.Parent = flyTouchGui
-    local c = Instance.new("UICorner", frame)
-    c.CornerRadius = UDim.new(0, 16)
-    local s = Instance.new("UIStroke", frame)
-    s.Color = accent
-    s.Thickness = 1.5
-    s.Transparency = 0.2
-    makeDraggable(frame, frame)
-
-    local centro = Instance.new("Frame")
-    centro.Name = "Centro"
-    centro.Size = UDim2.fromOffset(26, 26)
-    centro.AnchorPoint = Vector2.new(0.5, 0.5)
-    centro.Position = UDim2.fromScale(0.5, 0.5)
-    centro.BackgroundColor3 = accent
-    centro.BackgroundTransparency = 0.55
-    centro.BorderSizePixel = 0
-    centro.ZIndex = 0
-    centro.Parent = frame
-    local cc = Instance.new("UICorner", centro)
-    cc.CornerRadius = UDim.new(1, 0)
-
-    return frame
-end
-
-function makeHoldButton(parent, simbolo, anchor, posicion, accent, registro, alPresionar, alSoltar)
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.fromOffset(FLY_BTN, FLY_BTN)
-    b.AnchorPoint = anchor
-    b.Position = posicion
-    b.BackgroundColor3 = accent
-    b.BackgroundTransparency = 0.08
-    b.BorderSizePixel = 0
-    b.AutoButtonColor = false
-    b.Font = Enum.Font.GothamBold
-    b.TextSize = 20
-    b.TextColor3 = Color3.fromRGB(255, 255, 255)
-    b.Text = simbolo
-    b.Parent = parent
-    local c = Instance.new("UICorner", b)
-    c.CornerRadius = UDim.new(0, 12)
-    local borde = Instance.new("UIStroke", b)
-    borde.Color = Color3.fromRGB(255, 255, 255)
-    borde.Thickness = 1
-    borde.Transparency = 0.7
-
-    local sostenido = false
-    local function esClick(i)
-        return i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1
-    end
-    local function pintar(activo)
-        if activo then
-            b.BackgroundColor3 = accent:Lerp(Color3.new(1, 1, 1), 0.45)
-            b.BackgroundTransparency = 0.02
-            borde.Transparency = 0.15
-        else
-            b.BackgroundColor3 = accent
-            b.BackgroundTransparency = 0.08
-            borde.Transparency = 0.7
-        end
-    end
-    local function soltar()
-        if not sostenido then return end
-        sostenido = false
-        alSoltar()
-        pintar(false)
-    end
-    local function reset()
-        sostenido = false
-        alSoltar()
-        pintar(false)
-    end
-
-    b.InputBegan:Connect(function(i)
-        if not esClick(i) or sostenido then return end
-        sostenido = true
-        alPresionar()
-        pintar(true)
-    end)
-    b.InputEnded:Connect(function(i)
-        if esClick(i) then soltar() end
-    end)
-    UserInputService.InputEnded:Connect(function(i)
-        if esClick(i) then soltar() end
-    end)
-
-    table.insert(registro, reset)
-    return b
-end
-
-flyMoveFrame = makeFlyPanel(150, 150, UDim2.new(0, 16, 0.5, -75), FLY_ACCENT)
-makeHoldButton(flyMoveFrame, "▲", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, FLY_PAD), FLY_ACCENT, flyButtons,
-    function() flyInput.f = true end, function() flyInput.f = false end)
-makeHoldButton(flyMoveFrame, "◀", Vector2.new(0, 0.5), UDim2.new(0, FLY_PAD, 0.5, 0), FLY_ACCENT, flyButtons,
-    function() flyInput.l = true end, function() flyInput.l = false end)
-makeHoldButton(flyMoveFrame, "▶", Vector2.new(1, 0.5), UDim2.new(1, -FLY_PAD, 0.5, 0), FLY_ACCENT, flyButtons,
-    function() flyInput.r = true end, function() flyInput.r = false end)
-makeHoldButton(flyMoveFrame, "▼", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -FLY_PAD), FLY_ACCENT, flyButtons,
-    function() flyInput.b = true end, function() flyInput.b = false end)
-
-flyVertFrame = makeFlyPanel(62, 150, UDim2.new(0, 174, 0.5, -75), FLY_ACCENT)
-makeHoldButton(flyVertFrame, "⬆", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, FLY_PAD), FLY_ACCENT, flyButtons,
-    function() flyInput.u = true end, function() flyInput.u = false end)
-makeHoldButton(flyVertFrame, "⬇", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -FLY_PAD), FLY_ACCENT, flyButtons,
-    function() flyInput.d = true end, function() flyInput.d = false end)
-
-underFrame = makeFlyPanel(62, 150, UDim2.new(0, 244, 0.5, -75), UNDER_ACCENT)
-makeHoldButton(underFrame, "⬆", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, FLY_PAD), UNDER_ACCENT, underButtons,
-    function() underInputUp = true end, function() underInputUp = false end)
-makeHoldButton(underFrame, "⬇", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -FLY_PAD), UNDER_ACCENT, underButtons,
-    function() underInputDown = true end, function() underInputDown = false end)
-
-function flySetCollisions(state)
-    local char = player.Character
-    if not char then return end
-    if state then
-        for _, p in ipairs(char:GetDescendants()) do
-            if p:IsA("BasePart") then
-                if flySavedCollide[p] == nil then flySavedCollide[p] = p.CanCollide end
-                p.CanCollide = false
-            end
-        end
-    else
-        for p, v in pairs(flySavedCollide) do
-            if p.Parent then pcall(function() p.CanCollide = v end) end
-        end
-        table.clear(flySavedCollide)
-    end
-end
-
-player.CharacterAdded:Connect(function()
-    table.clear(flySavedCollide)
-end)
-
-function flyStop()
-    if not flyEnabled then return end
-    flyEnabled = false
-    if flyConn then flyConn:Disconnect(); flyConn = nil end
-    for k in pairs(flyInput) do flyInput[k] = false end
-    resetBotones(flyButtons)
-    flySetCollisions(false)
-    if flyMoveFrame then flyMoveFrame.Visible = false end
-    if flyVertFrame then flyVertFrame.Visible = false end
-    local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-    if hum then pcall(function() hum.PlatformStand = false end) end
-end
-
-function flyStart()
-    if flyEnabled then return end
-    local char = player.Character
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if not hrp or not hum then return end
-
-    flyEnabled = true
-    for k in pairs(flyInput) do flyInput[k] = false end
-    resetBotones(flyButtons)
-    flySetCollisions(true)
-    pcall(function() hum.PlatformStand = true end)
-    hrp.AssemblyLinearVelocity = Vector3.zero
-    hrp.AssemblyAngularVelocity = Vector3.zero
-    flyMoveFrame.Visible = true
-    flyVertFrame.Visible = true
-
-    flyConn = RunService.RenderStepped:Connect(function(dt)
-        if not flyEnabled then return end
-        local c = player.Character
-        local r = c and c:FindFirstChild("HumanoidRootPart")
-        local h = c and c:FindFirstChildOfClass("Humanoid")
-        if not r or not h or h.Health <= 0 then flyStop() return end
-
-        local cam = workspace.CurrentCamera
-        local move = Vector3.zero
-
-        if flyInput.f or UserInputService:IsKeyDown(Enum.KeyCode.W) then move += cam.CFrame.LookVector end
-        if flyInput.b or UserInputService:IsKeyDown(Enum.KeyCode.S) then move -= cam.CFrame.LookVector end
-        if flyInput.r or UserInputService:IsKeyDown(Enum.KeyCode.D) then move += cam.CFrame.RightVector end
-        if flyInput.l or UserInputService:IsKeyDown(Enum.KeyCode.A) then move -= cam.CFrame.RightVector end
-
-        if not (flyInput.f or flyInput.b or flyInput.l or flyInput.r) then
-            local stick = h.MoveDirection
-            if stick.Magnitude > 0.05 then
-                move += Vector3.new(stick.X, 0, stick.Z)
-            end
-        end
-
-        if flyInput.u or UserInputService:IsKeyDown(Enum.KeyCode.Space) then move += Vector3.yAxis end
-        if flyInput.d or UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then move -= Vector3.yAxis end
-
-        if move.Magnitude > 0.05 then
-            local mult = UserInputService:IsKeyDown(Enum.KeyCode.LeftAlt) and 2 or 1
-            r.CFrame = r.CFrame + move.Unit * flySpeed * mult * dt
-        end
-
-        r.AssemblyLinearVelocity = Vector3.zero
-        r.AssemblyAngularVelocity = Vector3.zero
-        if not h.PlatformStand then h.PlatformStand = true end
-        for _, p in ipairs(c:GetDescendants()) do
-            if p:IsA("BasePart") and p.CanCollide then p.CanCollide = false end
-        end
-    end)
-end
-
-player.CharacterAdded:Connect(function()
-    if flyEnabled then
-        task.spawn(function()
-            task.wait(0.6)
-            if flyEnabled then flyStart() end
-        end)
-    end
-end)
-
--- ================= SPEED (solo CFrame) =================
-speedOriginalWalk = setmetatable({}, { __mode = "k" })
-
-function speedRestaurar(char)
-    char = char or player.Character
-    if not char then return end
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    local original = speedOriginalWalk[char]
-    if hum then pcall(function() hum.WalkSpeed = original or 16 end) end
-    speedOriginalWalk[char] = nil
-end
-
-RunService.Heartbeat:Connect(function(dt)
-    if not speedEnabled then return end
-
-    local char = player.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    if not hum or not hrp or hum.Health <= 0 then return end
-    if flyEnabled or underEnabled or hum.PlatformStand then return end
-
-    if speedOriginalWalk[char] == nil then speedOriginalWalk[char] = hum.WalkSpeed end
-    if hum.WalkSpeed ~= speedOriginalWalk[char] then
-        hum.WalkSpeed = speedOriginalWalk[char]
-    end
-
-    local objetivo = speedValue
-    if speedVariacion then
-        speedVarTimer = speedVarTimer + dt
-        if speedVarTimer >= 0.9 then
-            speedVarTimer = 0
-            speedVarActual = (math.random() * 2 - 1) * 1.5
-        end
-        objetivo = math.max(16, speedValue + speedVarActual)
-    end
-
-    local dir = hum.MoveDirection
-    if dir.Magnitude > 0.1 then
-        local extra = math.max(0, objetivo - hum.WalkSpeed)
-        if extra > 0 then
-            local paso = Vector3.new(dir.X, 0, dir.Z).Unit * extra * dt
-            hrp.CFrame = hrp.CFrame + paso
-        end
-    end
-end)
-
-player.CharacterAdded:Connect(function(char)
-    speedOriginalWalk[char] = nil
-    speedVarActual = 0
-    speedVarTimer = 0
-end)
-
--- ================= UNDER MAP =================
-underSavedCollide = {}
-
-function underSetCollisions(state)
-    local char = player.Character
-    if not char then return end
-    if state then
-        for _, p in ipairs(char:GetDescendants()) do
-            if p:IsA("BasePart") then
-                if underSavedCollide[p] == nil then underSavedCollide[p] = p.CanCollide end
-                p.CanCollide = false
-            end
-        end
-    else
-        for p, v in pairs(underSavedCollide) do
-            if p.Parent then pcall(function() p.CanCollide = v end) end
-        end
-        table.clear(underSavedCollide)
-    end
-end
-
-function underDetener()
-    if not underEnabled then return end
-    underEnabled = false
-    underInputUp = false
-    underInputDown = false
-    resetBotones(underButtons)
-    if underConn then underConn:Disconnect(); underConn = nil end
-    underSetCollisions(false)
-    if underFrame then underFrame.Visible = false end
-    underFloorY = nil
-    local char = player.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if hum then pcall(function() hum.PlatformStand = false end) end
-end
-
-function underIniciar()
-    if underEnabled then return end
-    local char = player.Character
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if not hrp or not hum then return end
-
-    local params = RaycastParams.new()
-    params.FilterType = Enum.RaycastFilterType.Exclude
-    params.FilterDescendantsInstances = { char }
-    local res = workspace:Raycast(hrp.Position + Vector3.new(0, 2, 0), Vector3.new(0, -600, 0), params)
-    underFloorY = res and res.Position.Y or (hrp.Position.Y - 6)
-
-    underEnabled = true
-    underInputUp = false
-    underInputDown = false
-    resetBotones(underButtons)
-    underSetCollisions(true)
-    pcall(function() hum.PlatformStand = true end)
-    hrp.AssemblyLinearVelocity = Vector3.zero
-    hrp.AssemblyAngularVelocity = Vector3.zero
-    if underFrame then underFrame.Visible = true end
-
-    underConn = RunService.Heartbeat:Connect(function(dt)
-        if not underEnabled then return end
-        local c = player.Character
-        local r = c and c:FindFirstChild("HumanoidRootPart")
-        local h = c and c:FindFirstChildOfClass("Humanoid")
-        if not r or not h or h.Health <= 0 then underDetener() return end
-        if not underFloorY then return end
-
-        local paso = 0
-        if underInputUp then paso = paso - 35 * dt end
-        if underInputDown then paso = paso + 35 * dt end
-        if UserInputService:IsKeyDown(Enum.KeyCode.Space) then paso = paso - 35 * dt end
-        if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then paso = paso + 35 * dt end
-        if paso ~= 0 then
-            underDepth = math.clamp(underDepth + paso, 2, 500)
-        end
-
-        local mover = h.MoveDirection
-        local dx, dz = 0, 0
-        if mover.Magnitude > 0.1 then
-            dx = mover.X * underSpeed * dt
-            dz = mover.Z * underSpeed * dt
-        end
-
-        local yObjetivo = underFloorY - underDepth
-        pcall(function()
-            r.CFrame = CFrame.new(r.Position.X + dx, yObjetivo, r.Position.Z + dz)
-            r.AssemblyLinearVelocity = Vector3.zero
-            r.AssemblyAngularVelocity = Vector3.zero
-        end)
-        if not h.PlatformStand then h.PlatformStand = true end
-    end)
-end
-
-player.CharacterAdded:Connect(function()
-    if underEnabled then
-        task.spawn(function()
-            task.wait(0.8)
-            if underEnabled then
-                local estaba = underEnabled
-                underEnabled = false
-                underIniciar()
-                if not estaba then underDetener() end
-            end
-        end)
-    end
-end)
-
--- ================= ESTRUCTURAS =================
-structAutoEnabled = false
-structManualEnabled = false
-structRadius = 150
-structIncludeFloors = false
-structIncludeTransparent = false
-structTouchDown = false
-structLastTap = 0
-removedStructures = {}
-
-removedFolder = Instance.new("Folder")
-removedFolder.Name = "KevenRemovedStructures"
-removedFolder.Parent = game:GetService("ReplicatedStorage")
-
-function isStructurePart(part, myPos)
-    if not part or not part:IsA("BasePart") then return false end
-    if part:IsA("Terrain") then return false end
-    if not part.Anchored then return false end
-    if not part.CanCollide then return false end
-    if part.Transparency >= 0.9 and not structIncludeTransparent then return false end
-    if part.Name == "HumanoidRootPart" then return false end
-    if part:FindFirstChildWhichIsA("Humanoid") then return false end
-    if part:FindFirstAncestor("PadZones") then return false end
-    if part:FindFirstAncestor("SpawnablesClient") then return false end
-
-    local myChar = player.Character
-    if myChar and part:IsDescendantOf(myChar) then return false end
-    for _, p in ipairs(Players:GetPlayers()) do
-        local c = p.Character
-        if c and part:IsDescendantOf(c) then return false end
-    end
-
-    if part.Size.X * part.Size.Y * part.Size.Z < 0.4 then return false end
-
-    if not structIncludeFloors then
-        if part.Size.Y <= 2.5 and (part.Size.X * part.Size.Z) >= 300 then return false end
-    end
-
-    if myPos then
-        if (part.Position - myPos).Magnitude > structRadius then return false end
-    end
-
-    return true
-end
-
-function esParteEliminable(part)
-    if not part or not part:IsA("BasePart") then return false end
-    if part:IsA("Terrain") then return false end
-    if part.Name == "HumanoidRootPart" then return false end
-    if part:FindFirstChildWhichIsA("Humanoid") then return false end
-    local myChar = player.Character
-    if myChar and part:IsDescendantOf(myChar) then return false end
-    for _, p in ipairs(Players:GetPlayers()) do
-        local c = p.Character
-        if c and part:IsDescendantOf(c) then return false end
-    end
-    if part:FindFirstAncestor("SpawnablesClient") then return false end
-    if part.Size.X * part.Size.Y * part.Size.Z < 0.01 then return false end
-    return true
-end
-
-isManualTarget = esParteEliminable
-
-function removeStructure(part)
-    local originalParent = part.Parent
-    if not originalParent then return end
-    removedStructures[part] = originalParent
-    pcall(function() part.Parent = removedFolder end)
-end
-
-function destroyStructuresAround()
-    local char = player.Character
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    if not hrp then return 0 end
-    local myPos = hrp.Position
-    local count = 0
-    for _, d in ipairs(workspace:GetDescendants()) do
-        if isStructurePart(d, myPos) then
-            removeStructure(d)
-            count = count + 1
-        end
-    end
-    return count
-end
-
-function restoreStructures()
-    for part, parent in pairs(removedStructures) do
-        if part.Parent == removedFolder then
-            pcall(function() part.Parent = parent end)
-        end
-    end
-    table.clear(removedStructures)
-end
-
-function parteBajoElDedo(x, y)
-    local ok, ray = pcall(function() return camera:ViewportPointToRay(x, y) end)
-    if not ok or not ray then return nil end
-    local params = RaycastParams.new()
-    params.FilterType = Enum.RaycastFilterType.Exclude
-    params.FilterDescendantsInstances = { player.Character, removedFolder }
-    params.IgnoreWater = true
-    local resultado = workspace:Raycast(ray.Origin, ray.Direction * 1000, params)
-    if resultado and resultado.Instance then return resultado.Instance end
-    return nil
-end
-
-function destruirBajoElDedo(x, y)
-    if not structManualEnabled then return end
-    local part = parteBajoElDedo(x, y)
-    if not part then return end
-    if not isManualTarget(part) then return end
-    removeStructure(part)
-end
-
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
-    if gameProcessed then return end
-    if not structManualEnabled then return end
-    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-        structTouchDown = true
-        destruirBajoElDedo(input.Position.X, input.Position.Y)
-    end
-end)
-
-UserInputService.InputChanged:Connect(function(input)
-    if not structManualEnabled or not structTouchDown then return end
-    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement then
-        local now = os.clock()
-        if now - structLastTap < 0.06 then return end
-        structLastTap = now
-        destruirBajoElDedo(input.Position.X, input.Position.Y)
-    end
-end)
-
-UserInputService.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-        structTouchDown = false
-    end
-end)
-
-task.spawn(function()
-    while task.wait(0.6) do
-        if not structAutoEnabled then continue end
-        if not player.Character then continue end
-        pcall(destroyStructuresAround)
-    end
-end)
-
--- ================= MARTILLO DELETE (doble toque) =================
-martilloTool = nil
-martilloPendiente = nil
-martilloPendienteTime = 0
-martilloHighlight = nil
-martilloUltimoAviso = 0
-tapInicio = nil
-tapInicioTime = 0
-
-function martilloLimpiarMarca()
-    if martilloHighlight then
-        pcall(function() martilloHighlight:Destroy() end)
-        martilloHighlight = nil
-    end
-    martilloPendiente = nil
-end
-
-function martilloMarcar(part)
-    martilloLimpiarMarca()
-    martilloPendiente = part
-    martilloPendienteTime = os.clock()
-    local h = Instance.new("Highlight")
-    h.Name = "KevenDeleteMark"
-    h.FillColor = Color3.fromRGB(0, 255, 130)
-    h.FillTransparency = 0.65
-    h.OutlineColor = Color3.fromRGB(0, 255, 130)
-    h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-    h.Adornee = part
-    h.Parent = espFolder
-    martilloHighlight = h
-end
-
-function martilloBorrar(part)
-    if not part or not part:IsA("BasePart") then return false end
-    if not isManualTarget(part) then return false end
-    removeStructure(part)
-    return true
-end
-
-function martilloBuscar(x, y)
-    local ok, ray = pcall(function() return camera:ViewportPointToRay(x, y) end)
-    if not ok or not ray then return nil end
-
-    local params = RaycastParams.new()
-    params.FilterType = Enum.RaycastFilterType.Exclude
-    params.IgnoreWater = true
-    params.FilterDescendantsInstances = { player.Character, removedFolder }
-
-    local origen = ray.Origin
-    local direccion = ray.Direction
-
-    for _ = 1, 5 do
-        local resultado = workspace:Raycast(origen, direccion * 1200, params)
-        if not resultado then return nil end
-        local inst = resultado.Instance
-        if isManualTarget(inst) then return inst end
-        params.FilterDescendantsInstances = { player.Character, removedFolder, inst }
-        origen = resultado.Position + direccion.Unit * 0.15
-    end
-
-    return nil
-end
-
-function martilloTocar(x, y)
-    local char = player.Character
-    if not char or not char:FindFirstChild("delete") then return end
-
-    local parte = martilloBuscar(x, y)
-    if not parte then
-        local ahora = os.clock()
-        if ahora - martilloUltimoAviso > 1.5 then
-            martilloUltimoAviso = ahora
-            notify("KEVEN HUB", "Ahí no hay nada que borrar.")
-        end
-        return
-    end
-
-    if martilloPendiente == parte and (os.clock() - martilloPendienteTime) <= 3 then
-        martilloBorrar(parte)
-        martilloLimpiarMarca()
-    else
-        martilloMarcar(parte)
-    end
-end
-
-function martilloConstruir()
-    local tool = Instance.new("Tool")
-    tool.Name = "delete"
-    tool.RequiresHandle = true
-    tool.CanBeDropped = false
-    tool.ToolTip = "Toca dos veces una pared para borrarla"
-
-    local handle = Instance.new("Part")
-    handle.Name = "Handle"
-    handle.Size = Vector3.new(0.4, 0.4, 2.2)
-    handle.Color = Color3.fromRGB(120, 120, 130)
-    handle.Material = Enum.Material.Metal
-    handle.CanCollide = false
-    handle.CanTouch = false
-    handle.CanQuery = false
-    handle.Massless = true
-    handle.Parent = tool
-
-    local head = Instance.new("Part")
-    head.Name = "Cabeza"
-    head.Size = Vector3.new(1.1, 0.7, 0.65)
-    head.Color = Color3.fromRGB(65, 65, 75)
-    head.Material = Enum.Material.DiamondPlate
-    head.CanCollide = false
-    head.CanTouch = false
-    head.CanQuery = false
-    head.Massless = true
-    head.CFrame = handle.CFrame * CFrame.new(0, 0, -1.05)
-    head.Parent = tool
-
-    local weld = Instance.new("WeldConstraint")
-    weld.Part0 = handle
-    weld.Part1 = head
-    weld.Parent = head
-
-    tool.GripPos = Vector3.new(0, 0, -0.35)
-
-    return tool
-end
-
-function darMartillo()
-    local char = player.Character
-    if char and char:FindFirstChild("delete") then return true end
-    local bp = player:FindFirstChildOfClass("Backpack")
-    if bp and bp:FindFirstChild("delete") then return true end
-    if not bp then return false end
-    local tool = martilloConstruir()
-    tool.Parent = bp
-    martilloTool = tool
-    return true
-end
-
-function quitarMartillo()
-    martilloLimpiarMarca()
-    local char = player.Character
-    if char then
-        local t = char:FindFirstChild("delete")
-        if t then pcall(function() t:Destroy() end) end
-    end
-    local bp = player:FindFirstChildOfClass("Backpack")
-    if bp then
-        local t = bp:FindFirstChild("delete")
-        if t then pcall(function() t:Destroy() end) end
-    end
-    martilloTool = nil
-end
-
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
-    if gameProcessed then return end
-    if not (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then return end
-    tapInicio = input.Position
-    tapInicioTime = os.clock()
-end)
-
-UserInputService.InputEnded:Connect(function(input)
-    if not (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then return end
-    if not tapInicio then return end
-    local duracion = os.clock() - tapInicioTime
-    local movido = (input.Position - tapInicio).Magnitude
-    tapInicio = nil
-    if duracion > 0.4 or movido > 18 then return end
-    martilloTocar(input.Position.X, input.Position.Y)
-end)
-
-player.CharacterAdded:Connect(function()
-    martilloLimpiarMarca()
-end)
-
-Tabs.Inicio:Section({ Title = "Personalización", Icon = "solar:palette-bold" })
-
-UIElements.TogRainbow = Tabs.Inicio:Toggle({
-    Title = "Título Arcoíris",
-    Desc = "El nombre KEVEN HUB cambia de color constantemente.",
-    Value = true,
-    Callback = function(v) rainbowEnabled = v end
-})
-
-Tabs.Inicio:Section({ Title = "Perfil del Jugador", Icon = "solar:user-bold" })
-
-execName = "Desconocido"
-pcall(function() execName = identifyexecutor and identifyexecutor() or "Desconocido" end)
-
-Tabs.Inicio:Paragraph({
-    Title = "Usuario: " .. player.DisplayName,
-    Desc = "Usuario: @" .. player.Name .. "\nID: " .. player.UserId .. "\nEdad de la cuenta: " .. player.AccountAge .. " días",
-    Image = "rbxthumb://type=AvatarHeadShot&id=" .. player.UserId .. "&w=420&h=420",
-    ImageSize = 48
-})
-
-Tabs.Inicio:Paragraph({ Title = "Sistema", Desc = "Ejecutor actual: " .. execName })
-
-Tabs.Inicio:Paragraph({
-    Title = "Comunidad",
-    Desc = "Activos: 2038",
-    Image = "rbxthumb://type=Asset&id=118232139384203&w=420&h=420",
-    ImageSize = 32
-})
-
-Tabs.Inicio:Section({ Title = "Información del Servidor", Icon = "solar:server-bold" })
-
-gameNameStr = "Desconocido"
-pcall(function() gameNameStr = MarketplaceService:GetProductInfo(game.PlaceId).Name end)
-
-Tabs.Inicio:Paragraph({
-    Title = "Juego Actual",
-    Desc = gameNameStr .. "\nPlace ID: " .. game.PlaceId,
-    Image = "rbxthumb://type:GameIcon&id=game.GameId&w=150&h=150",
-    ImageSize = 48
-})
-
-task.wait()
-
-Tabs.Aim:Section({ Title = "Auto Shoot", Icon = "solar:target-bold" })
-
-UIElements.TogAutoShoot = Tabs.Aim:Toggle({
-    Title = "Auto Shoot (Normal - Cabeza/Torso)",
-    Desc = "Dispara automáticamente al torso o cabeza sin fallar.",
-    Callback = function(Value)
-        autoShootEnabled = Value
-        if not Value and not autoShootAgresivoEnabled then getgenv().NexvyrTargetPart = nil end
-    end
-})
-
-UIElements.TogAutoShootAgr = Tabs.Aim:Toggle({
-    Title = "Auto Shoot (Agresivo - Hitbox Completa)",
-    Desc = "Dispara a cualquier píxel visible del cuerpo del enemigo.",
-    Callback = function(Value)
-        autoShootAgresivoEnabled = Value
-        if not Value and not autoShootEnabled then getgenv().NexvyrTargetPart = nil end
-    end
-})
-
-UIElements.DropAutoShootPart = Tabs.Aim:Dropdown({
-    Title = "Target: Parte del cuerpo",
-    Values = { "Cabeza", "Torso", "Cuerpo Completo" },
-    Value = "Cabeza",
-    Callback = function(Value) autoShootTargetPart = Value end
-})
-
-equipGunEnabled = false
-
-UIElements.TogEquipGun = Tabs.Aim:Toggle({
-    Title = "Equipar pistola",
-    Desc = "Equipa rápidamente la pistola.",
-    Value = false,
-    Callback = function(Value)
-        equipGunEnabled = Value
-    end
-})
-
-task.spawn(function()
-    local gunRayParams = RaycastParams.new()
-    gunRayParams.FilterType = Enum.RaycastFilterType.Exclude
-
-    while task.wait(0.1) do
-        if not equipGunEnabled then continue end
-        if not IsInMatchStrict() then continue end
-
-        local char = player.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        if not char or not hum then continue end
-        if hum.Health <= 0 then continue end
-
-        local hrp = char:FindFirstChild("HumanoidRootPart")
-        local head = char:FindFirstChild("Head")
-        if not hrp then continue end
-        local originPos = head and head.Position or hrp.Position
-
-        local hayEnemigoVisible = false
-        for _, p in ipairs(Players:GetPlayers()) do
-            if p ~= player and esEnemigoValido(p) then
-                local pChar = p.Character
-                if pChar then
-                    local targetPart = pChar:FindFirstChild("Head")
-                        or pChar:FindFirstChild("UpperTorso")
-                        or pChar:FindFirstChild("Torso")
-                        or pChar:FindFirstChild("HumanoidRootPart")
-                    if targetPart and targetPart:IsA("BasePart") then
-                        gunRayParams.FilterDescendantsInstances = { char, pChar }
-                        local result = workspace:Raycast(originPos, targetPart.Position - originPos, gunRayParams)
-                        if not result and IsInMatchStrict() then
-                            hayEnemigoVisible = true
-                            break
-                        end
-                    end
-                end
-            end
-        end
-
-        if not hayEnemigoVisible then continue end
-
-        local pistola = obtenerPistola()
-        if not pistola then continue end
-
-        char = player.Character
-        hum = char and char:FindFirstChildOfClass("Humanoid")
-        if not char or not hum then continue end
-        pistola = obtenerPistola()
-        if not pistola then continue end
-
-        if pistola.Parent ~= char then
-            pcall(function() hum:EquipTool(pistola) end)
-        end
-
-        task.wait(0.35)
-
-        char = player.Character
-        hum = char and char:FindFirstChildOfClass("Humanoid")
-        if char and hum then
-            pcall(function() hum:UnequipTools() end)
-        end
-
-        task.wait(1.9)
-    end
-end)
-
-Tabs.Aim:Space()
-Tabs.Aim:Divider()
-Tabs.Aim:Space()
-
-Tabs.Aim:Section({ Title = "Silent Aim + Fov", Icon = "solar:radar-bold" })
-
-UIElements.TogSilentAimManual = Tabs.Aim:Toggle({
-    Title = "Silent Aim",
-    Desc = "Redirige las balas al enemigo.",
-    Callback = function(Value)
-        silentAimManualEnabled = Value
-        if not Value and not autoShootEnabled and not autoShootAgresivoEnabled then getgenv().NexvyrTargetPart = nil end
-    end
-})
-
-UIElements.DropSilentAimPart = Tabs.Aim:Dropdown({
-    Title = "Target: Parte del cuerpo",
-    Values = { "Cabeza", "Torso", "Cuerpo Completo" },
-    Value = "Cabeza",
-    Callback = function(Value) silentAimTargetPart = Value end
-})
-
-UIElements.TogSilentAimFOV = Tabs.Aim:Toggle({
-    Title = "Silent Aim (Con FOV)",
-    Desc = "Igual que el Silent Aim, pero solo afecta a los enemigos dentro del círculo.",
-    Callback = function(Value)
-        silentAimFovEnabled = Value
-        if not Value and not silentAimManualEnabled and not autoShootEnabled and not autoShootAgresivoEnabled then getgenv().NexvyrTargetPart = nil end
-    end
-})
-
-UIElements.TogShowFOV = Tabs.Aim:Toggle({
-    Title = "Mostrar Círculo FOV",
-    Desc = "Dibuja un círculo en pantalla.",
-    Callback = function(Value) fovVisiblePreference = Value end
-})
-
-UIElements.SliFOVSize = Tabs.Aim:Slider({
-    Title = "Tamaño del FOV",
-    Step = 1,
-    Value = { Min = 10, Max = 800, Default = 120 },
-    Callback = function(v) fovRadius = v end
-})
-
-getgenv().NexvyrTargetPart = nil
-
-oldNamecall = nil
-if hookmetamethod and getnamecallmethod and checkcaller then
-    oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
-        local method = getnamecallmethod()
-        if not checkcaller() and getgenv().NexvyrTargetPart then
-            if method == "Raycast" and self == workspace then
-                local target = getgenv().NexvyrTargetPart
-                if target and target.Parent then
-                    local origin, direction, p3 = ...
-                    if typeof(direction) == "Vector3" and direction.Magnitude > 20 then
-                        local cameraOrigin = workspace.CurrentCamera.CFrame.Position
-                        if (origin - cameraOrigin).Magnitude >= 1 then
-                            local newDir = (target.Position - origin).Unit * 5000
-                            return oldNamecall(self, origin, newDir, p3)
-                        end
-                    end
-                else
-                    getgenv().NexvyrTargetPart = nil
-                end
-            elseif self == workspace and typeof(method) == "string" and method:sub(1, 13) == "FindPartOnRay" then
-                local target = getgenv().NexvyrTargetPart
-                if target and target.Parent then
-                    local ray, p2, p3, p4 = ...
-                    if typeof(ray) == "Ray" and ray.Direction.Magnitude > 20 then
-                        local cameraOrigin = workspace.CurrentCamera.CFrame.Position
-                        if (ray.Origin - cameraOrigin).Magnitude >= 1 then
-                            local newRay = Ray.new(ray.Origin, (target.Position - ray.Origin).Unit * 5000)
-                            return oldNamecall(self, newRay, p2, p3, p4)
-                        end
-                    end
-                else
-                    getgenv().NexvyrTargetPart = nil
-                end
-            end
-        end
-        return oldNamecall(self, ...)
-    end)
-else
-    warn("Hook de raycast no disponible en este entorno.")
-end
-
-task.spawn(function()
-    local params = RaycastParams.new()
-    params.FilterType = Enum.RaycastFilterType.Exclude
-    while task.wait(0.1) do
-        if (autoShootEnabled or autoShootAgresivoEnabled) and not estaEnLobby() then
-            local char = player.Character
-            if not char or not char:FindFirstChild("HumanoidRootPart") then continue end
-            local arma = char:FindFirstChildOfClass("Tool")
-            if not arma or not arma:FindFirstChild("Handle") then
-                getgenv().NexvyrTargetPart = nil
-                continue
-            end
-            if esCuchillo(arma) or arma.Name == "delete" then
-                getgenv().NexvyrTargetPart = nil
-                continue
-            end
-            local closestTargetPart = nil
-            local shortestDistance = math.huge
-            local myPos = char.HumanoidRootPart.Position
-            local headPos = char:FindFirstChild("Head") and char.Head.Position or myPos
-            for _, p in pairs(Players:GetPlayers()) do
-                if p ~= player and isEnemy(p) and p.Character then
-                    local enemyHum = p.Character:FindFirstChild("Humanoid")
-                    if enemyHum and enemyHum.Health > 0 then
-                        params.FilterDescendantsInstances = { char, p.Character }
-                        local function ProcesarParte(part)
-                            local dist = (part.Position - myPos).Magnitude
-                            if dist < shortestDistance then
-                                local size = part.Size
-                                local offsets = {
-                                    Vector3.new(0, 0, 0),
-                                    Vector3.new(0, size.Y / 2.1, 0),
-                                    Vector3.new(0, -size.Y / 2.1, 0)
-                                }
-                                local isVisible = false
-                                for _, offset in ipairs(offsets) do
-                                    if not workspace:Raycast(headPos, (part.CFrame * offset) - headPos, params) then
-                                        isVisible = true
-                                        break
-                                    end
-                                end
-                                if isVisible then
-                                    shortestDistance = dist
-                                    closestTargetPart = part
-                                end
-                            end
-                        end
-                        if autoShootAgresivoEnabled then
-                            for _, part in ipairs(p.Character:GetChildren()) do
-                                if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
-                                    ProcesarParte(part)
-                                end
-                            end
-                        elseif autoShootTargetPart == "Cabeza" then
-                            local head = p.Character:FindFirstChild("Head")
-                            if head and head:IsA("BasePart") then ProcesarParte(head) end
-                        elseif autoShootTargetPart == "Torso" then
-                            local partesClave = { "UpperTorso", "Torso", "HumanoidRootPart" }
-                            for _, partName in ipairs(partesClave) do
-                                local part = p.Character:FindFirstChild(partName)
-                                if part and part:IsA("BasePart") then ProcesarParte(part) end
-                            end
-                        elseif autoShootTargetPart == "Cuerpo Completo" then
-                            for _, part in ipairs(p.Character:GetChildren()) do
-                                if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
-                                    ProcesarParte(part)
-                                end
-                            end
-                        end
-                    end
-                end
-            end
-            if closestTargetPart then
-                getgenv().NexvyrTargetPart = closestTargetPart
-                pcall(function()
-                    arma:Activate()
-                    task.delay(0.05, function()
-                        if arma.Parent == char then arma:Deactivate() end
-                    end)
-                end)
-                task.wait(0.2)
-            else
-                getgenv().NexvyrTargetPart = nil
-            end
-        end
-    end
-end)
-
-task.spawn(function()
-    local params = RaycastParams.new()
-    params.FilterType = Enum.RaycastFilterType.Exclude
-    while task.wait(0.1) do
-        if (silentAimManualEnabled or silentAimFovEnabled) and not estaEnLobby() then
-            local char = player.Character
-            if not char or not char:FindFirstChild("HumanoidRootPart") then continue end
-            local closestTargetPart = nil
-            local shortestDistToCenter = math.huge
-            local shortestDistanceFisica = math.huge
-            local myPos = char.HumanoidRootPart.Position
-            local headPos = char:FindFirstChild("Head") and char.Head.Position or myPos
-            for _, p in pairs(Players:GetPlayers()) do
-                if p ~= player and isEnemy(p) and p.Character then
-                    local enemyHum = p.Character:FindFirstChild("Humanoid")
-                    if enemyHum and enemyHum.Health > 0 then
-                        local partesAEscanear = {}
-                        if silentAimTargetPart == "Cabeza" then
-                            local head = p.Character:FindFirstChild("Head")
-                            if head then table.insert(partesAEscanear, head) end
-                        elseif silentAimTargetPart == "Torso" then
-                            local partesClave = { "UpperTorso", "Torso", "HumanoidRootPart" }
-                            for _, partName in ipairs(partesClave) do
-                                local part = p.Character:FindFirstChild(partName)
-                                if part and part:IsA("BasePart") then table.insert(partesAEscanear, part) end
-                            end
-                        elseif silentAimTargetPart == "Cuerpo Completo" then
-                            for _, part in ipairs(p.Character:GetChildren()) do
-                                if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then table.insert(partesAEscanear, part) end
-                            end
-                        end
-                        params.FilterDescendantsInstances = { char, p.Character }
-                        for _, part in ipairs(partesAEscanear) do
-                            local distFisica = (part.Position - myPos).Magnitude
-                            local pos2D, onScreen = camera:WorldToViewportPoint(part.Position)
-                            local distToCenter = (Vector2.new(pos2D.X, pos2D.Y) - Vector2.new(camera.ViewportSize.X / 2, camera.ViewportSize.Y / 2)).Magnitude
-                            local pasaFiltro = false
-                            if silentAimFovEnabled then
-                                if onScreen and distToCenter <= fovRadius and distToCenter < shortestDistToCenter then pasaFiltro = true end
-                            elseif silentAimManualEnabled then
-                                if distFisica < shortestDistanceFisica then pasaFiltro = true end
-                            end
-                            if pasaFiltro then
-                                local raycastResult = workspace:Raycast(headPos, part.Position - headPos, params)
-                                if not raycastResult then
-                                    if silentAimFovEnabled then
-                                        shortestDistToCenter = distToCenter; closestTargetPart = part
-                                    else
-                                        shortestDistanceFisica = distFisica; closestTargetPart = part
-                                    end
-                                end
-                            end
-                        end
-                    end
-                end
-            end
-            if closestTargetPart then
-                getgenv().NexvyrTargetPart = closestTargetPart
-            else
-                if not autoShootEnabled and not autoShootAgresivoEnabled then
-                    getgenv().NexvyrTargetPart = nil
-                end
-            end
-        end
-    end
-end)
-
--- ================= UI FLY =================
-Tabs.Fly:Section({ Title = "Vuelo", Icon = "solar:rocket-bold" })
-
-UIElements.TogFly = Tabs.Fly:Toggle({
-    Title = "Activar Fly",
-    Desc = "Te permite volar libremente. El fly ya atraviesa paredes por su cuenta.",
-    Value = false,
-    Callback = function(v)
-        if v then flyStart() else flyStop() end
-    end
-})
-
-Tabs.Fly:Keybind({
-    Title = "Tecla Fly",
-    Desc = "Tecla para activar/desactivar el Fly",
-    Value = Keybinds.ToggleFly,
-    Callback = function(k) Keybinds.ToggleFly = k end
-})
-
-Tabs.Fly:Slider({
-    Title = "Velocidad de vuelo",
-    Desc = "Qué tan rápido te mueves",
-    Step = 1,
-    Value = { Min = 10, Max = 300, Default = 55 },
-    Callback = function(v) flySpeed = v end
-})
-
-Tabs.Fly:Space()
-Tabs.Fly:Paragraph({ Title = "Controles", Desc = "Panel izquierdo: adelante / atrás / lados\nPanel derecho: subir / bajar\nLos botones se iluminan al mantenerlos\nTambién sirve WASD + Espacio/Shift con teclado\nAlt = x2 de velocidad\nArrastra desde el centro del panel para moverlo" })
-
-Tabs.Fly:Paragraph({ Title = "Sobre el Noclip", Desc = "Se quitó del menú. El fly ya desactiva las colisiones mientras vuela y las devuelve al aterrizar, así que no hace falta aparte." })
-
--- ================= UI SPEED =================
-Tabs.Speed:Section({ Title = "Speed", Icon = "solar:walking-bold" })
-
-UIElements.TogSpeed = Tabs.Speed:Toggle({
-    Title = "Activar Speed",
-    Desc = "Modo CFrame: pasitos extra sin tocar tu WalkSpeed.",
-    Value = false,
-    Callback = function(v)
-        speedEnabled = v
-        if not v then speedRestaurar() end
-    end
-})
-
-Tabs.Speed:Slider({
-    Title = "Velocidad",
-    Desc = "22-30 es lo recomendado",
-    Step = 1,
-    Value = { Min = 16, Max = 60, Default = 26 },
-    Callback = function(v) speedValue = v end
-})
-
-Tabs.Speed:Toggle({
-    Title = "Variación aleatoria",
-    Desc = "La velocidad oscila ±1.5 para que no sea un número fijo.",
-    Value = true,
-    Callback = function(v)
-        speedVariacion = v
-        speedVarActual = 0
-    end
-})
-
-Tabs.Speed:Button({
-    Title = "Restaurar velocidad",
-    Desc = "Devuelve la velocidad original.",
-    Icon = "solar:refresh-circle-bold",
-    Variant = "Danger",
-    Callback = function()
-        speedRestaurar()
-        notify("KEVEN HUB", "Velocidad restaurada.")
-    end
-})
-
-Tabs.Speed:Space()
-Tabs.Speed:Paragraph({ Title = "Nota", Desc = "Solo queda el modo CFrame, que es el que no te baneó. Si el juego te corrige, baja a 22." })
-
--- ================= UI UNDER MAP =================
-Tabs.Under:Section({ Title = "Under Map", Icon = "solar:layers-minimalistic-bold" })
-
-UIElements.TogUnder = Tabs.Under:Toggle({
-    Title = "Activar Under Map",
-    Desc = "Te deja flotando debajo del mapa. Con los botones ⬆/⬇ subes y bajas.",
-    Value = false,
-    Callback = function(v)
-        if v then underIniciar() else underDetener() end
-    end
-})
-
-Tabs.Under:Slider({
-    Title = "Profundidad",
-    Desc = "Studs por debajo del suelo",
-    Step = 5,
-    Value = { Min = 2, Max = 500, Default = 45 },
-    Callback = function(v) underDepth = v end
-})
-
-Tabs.Under:Slider({
-    Title = "Velocidad de movimiento",
-    Step = 2,
-    Value = { Min = 5, Max = 200, Default = 40 },
-    Callback = function(v) underSpeed = v end
-})
-
-Tabs.Under:Button({
-    Title = "Bajar 10 studs",
-    Icon = "solar:arrow-down-bold",
-    Variant = "Secondary",
-    Callback = function()
-        underDepth = math.clamp(underDepth + 10, 2, 500)
-    end
-})
-
-Tabs.Under:Button({
-    Title = "Subir 10 studs",
-    Icon = "solar:arrow-up-bold",
-    Variant = "Secondary",
-    Callback = function()
-        underDepth = math.clamp(underDepth - 10, 2, 500)
-    end
-})
-
-Tabs.Under:Button({
-    Title = "Desactivar y volver",
-    Icon = "solar:refresh-circle-bold",
-    Variant = "Danger",
-    Callback = function()
-        underDetener()
-        notify("KEVEN HUB", "Under Map desactivado.")
-    end
-})
-
-Tabs.Under:Space()
-Tabs.Under:Paragraph({ Title = "Cómo funciona", Desc = "Al activarlo te coloca bajo el mapa a la profundidad elegida.\nPanel azul de la izquierda: ⬆ subir / ⬇ bajar.\nTambién sirve Espacio (subir) y Shift (bajar).\nTe mueves con WASD.\nSi mueres se recoloca solo." })
-
--- ================= UI ESTRUCTURAS =================
-Tabs.Estructuras:Section({ Title = "Martillo delete", Icon = "solar:hammer-bold" })
-
-Tabs.Estructuras:Button({
-    Title = "Dar martillo delete",
-    Desc = "Aparece en tu mochila. Toca una pared, se marca en verde, y con un segundo toque se borra.",
-    Icon = "solar:hammer-bold",
-    Variant = "Primary",
-    Callback = function()
-        if darMartillo() then
-            notify("KEVEN HUB", "Martillo añadido a la mochila.")
-        else
-            notify("KEVEN HUB", "No se encontró la mochila. Reaparece e intenta de nuevo.")
-        end
-    end
-})
-
-Tabs.Estructuras:Button({
-    Title = "Quitar martillo delete",
-    Desc = "Lo borra de la mochila.",
-    Icon = "solar:trash-bin-trash-bold",
-    Variant = "Danger",
-    Callback = function()
-        quitarMartillo()
-        notify("KEVEN HUB", "Martillo quitado.")
-    end
-})
-
-Tabs.Estructuras:Paragraph({ Title = "Cómo se usa", Desc = "1. Pulsa Dar martillo delete.\n2. Equípalо desde la mochila.\n3. Toca la pared (se pone verde).\n4. Toca otra vez la misma y desaparece.\nSolo toques cortos, arrastrar la cámara ya no borra nada." })
-
-Tabs.Estructuras:Section({ Title = "Modo manual (tocar sin ítem)", Icon = "solar:cursor-bold" })
-
-Tabs.Estructuras:Toggle({
-    Title = "Destruir tocando",
-    Desc = "Alternativa sin martillo: activa y toca la pantalla.",
-    Value = false,
-    Callback = function(v) structManualEnabled = v end
-})
-
-Tabs.Estructuras:Section({ Title = "Automático (por radio)", Icon = "solar:radar-bold" })
-
-Tabs.Estructuras:Button({
-    Title = "Destruir alrededor",
-    Desc = "Borra todo lo que esté en el radio, de una vez.",
-    Icon = "solar:hammer-bold",
-    Variant = "Primary",
-    Callback = function()
-        local n = destroyStructuresAround()
-        notify("KEVEN HUB", "Estructuras eliminadas: " .. tostring(n))
-    end
-})
-
-Tabs.Estructuras:Toggle({
-    Title = "Auto destruir cerca",
-    Desc = "Va borrando estructuras constantemente mientras te mueves.",
-    Value = false,
-    Callback = function(v) structAutoEnabled = v end
-})
-
-Tabs.Estructuras:Slider({
-    Title = "Radio de destrucción",
-    Step = 10,
-    Value = { Min = 30, Max = 600, Default = 150 },
-    Callback = function(v) structRadius = v end
-})
-
-Tabs.Estructuras:Toggle({
-    Title = "Incluir suelos",
-    Desc = "También borra el piso (ojo, puedes caer).",
-    Value = false,
-    Callback = function(v) structIncludeFloors = v end
-})
-
-Tabs.Estructuras:Toggle({
-    Title = "Incluir objetos invisibles",
-    Desc = "Borra paredes invisibles o con transparencia.",
-    Value = false,
-    Callback = function(v) structIncludeTransparent = v end
-})
-
-Tabs.Estructuras:Space()
-Tabs.Estructuras:Button({
-    Title = "Restaurar estructuras",
-    Desc = "Devuelve todo lo que eliminaste.",
-    Icon = "solar:refresh-circle-bold",
-    Variant = "Danger",
-    Callback = function()
-        restoreStructures()
-        notify("KEVEN HUB", "Estructuras restauradas.")
-    end
-})
-
--- ================= UI KILL ALL =================
-Tabs.KillAll:Section({ Title = "Kill All", Icon = "solar:danger-triangle-bold" })
-
-UIElements.TogKillAll = Tabs.KillAll:Toggle({
-    Title = "Kill All",
-    Desc = "Fase beta",
-    Value = false,
-    Callback = function(Value)
-        KillAllEnabled = Value
-        if Value then
-            KillAllInstance:Start()
-        else
-            KillAllInstance:Stop()
-        end
-    end
-})
-
-Tabs.KillAll:Keybind({
-    Title = "Tecla Kill All",
-    Desc = "Tecla para activar/desactivar Kill All",
-    Value = Keybinds.ToggleKillAll,
-    Callback = function(k)
-        Keybinds.ToggleKillAll = k
-    end
-})
-
-Tabs.KillAll:Slider({
-    Title = "Vibración",
-    Desc = "Vibración corta mientras se acerca (0 = sin vibración)",
-    Step = 0.05,
-    Value = { Min = 0.0, Max = 3.0, Default = 0.8 },
-    Callback = function(v) KILLALL_JITTER_AMPLITUDE = v end
-})
-
-Tabs.KillAll:Slider({
-    Title = "Radio de Activación",
-    Desc = "Distancia en la que se pega al enemigo",
-    Step = 0.5,
-    Value = { Min = 2.75, Max = 9.0, Default = 5.0 },
-    Callback = function(v) KILLALL_TRIGGER_RADIUS = v end
-})
-
-Tabs.KillAll:Slider({
-    Title = "Distancia máxima de objetivo",
-    Desc = "Hasta dónde busca enemigos",
-    Step = 10,
-    Value = { Min = 50, Max = 2000, Default = 400 },
-    Callback = function(v) KILLALL_MAX_TARGET_DISTANCE = v end
-})
-
-Tabs.KillAll:Slider({
-    Title = "Velocidad de recorrido",
-    Desc = "Qué tan rápido viaja al enemigo (bajar = más seguro contra ban)",
-    Step = 1,
-    Value = { Min = 15, Max = 80, Default = 30 },
-    Callback = function(v) KILLALL_MOVE_SPEED = v end
-})
-
-Tabs.KillAll:Slider({
-    Title = "Velocidad de corte",
-    Desc = "Intervalo entre cuchillazos (menor = más rápido)",
-    Step = 0.05,
-    Value = { Min = 0.15, Max = 0.8, Default = 0.3 },
-    Callback = function(v) KILLALL_SWING_INTERVAL = v end
-})
-
-Tabs.KillAll:Toggle({
-    Title = "Priorizar mira",
-    Desc = "Ataca primero al que tengas apuntando.",
-    Value = false,
-    Callback = function(v) KILLALL_CROSSHAIR_PRIORITY = v end
-})
-
-Tabs.KillAll:Toggle({
-    Title = "Solo con cuchillo",
-    Desc = "Equipa el cuchillo solo y no ataca si no tienes ninguno.",
-    Value = true,
-    Callback = function(v) KILLALL_REQUIRE_KNIFE = v end
-})
-
-Tabs.KillAll:Toggle({
-    Title = "Modo instantáneo",
-    Desc = "Se pega al enemigo sin recorrer el mapa. Más rápido pero es lo que más banea.",
-    Value = false,
-    Callback = function(v) KILLALL_INSTANT_MODE = v end
-})
-
-Tabs.KillAll:Space()
-Tabs.KillAll:Divider()
-Tabs.KillAll:Space()
-Tabs.KillAll:Section({ Title = "Hitbox Normal (caja)", Icon = "solar:box-bold" })
-
-Tabs.KillAll:Toggle({
-    Title = "Activar Hitbox",
-    Desc = "Pone una caja invisible pegada al enemigo. No deforma el cuerpo ni le agranda la cabeza.",
-    Value = false,
-    Callback = function(Value)
-        hitboxEnabled = Value
-        if not Value then limpiarHitboxes() end
-    end
-})
-
-Tabs.KillAll:Toggle({
-    Title = "Caja invisible",
-    Desc = "Apágalo si quieres ver la caja para calibrar el tamaño.",
-    Value = false,
-    Callback = function(Value) hitboxInvisible = Value end
-})
-
-Tabs.KillAll:Slider({
-    Title = "Tamaño de la caja",
-    Desc = "4.5 va bien. Más grande = más fácil pero más cantoso.",
-    Step = 0.5,
-    Value = { Min = 2, Max = 12, Default = 4.5 },
-    Callback = function(v) hitboxSize = v end
-})
-
-Tabs.KillAll:Colorpicker({
-    Title = "Color de la caja",
-    Default = Color3.fromRGB(255, 0, 0),
-    Callback = function(c) hitboxColor = c end
-})
-
-Tabs.KillAll:Dropdown({
-    Title = "Nombre del hitbox",
-    Desc = "Head te da headshots siempre. Cuerpo es lo más neutro.",
-    Values = { "Cuerpo", "Head", "UpperTorso", "HumanoidRootPart" },
-    Value = "Cuerpo",
-    Callback = function(v) hitboxNombre = v end
-})
-
-Tabs.KillAll:Space()
-Tabs.KillAll:Divider()
-Tabs.KillAll:Space()
-Tabs.KillAll:Section({ Title = "Hitbox Gigante (misma caja)", Icon = "solar:maximize-square-bold" })
-
-Tabs.KillAll:Toggle({
-    Title = "Activar Hitbox Gigante",
-    Desc = "Misma caja pero enorme. Si está activa, manda sobre la normal.",
-    Value = false,
-    Callback = function(Value)
-        hitboxBigEnabled = Value
-        if not Value then limpiarHitboxes() end
-    end
-})
-
-Tabs.KillAll:Toggle({
-    Title = "Caja gigante invisible",
-    Value = false,
-    Callback = function(Value) hitboxBigInvisible = Value end
-})
-
-Tabs.KillAll:Slider({
-    Title = "Tamaño gigante",
-    Step = 1,
-    Value = { Min = 4, Max = 25, Default = 9 },
-    Callback = function(v) hitboxBigSize = v end
-})
-
-Tabs.KillAll:Colorpicker({
-    Title = "Color de la caja gigante",
-    Default = Color3.fromRGB(0, 255, 255),
-    Callback = function(c) hitboxBigColor = c end
-})
-
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
-    if gameProcessed then return end
-
-    if input.KeyCode == Enum.KeyCode[Keybinds.ToggleKillAll] then
-        KillAllEnabled = not KillAllEnabled
-        if UIElements.TogKillAll then
-            pcall(function() UIElements.TogKillAll:Set(KillAllEnabled) end)
-        end
-        if KillAllEnabled then
-            KillAllInstance:Start()
-        else
-            KillAllInstance:Stop()
-        end
-    end
-
-    if input.KeyCode == Enum.KeyCode[Keybinds.ToggleFly] then
-        if flyEnabled then flyStop() else flyStart() end
-        if UIElements.TogFly then
-            pcall(function() UIElements.TogFly:Set(flyEnabled) end)
-        end
-    end
-end)
-
-Tabs.RachaFarm:Section({ Title = "Auto Teleport Main/Alt", Icon = "solar:map-arrow-square-bold" })
-
-autoTPMainToggle, autoTPAltToggle = nil, nil
-
-autoTPMainToggle = Tabs.RachaFarm:Toggle({
-    Title = "Auto Teleport (Main)",
-    Desc = "Te teletransporta a la plataforma Main. Se desactiva si activás Alt.",
-    Value = false,
-    Callback = function(value)
-        if value then
-            AutoTeleportMainAltInstance.ActiveRole = "Main"
-            if autoTPAltToggle then pcall(function() autoTPAltToggle:Set(false) end) end
-            AutoTeleportMainAltInstance:Stop()
-            AutoTeleportMainAltInstance:Start()
-        else
-            if AutoTeleportMainAltInstance.ActiveRole == "Main" then
-                AutoTeleportMainAltInstance.ActiveRole = nil
-                AutoTeleportMainAltInstance:Stop()
-            end
-        end
-    end
-})
-
-autoTPAltToggle = Tabs.RachaFarm:Toggle({
-    Title = "Auto Teleport (Alt)",
-    Desc = "Te teletransporta a la plataforma Alt. Se desactiva si activás Main.",
-    Value = false,
-    Callback = function(value)
-        if value then
-            AutoTeleportMainAltInstance.ActiveRole = "Alt"
-            if autoTPMainToggle then pcall(function() autoTPMainToggle:Set(false) end) end
-            AutoTeleportMainAltInstance:Stop()
-            AutoTeleportMainAltInstance:Start()
-        else
-            if AutoTeleportMainAltInstance.ActiveRole == "Alt" then
-                AutoTeleportMainAltInstance.ActiveRole = nil
-                AutoTeleportMainAltInstance:Stop()
-            end
-        end
-    end
-})
-
-Tabs.RachaFarm:Dropdown({
-    Title = "Tipo de Duelo",
-    Values = { "1v1", "2v2", "3v3", "4v4" },
-    Value = "1v1",
-    Callback = function(value)
-        if PadZoneConfig["Right Platforms"][value] then AutoTeleportMainAltInstance.DuelType = value
-        else AutoTeleportMainAltInstance.DuelType = "1v1" end
-        AutoTeleportMainAltInstance:Kick()
-    end
-})
-
-Tabs.RachaFarm:Dropdown({
-    Title = "Fila de Plataformas",
-    Values = { "Right Platforms", "Left Platforms" },
-    Value = "Right Platforms",
-    Callback = function(value)
-        if PadZoneConfig[value] then AutoTeleportMainAltInstance.PlatformRow = value
-        else AutoTeleportMainAltInstance.PlatformRow = "Right Platforms" end
-        AutoTeleportMainAltInstance:Kick()
-    end
-})
-
-Tabs.Vis:Section({ Title = "Configuración de ESP", Icon = "solar:eye-bold" })
-
-UIElements.TogEsp = Tabs.Vis:Toggle({
-    Title = "ESP Jugadores",
-    Callback = function(s) espEnabled = s end
-})
-
-UIElements.ColEsp = Tabs.Vis:Colorpicker({
-    Title = "Color del ESP",
-    Default = Color3.fromRGB(255, 255, 255),
-    Callback = function(c) espColor = c end
-})
-
-Tabs.Vis:Space()
-Tabs.Vis:Divider()
-Tabs.Vis:Space()
-Tabs.Vis:Section({ Title = "Filtros de ESP", Icon = "solar:filter-bold" })
-
-UIElements.TogEspGl = Tabs.Vis:Toggle({
-    Title = "Mostrar Resplandor",
-    Value = true,
-    Callback = function(s) espSettings.Glow = s end
-})
-
-activeESPs = {}
-MAX_ESP_DISTANCE = 1500
-
-serverDeadCharacters = setmetatable({}, { __mode = "k" })
-
-function cleanESP(targetPlayer)
-    if activeESPs[targetPlayer] then
-        if activeESPs[targetPlayer].Highlight then activeESPs[targetPlayer].Highlight:Destroy() end
-        activeESPs[targetPlayer] = nil
-    end
-end
-
-function WatchServerDeath(char)
-    if not char then return end
-    task.spawn(function()
-        local hum = char:WaitForChild("Humanoid", 10)
-        if not hum then return end
-
-        if hum.Health <= 0 then
-            serverDeadCharacters[char] = true
-            local p = Players:GetPlayerFromCharacter(char)
-            if p then cleanESP(p) end
-            return
-        end
-
-        hum.Died:Connect(function()
-            serverDeadCharacters[char] = true
-            local p = Players:GetPlayerFromCharacter(char)
-            if p then cleanESP(p) end
-        end)
-    end)
-end
-
-for _, p in ipairs(Players:GetPlayers()) do
-    if p ~= player then
-        if p.Character then WatchServerDeath(p.Character) end
-        p.CharacterAdded:Connect(function(c) WatchServerDeath(c) end)
-    end
-end
-Players.PlayerAdded:Connect(function(p)
-    if p ~= player then
-        if p.Character then WatchServerDeath(p.Character) end
-        p.CharacterAdded:Connect(function(c) WatchServerDeath(c) end)
-    end
-end)
-
-task.spawn(function()
-    while task.wait(0.2) do
-        if espEnabled and IsInMatchStrict() then
-            local myChar = player.Character
-            local myHead = myChar and myChar:FindFirstChild("Head")
-            local myPos = myHead and myHead.Position
-            for _, p in pairs(Players:GetPlayers()) do
-                if p ~= player then
-                    local char = p.Character
-                    local serverConfirmedDead = char and serverDeadCharacters[char] == true
-                    if char and not serverConfirmedDead and char:FindFirstChild("Head") and isEnemy(p) then
-                        local targetHead = char.Head
-                        local dist = myPos and (targetHead.Position - myPos).Magnitude or 0
-                        if dist <= MAX_ESP_DISTANCE then
-                            if activeESPs[p] and activeESPs[p].Char ~= char then cleanESP(p) end
-                            if not activeESPs[p] then
-                                local highlight = Instance.new("Highlight")
-                                highlight.Name = p.Name .. "_Glow"
-                                highlight.FillTransparency = 1
-                                highlight.OutlineTransparency = 0
-                                highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-                                highlight.Adornee = char
-                                highlight.Parent = espFolder
-                                activeESPs[p] = { Highlight = highlight, Char = char }
-                            end
-                            local espObj = activeESPs[p]
-                            if espObj.Highlight.Enabled ~= espSettings.Glow then espObj.Highlight.Enabled = espSettings.Glow end
-                            if espObj.Highlight.OutlineColor ~= espColor then espObj.Highlight.OutlineColor = espColor end
-                        else
-                            cleanESP(p)
-                        end
-                    else
-                        cleanESP(p)
-                    end
-                end
-            end
-        else
-            for _, p in pairs(Players:GetPlayers()) do cleanESP(p) end
-        end
-    end
-end)
-
-FOVCircle = nil
-if Drawing then
-    FOVCircle = Drawing.new("Circle")
-    FOVCircle.Position = Vector2.new(camera.ViewportSize.X / 2, camera.ViewportSize.Y / 2)
-    FOVCircle.Radius = fovRadius
-    FOVCircle.Filled = false
-    FOVCircle.Color = Color3.fromRGB(255, 255, 255)
-    FOVCircle.Visible = false
-    FOVCircle.Thickness = 1
-end
-
-RunService.RenderStepped:Connect(function()
-    if fovVisiblePreference and FOVCircle then
-        FOVCircle.Position = Vector2.new(camera.ViewportSize.X / 2, camera.ViewportSize.Y / 2)
-        FOVCircle.Radius = fovRadius
-        FOVCircle.Visible = true
-        if silentAimFovEnabled and getgenv().NexvyrTargetPart then
-            FOVCircle.Color = Color3.fromRGB(0, 255, 0)
-        else
-            FOVCircle.Color = Color3.fromRGB(255, 255, 255)
-        end
-    elseif FOVCircle then
-        FOVCircle.Visible = false
-    end
-end)
-
-Players.PlayerRemoving:Connect(function(p)
-    cleanESP(p)
-end)
-
-Tabs.Farm:Section({ Title = "Farmeo de Evento", Icon = "solar:gift-bold" })
-
-getgenv().AutoEventFarm = false
-Networking = ReplicatedStorage:FindFirstChild("Packages") and ReplicatedStorage.Packages:FindFirstChild("Networking")
-RemoteFarm = Networking and Networking:FindFirstChild("RE/Events/CollectEventSpawnable")
-
-Tabs.Farm:Toggle({
-    Title = "Auto Farmear Evento",
-    Callback = function(s)
-        getgenv().AutoEventFarm = s
-        if s then
-            task.spawn(function()
-                while getgenv().AutoEventFarm do
-                    pcall(function()
-                        if RemoteFarm then RemoteFarm:FireServer()
-                        else
-                            Networking = ReplicatedStorage:FindFirstChild("Packages") and ReplicatedStorage.Packages:FindFirstChild("Networking")
-                            RemoteFarm = Networking and Networking:FindFirstChild("RE/Events/CollectEventSpawnable")
-                        end
-                    end)
-                    local char = player.Character
-                    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-                    if hrp then
-                        local container = workspace:FindFirstChild("SpawnablesClient")
-                        if container then
-                            for _, obj in ipairs(container:GetChildren()) do
-                                if not getgenv().AutoEventFarm then break end
-                                local touchPart = obj:FindFirstChild("Touch")
-                                if touchPart then
-                                    pcall(function()
-                                        firetouchinterest(hrp, touchPart, 0)
-                                        firetouchinterest(hrp, touchPart, 1)
-                                    end)
-                                end
-                            end
-                        end
-                    end
-                    task.wait(0.05)
-                end
-            end)
-        end
-    end
-})
-
-animationData = {
-    ["Old School"] = { Walk = 10921244891, Run = 10921240218, Jump = 10921242013, Fall = 10921241244, SwimIdle = 10921244018, Swim = 10921243048, Idle = 10921230744, Idle2 = 10921232093, Climb = 10921229866 },
-    ["Adidas Sports"] = { Walk = 18537392113, Run = 18537384940, Jump = 18537380791, Fall = 18537367238, SwimIdle = 18537387180, Swim = 18537389531, Idle = 18537376492, Idle2 = 18537371272, Climb = 18537363391 },
-    ["Adidas Community"] = { Walk = 122150855457006, Run = 82598234841035, Jump = 75290611992385, Fall = 98600215928904, SwimIdle = 109346520324160, Swim = 133308483266208, Idle = 122257458498464, Idle2 = 102357151005774, Climb = 88763136693023 },
-    ["Adidas Aura"] = { Walk = 83842218823011, Run = 118320322718866, Jump = 109996626521204, Fall = 95603166884636, SwimIdle = 94922130551805, Swim = 134530128383903, Idle = 110211186840347, Idle2 = 114191137265065, Climb = 97824616490448 },
-    ["Wicked Popular"] = { Walk = 92072849924640, Run = 72301599441680, Jump = 104325245285198, Fall = 121152442762481, Idle = 118832222982049, Idle2 = 76049494037641, SwimIdle = 113199415118199, Swim = 99384245425157, Climb = 131326830509784 },
-    ["Elder"] = { Walk = 10921111375, Run = 10921104374, Jump = 10921107367, Fall = 10921105765, SwimIdle = 10921110146, Swim = 10921108971, Idle = 10921101664, Idle2 = 10921102574, Climb = 10921100400 },
-    ["Zombie"] = { Walk = 10921355261, Run = 616163682, Jump = 10921351278, Fall = 10921350320, SwimIdle = 10921353442, Swim = 10921352344, Idle = 10921344533, Idle2 = 10921345304, Climb = 10921343576 },
-    ["Mage"] = { Walk = 10921152678, Run = 10921148209, Jump = 10921149743, Fall = 10921148939, SwimIdle = 10921121151661, Swim = 10921150788, Idle = 10921144709, Idle2 = 10921145797, Climb = 10921143404 },
-    ["Catwalk Glam"] = { Walk = 109168724482748, Run = 81024476153754, Jump = 116936326516985, Fall = 92294537340807, SwimIdle = 98854111361360, Swim = 134591743181628, Idle = 133806214992291, Idle2 = 94970088341563, Climb = 119377220967554 },
-    ["Astronaut"] = { Walk = 10921046031, Run = 10921039308, Jump = 10921042494, Fall = 10921040576, SwimIdle = 10921045006, Swim = 10921044000, Idle = 10921034824, Idle2 = 10921036806, Climb = 10921032124 },
-    ['Wicked "Dancing Through Life"'] = { Walk = 73718308412641, Run = 135515454877967, Jump = 78508480717326, Fall = 78147885297412, SwimIdle = 129183123083281, Swim = 110657013921774, Idle = 92849173543269, Idle2 = 132238900951109, Climb = 129447497744818 },
-    ["Werewolf"] = { Walk = 10921342074, Run = 10921336997, Fall = 10921337907, SwimIdle = 10921341319, Swim = 10921340419, Idle = 10921330408, Idle2 = 10921321367, Climb = 10921329322 },
-    ["Superhero"] = { Walk = 10921298616, Run = 10921291831, Jump = 10921294559, Fall = 10921293373, SwimIdle = 10921297391, Swim = 10921295495, Idle = 10921288909, Idle2 = 10921290167, Climb = 10921286811 },
-    ["Toy"] = { Walk = 10921312010, Run = 10921306285, Jump = 10921308158, Fall = 10921307372, SwimIdle = 10921310341, Swim = 10921309319, Idle = 10921301576, Climb = 10921300839 },
-    ["No Boundaries"] = { Walk = 18747074203, Run = 18747070484, Jump = 18747069148, Fall = 18747062535, SwimIdle = 18747071682, Swim = 18747073181, Idle = 18747067405, Idle2 = 18747063918, Climb = 18747060903 },
-    ["NFL"] = { Walk = 110358958299415, Run = 117333533048078, Jump = 119846112151352, Fall = 129773241321032, SwimIdle = 79090109939093, Swim = 132697394189921, Idle = 92080889861410, Idle2 = 74451233229259, Climb = 134630013742019 },
-    ["Amazon Unboxed"] = { Walk = 90478085024465, Run = 134824450619865, Jump = 121454505477205, Fall = 94788218468396, SwimIdle = 129126268464847, Swim = 105962919001086, Idle = 98281136301627, Climb = 121145883950231 },
-    ["Vampire"] = { Walk = 10921326949, Run = 10921320299, Jump = 10921322186, Fall = 10921321317, SwimIdle = 10921325443, Swim = 10921324408, Idle = 10921315373, Climb = 10921314188 },
-    ["Ninja"] = { Walk = 656121766, Run = 656118852, Jump = 656117878, Fall = 656115606, SwimIdle = 656121397, Swim = 656119721, Idle = 656117400, Idle2 = 656118341, Climb = 656114359 },
-    ["Robot"] = { Walk = 616095330, Run = 616091570, Jump = 616090535, Fall = 616087089, SwimIdle = 616094091, Swim = 616092998, Idle = 616088211, Idle2 = 616089559, Climb = 616086039 },
-    ["Levitation"] = { Walk = 616013216, Run = 616010382, Jump = 616008936, Fall = 616005863, SwimIdle = 616012453, Swim = 616011509, Idle = 616006778, Idle2 = 616008087, Climb = 616003713 },
-    ["Stylish"] = { Walk = 616146177, Run = 616140816, Jump = 616139451, Fall = 616134815, SwimIdle = 616144772, Swim = 616143378, Idle = 616136790, Idle2 = 616138447, Climb = 616133594 },
-    ["Bubbly"] = { Walk = 910034870, Run = 910025107, Jump = 910016857, Fall = 910001910, SwimIdle = 910030921, Swim = 910028158, Idle = 910004836, Idle2 = 910009958, Climb = 909997997 },
-    ["Cartoon"] = { Walk = 742640026, Run = 742638842, Jump = 742637942, Fall = 742637151, SwimIdle = 742639812, Swim = 742639220, Idle = 742637544, Idle2 = 742638445, Climb = 742636889 }
-}
-
-function clearAllAnimations()
-    local char = player.Character
-    if not char then return end
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    if not hum then return end
-    for _, track in pairs(hum:GetPlayingAnimationTracks()) do track:Stop(0) track:Destroy() end
-    local animator = hum:FindFirstChildOfClass("Animator")
-    if animator then
-        for _, track in pairs(animator:GetPlayingAnimationTracks()) do track:Stop(0) track:Destroy() end
-    end
-    task.wait(0.1)
-end
-
-function applyCustomAnims(customData)
-    if not customData then return end
-    local char = player.Character
-    if not char then return end
-    clearAllAnimations()
-    local animate = char:FindFirstChild("Animate")
-    if not animate then return end
-
-    if not misAnimacionesOriginales then
-        local function getAnim(folderName, animName)
-            local folder = animate:FindFirstChild(folderName)
-            if folder then
-                local anim = folder:FindFirstChild(animName)
-                if anim and anim:IsA("Animation") then
-                    local idStr = anim.AnimationId:match("%d+")
-                    if idStr then return tonumber(idStr) end
-                end
-            end
-            return nil
-        end
-        misAnimacionesOriginales = {
-            Idle = getAnim("idle", "Animation1") or 507766666,
-            Idle2 = getAnim("idle", "Animation2") or 507766951,
-            Walk = getAnim("walk", "WalkAnim") or 507777826,
-            Run = getAnim("run", "RunAnim") or 507767714,
-            Jump = getAnim("jump", "JumpAnim") or 507765000,
-            Climb = getAnim("climb", "ClimbAnim") or 507765644,
-            Fall = getAnim("fall", "FallAnim") or 507767968,
-            Swim = getAnim("swim", "Swim") or 507784897,
-            SwimIdle = getAnim("swimidle", "SwimIdle") or 507785072
-        }
-    end
-
-    animate.Disabled = true
-    task.wait(0.1)
-
-    local function updateAnimation(folderName, animName, animId)
-        if not animId then return end
-        local folder = animate:FindFirstChild(folderName)
-        if folder then
-            local anim = folder:FindFirstChild(animName)
-            if anim and anim:IsA("Animation") then
-                anim.AnimationId = "rbxassetid://" .. tostring(animId)
-            end
-        end
-    end
-
-    updateAnimation("idle", "Animation1", customData.Idle)
-    updateAnimation("idle", "Animation2", customData.Idle2 or customData.Idle)
-    updateAnimation("walk", "WalkAnim", customData.Walk)
-    updateAnimation("run", "RunAnim", customData.Run)
-    updateAnimation("jump", "JumpAnim", customData.Jump)
-    updateAnimation("climb", "ClimbAnim", customData.Climb)
-    updateAnimation("fall", "FallAnim", customData.Fall)
-    updateAnimation("swim", "Swim", customData.Swim)
-    updateAnimation("swimidle", "SwimIdle", customData.SwimIdle or customData.Swim)
-
-    task.wait(0.1)
-    animate.Disabled = false
-
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    if hum then
-        hum:ChangeState(Enum.HumanoidStateType.Landed)
-        task.wait(0.05)
-        hum:ChangeState(Enum.HumanoidStateType.Running)
-    end
-end
-
-task.spawn(function()
-    while task.wait(0.2) do
-        local char = player.Character
-        if not char then continue end
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if not hum then continue end
-        if hum.Health <= 0 then continue end
-        if hum.MoveDirection.Magnitude >= 0.1 then continue end
-
-        local animate = char:FindFirstChild("Animate")
-        if not animate then continue end
-
-        local walkIds = {}
-        local walkFolder = animate:FindFirstChild("walk")
-        local runFolder = animate:FindFirstChild("run")
-        if walkFolder then
-            for _, anim in ipairs(walkFolder:GetChildren()) do
-                if anim:IsA("Animation") then
-                    table.insert(walkIds, anim.AnimationId)
-                end
-            end
-        end
-        if runFolder then
-            for _, anim in ipairs(runFolder:GetChildren()) do
-                if anim:IsA("Animation") then
-                    table.insert(walkIds, anim.AnimationId)
-                end
-            end
-        end
-
-        if #walkIds == 0 then continue end
-
-        local animator = hum:FindFirstChildOfClass("Animator")
-        if animator then
-            for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
-                if track.Animation and table.find(walkIds, track.Animation.AnimationId) then
-                    track:Stop(0)
-                end
-            end
-        end
-    end
-end)
-
-player.CharacterAdded:Connect(function()
-    if animacionActualActiva then
-        task.spawn(function()
-            task.wait(0.8)
-            applyCustomAnims(animacionActualActiva)
-        end)
-    end
-end)
-
-animList = {"Ninguno"}
-for name, _ in pairs(animationData) do table.insert(animList, name) end
-table.sort(animList)
-
-Tabs.Animaciones:Section({Title = "Paquetes Completos", Icon = "solar:folder-with-files-bold"})
-
-selectedBundleCompleto = "Ninguno"
-Tabs.Animaciones:Dropdown({ Title = "Elegir Paquete", Values = animList, Value = "Ninguno", Callback = function(Value) selectedBundleCompleto = Value end })
-
-Tabs.Animaciones:Button({
-    Title = "Aplicar Paquete Completo",
-    Callback = function()
-        if selectedBundleCompleto == "Ninguno" then return end
-        task.spawn(function()
-            animacionActualActiva = animationData[selectedBundleCompleto]
-            applyCustomAnims(animacionActualActiva)
-        end)
-    end
-})
-
-Tabs.Animaciones:Button({
-    Title = "Restaurar Default",
-    Callback = function()
-        task.spawn(function()
-            local defaultAnims = misAnimacionesOriginales or {
-                Idle = 507766666, Idle2 = 507766951, Walk = 507777826, Run = 507767714,
-                Jump = 507765000, Climb = 507765644, Fall = 507767968, Swim = 507784897, SwimIdle = 507785072
-            }
-            animacionActualActiva = nil
-            applyCustomAnims(defaultAnims)
-        end)
-    end
-})
-
-Tabs.Animaciones:Space()
-Tabs.Animaciones:Divider()
-Tabs.Animaciones:Space()
-Tabs.Animaciones:Section({Title = "Mezclador de Animaciones", Icon = "solar:layers-bold"})
-
-mixParts = { Idle = "Ninguno", Walk = "Ninguno", Run = "Ninguno", Jump = "Ninguno", Fall = "Ninguno", Climb = "Ninguno", Swim = "Ninguno" }
-
-Tabs.Animaciones:Dropdown({Title = "Reposo", Values = animList, Value = "Ninguno", Callback = function(Value) mixParts.Idle = Value end})
-Tabs.Animaciones:Dropdown({Title = "Caminar", Values = animList, Value = "Ninguno", Callback = function(Value) mixParts.Walk = Value end})
-Tabs.Animaciones:Dropdown({Title = "Correr", Values = animList, Value = "Ninguno", Callback = function(Value) mixParts.Run = Value end})
-Tabs.Animaciones:Dropdown({Title = "Saltar", Values = animList, Value = "Ninguno", Callback = function(Value) mixParts.Jump = Value end})
-Tabs.Animaciones:Dropdown({Title = "Caer", Values = animList, Value = "Ninguno", Callback = function(Value) mixParts.Fall = Value end})
-Tabs.Animaciones:Dropdown({Title = "Escalar", Values = animList, Value = "Ninguno", Callback = function(Value) mixParts.Climb = Value end})
-
-Tabs.Animaciones:Button({
-    Title = "Combinar y Aplicar",
-    Callback = function()
-        task.spawn(function()
-            local customMix = {}
-            if mixParts.Idle ~= "Ninguno" then
-                customMix.Idle = animationData[mixParts.Idle].Idle
-                customMix.Idle2 = animationData[mixParts.Idle].Idle2
-            end
-            if mixParts.Walk ~= "Ninguno" then customMix.Walk = animationData[mixParts.Walk].Walk end
-            if mixParts.Run ~= "Ninguno" then customMix.Run = animationData[mixParts.Run].Run end
-            if mixParts.Jump ~= "Ninguno" then customMix.Jump = animationData[mixParts.Jump].Jump end
-            if mixParts.Fall ~= "Ninguno" then customMix.Fall = animationData[mixParts.Fall].Fall end
-            if mixParts.Climb ~= "Ninguno" then customMix.Climb = animationData[mixParts.Climb].Climb end
-            local hasValues = false
-            for _, v in pairs(customMix) do if v then hasValues = true break end end
-            if hasValues then
-                animacionActualActiva = customMix
-                applyCustomAnims(animacionActualActiva)
-            end
-        end)
-    end
-})
-
-KillSoundEnabled = false
-RecargaDisparoEnabled = false
-SelectedKillSound = "Onichaaan"
-KillSoundVolume = 1
-
-KillSounds = {
-    { Name = "Onichaaan",       Id = "114361503583259" },
-    { Name = "Omagaaa",         Id = "4496966777" },
-    { Name = "korummm",         Id = "119896940405402" },
-    { Name = "FAAAH XD",        Id = "92076037937225" },
-    { Name = "Campana meme",    Id = "107378927201728" },
-    { Name = "Enrique",         Id = "100688006999379" },
-    { Name = "Magia de anime",  Id = "109296938403067" },
-    { Name = "Risa anime",      Id = "93739527256723" },
-    { Name = "Gemido",          Id = "94981264286350" },
-    { Name = "Magic 2",         Id = "100507897550384" },
-    { Name = "OwO",             Id = "71942674274967" },
-    { Name = "SEMPAI >.<",      Id = "115498703521334" },
-    { Name = "Ahhh:3",          Id = "83559496188823" },
-    { Name = "ñyaa >//~//<",    Id = "78798011197804" },
-}
-
-KillSoundPlayer = Instance.new("Sound")
-KillSoundPlayer.Name = "NexvyrKillSound"
-KillSoundPlayer.Volume = 1
-KillSoundPlayer.Looped = false
-KillSoundPlayer.Parent = SoundService
-
-ShootReloadOptions = {
-    ["Revolver + Recarga"]     = { Shoot = "680140087",       Reload = "138084889" },
-    ["Magia de Anime"]         = { Shoot = "109296938403067", Reload = nil },
-    ["Láser + Recarga láser"]  = { Shoot = "4400449399",      Reload = "129456040607483" },
-}
-SelectedShootReload = "Revolver + Recarga"
-
-SHOOT_SOUND_MAX_DURATION = 1.5
-shootSoundToken = 0
-lastShootSoundTime = 0
-SHOOT_SOUND_MIN_INTERVAL = 0.05
-
-ShootSoundPlayer = Instance.new("Sound")
-ShootSoundPlayer.Name = "NexvyrShootSound"
-ShootSoundPlayer.Volume = 1
-ShootSoundPlayer.Looped = false
-ShootSoundPlayer.Parent = SoundService
-
-ReloadSoundPlayer = Instance.new("Sound")
-ReloadSoundPlayer.Name = "NexvyrReloadSound"
-ReloadSoundPlayer.Volume = 1
-ReloadSoundPlayer.Looped = false
-ReloadSoundPlayer.Parent = SoundService
-
-function PlayShootSound()
-    if not RecargaDisparoEnabled then return end
-    local cfg = ShootReloadOptions[SelectedShootReload]
-    if not cfg or not cfg.Shoot then return end
-    local now = tick()
-    if now - lastShootSoundTime < SHOOT_SOUND_MIN_INTERVAL then return end
-    lastShootSoundTime = now
-    shootSoundToken = shootSoundToken + 1
-    local myToken = shootSoundToken
-    ShootSoundPlayer:Stop()
-    ShootSoundPlayer.SoundId = "rbxassetid://" .. cfg.Shoot
-    ShootSoundPlayer.Volume = KillSoundVolume
-    ShootSoundPlayer:Play()
-    task.delay(SHOOT_SOUND_MAX_DURATION, function()
-        if shootSoundToken == myToken and ShootSoundPlayer.Playing then
-            ShootSoundPlayer:Stop()
-        end
-    end)
-end
-
-function PlayReloadSound()
-    if not RecargaDisparoEnabled then return end
-    local cfg = ShootReloadOptions[SelectedShootReload]
-    if not cfg or not cfg.Reload then return end
-    ReloadSoundPlayer:Stop()
-    ReloadSoundPlayer.SoundId = "rbxassetid://" .. cfg.Reload
-    ReloadSoundPlayer.Volume = KillSoundVolume
-    ReloadSoundPlayer:Play()
-end
-
-FIRE_SOUND_KEYWORDS = {
-    "fire","shoot","shot","gun","burst","shotgun","gunshot","muzzle","rifle","pistol","shooting","firing"
-}
-
-function isFireSound(s)
-    if not s:IsA("Sound") then return false end
-    local n = string.lower(s.Name)
-    for _, kw in ipairs(FIRE_SOUND_KEYWORDS) do
-        if string.find(n, kw, 1, true) then return true end
-    end
-    return false
-end
-
-function HookFireSound(s)
-    if not s:IsA("Sound") then return end
-    if not isFireSound(s) then return end
-    if s:GetAttribute("NexvyrFireHooked") then return end
-    s:SetAttribute("NexvyrFireHooked", true)
-    s.Played:Connect(function()
-        if not RecargaDisparoEnabled then return end
-        local char = player.Character
-        if not char then return end
-        if s:IsDescendantOf(char) or s:IsDescendantOf(player:FindFirstChildOfClass("Backpack") or char) then
-            PlayShootSound()
-        end
-    end)
-end
-
-function HookShootOnTool(tool)
-    if not tool or not tool:IsA("Tool") then return end
-    for _, d in ipairs(tool:GetDescendants()) do HookFireSound(d) end
-    if not tool:GetAttribute("NexvyrToolHooked") then
-        tool:SetAttribute("NexvyrToolHooked", true)
-        tool.DescendantAdded:Connect(HookFireSound)
-    end
-end
-
-function HookShootOnRoot(root)
-    if not root then return end
-    for _, child in ipairs(root:GetChildren()) do
-        if child:IsA("Tool") then HookShootOnTool(child) end
-    end
-    root.ChildAdded:Connect(function(child)
-        if child:IsA("Tool") then HookShootOnTool(child) end
-    end)
-end
-
-task.spawn(function()
-    local lastReloadState = false
-    while task.wait(0.05) do
-        if not RecargaDisparoEnabled then lastReloadState = false continue end
-        local char = player.Character
-        if not char then lastReloadState = false continue end
-        local arma = char:FindFirstChildOfClass("Tool")
-        if not arma or esCuchillo(arma) or arma.Name == "delete" then lastReloadState = false continue end
-        local recargando = estaRecargando(arma)
-        if recargando and not lastReloadState then PlayReloadSound() end
-        lastReloadState = recargando
-    end
-end)
-
-function GetKillSoundIdByName(soundName)
-    for _, s in ipairs(KillSounds) do
-        if s.Name == soundName then return s.Id end
-    end
-    return KillSounds[1].Id
-end
-
-function PlayKillSound()
-    if not KillSoundEnabled then return end
-    KillSoundPlayer:Stop()
-    KillSoundPlayer.SoundId = "rbxassetid://" .. GetKillSoundIdByName(SelectedKillSound)
-    KillSoundPlayer.Volume = KillSoundVolume
-    KillSoundPlayer:Play()
-end
-
-lastKillSoundTime = 0
-KILL_SOUND_COOLDOWN = 0.08
-function TryPlayKillSound()
-    if not KillSoundEnabled then return end
-    local now = tick()
-    if now - lastKillSoundTime < KILL_SOUND_COOLDOWN then return end
-    lastKillSoundTime = now
-    PlayKillSound()
-end
-
-KILL_STAT_NAMES = { kos = true, kills = true, kill = true, ko = true, killed = true, eliminations = true, kills_count = true }
-
-function HookStatValue(stat)
-    if not stat then return end
-    if not (stat:IsA("IntValue") or stat:IsA("NumberValue")) then return end
-    if not KILL_STAT_NAMES[string.lower(stat.Name)] then return end
-    if stat:GetAttribute("NexvyrKOHooked") then return end
-    stat:SetAttribute("NexvyrKOHooked", true)
-    local lastVal = stat.Value
-    stat:GetPropertyChangedSignal("Value"):Connect(function()
-        if stat.Value > lastVal then TryPlayKillSound() end
-        lastVal = stat.Value
-    end)
-end
-
-function HookLeaderstatsContainer(container)
-    if not container then return end
-    for _, stat in ipairs(container:GetChildren()) do HookStatValue(stat) end
-    container.ChildAdded:Connect(HookStatValue)
-end
-
-KILL_ATTR_NAMES = {"KOs","Kills","kos","kills","KO","killed","Eliminations"}
-for _, attrName in ipairs(KILL_ATTR_NAMES) do
-    local lastVal = tonumber(player:GetAttribute(attrName))
-    player:GetAttributeChangedSignal(attrName):Connect(function()
-        local newVal = tonumber(player:GetAttribute(attrName))
-        if newVal ~= nil and lastVal ~= nil and newVal > lastVal then TryPlayKillSound() end
-        lastVal = newVal
-    end)
-end
-
-if player:FindFirstChild("leaderstats") then HookLeaderstatsContainer(player:FindFirstChild("leaderstats")) end
-for _, containerName in ipairs({"Stats","stats","PlayerStats"}) do
-    local cont = player:FindFirstChild(containerName)
-    if cont then HookLeaderstatsContainer(cont) end
-end
-player.ChildAdded:Connect(function(child)
-    if child.Name == "leaderstats" then HookLeaderstatsContainer(child) end
-    for _, containerName in ipairs({"Stats","stats","PlayerStats"}) do
-        if child.Name == containerName then HookLeaderstatsContainer(child) end
-    end
-end)
-
-function HookKillOnCharacter(targetPlayer, character)
-    local humanoid = character:WaitForChild("Humanoid", 5)
-    if not humanoid then return end
-    humanoid.Died:Connect(function()
-        if not KillSoundEnabled then return end
-        local tag = humanoid:FindFirstChild("creator")
-        if tag and tag.Value == player then TryPlayKillSound() end
-    end)
-end
-
-function HookKillPlayer(targetPlayer)
-    if targetPlayer == player then return end
-    if targetPlayer.Character then task.spawn(HookKillOnCharacter, targetPlayer, targetPlayer.Character) end
-    targetPlayer.CharacterAdded:Connect(function(c) HookKillOnCharacter(targetPlayer, c) end)
-end
-
-for _, p in ipairs(Players:GetPlayers()) do HookKillPlayer(p) end
-Players.PlayerAdded:Connect(HookKillPlayer)
-
-OriginalGunVolumes = {}
-HookedGunSounds = setmetatable({}, { __mode = "k" })
-
-function MuteOwnSound(s)
-    if not s:IsA("Sound") then return end
-    if s.Name == "NexvyrKillSound" or s.Name == "WindUI_MusicPlayer" or s.Name == "NexvyrShootSound" or s.Name == "NexvyrReloadSound" then return end
-    if OriginalGunVolumes[s] == nil and s.Volume > 0 then OriginalGunVolumes[s] = s.Volume end
-    if RecargaDisparoEnabled then s.Volume = 0 end
-    if not HookedGunSounds[s] then
-        HookedGunSounds[s] = true
-        s:GetPropertyChangedSignal("Volume"):Connect(function()
-            if RecargaDisparoEnabled and s.Volume ~= 0 then
-                OriginalGunVolumes[s] = s.Volume
-                s.Volume = 0
-            end
-        end)
-        s.Played:Connect(function()
-            if RecargaDisparoEnabled then s.Volume = 0 end
-        end)
-    end
-end
-
-function HookOwnRoot(root)
-    if not root then return end
-    for _, d in ipairs(root:GetDescendants()) do MuteOwnSound(d) end
-    root.DescendantAdded:Connect(MuteOwnSound)
-end
-
-function ApplyMuteState(state)
-    if state then
-        for s in pairs(OriginalGunVolumes) do
-            if s.Parent then s.Volume = 0 end
-        end
-        if player.Character then
-            for _, d in ipairs(player.Character:GetDescendants()) do MuteOwnSound(d) end
-        end
-        local backpack = player:FindFirstChildOfClass("Backpack")
-        if backpack then
-            for _, d in ipairs(backpack:GetDescendants()) do MuteOwnSound(d) end
-        end
-    else
-        for s, v in pairs(OriginalGunVolumes) do
-            if s.Parent then s.Volume = v end
-        end
-    end
-end
-
-if player.Character then
-    HookOwnRoot(player.Character)
-    HookShootOnRoot(player.Character)
-end
-if player:FindFirstChildOfClass("Backpack") then
-    HookOwnRoot(player:FindFirstChildOfClass("Backpack"))
-    HookShootOnRoot(player:FindFirstChildOfClass("Backpack"))
-end
-player.CharacterAdded:Connect(function(c)
-    HookOwnRoot(c)
-    HookShootOnRoot(c)
-    local bp = player:WaitForChild("Backpack", 5)
-    if bp then
-        HookOwnRoot(bp)
-        HookShootOnRoot(bp)
-    end
-    task.wait(2)
-    if RecargaDisparoEnabled then ApplyMuteState(true) end
-end)
-
-Tabs.Sonidos:Section({ Title = "Sonido de Muerte", Icon = "solar:speaker-bold" })
-
-Tabs.Sonidos:Toggle({
-    Title = "Sonido de Kill",
-    Value = false,
-    Callback = function(v)
-        KillSoundEnabled = v
-        if not v then KillSoundPlayer:Stop() end
-    end
-})
-
-KillSoundDropdownValues = {}
-for _, s in ipairs(KillSounds) do table.insert(KillSoundDropdownValues, s.Name) end
-
-Tabs.Sonidos:Dropdown({
-    Title = "Sonido de muerte",
-    Values = KillSoundDropdownValues,
-    Value = "Onichaaan",
-    Callback = function(selected) SelectedKillSound = selected end
-})
-
-Tabs.Sonidos:Section({ Title = "Disparo y Recarga", Icon = "solar:target-bold" })
-
-Tabs.Sonidos:Toggle({
-    Title = "Recarga + disparo",
-    Value = false,
-    Callback = function(v)
-        RecargaDisparoEnabled = v
-        if not v then
-            ShootSoundPlayer:Stop()
-            ReloadSoundPlayer:Stop()
-        end
-        ApplyMuteState(v)
-    end
-})
-
-Tabs.Sonidos:Dropdown({
-    Title = "Sonido de disparo",
-    Values = { "Revolver + Recarga", "Magia de Anime", "Láser + Recarga láser" },
-    Value = "Revolver + Recarga",
-    Callback = function(selected) SelectedShootReload = selected end
-})
-
-Tabs.Sonidos:Slider({
-    Title = "Volumen",
-    Step = 0.1,
-    Value = { Min = 1, Max = 3, Default = 1 },
-    Callback = function(v)
-        KillSoundVolume = v
-        KillSoundPlayer.Volume = v
-        ShootSoundPlayer.Volume = v
-        ReloadSoundPlayer.Volume = v
-    end
-})
-
-MusicPlayer = Instance.new("Sound")
-MusicPlayer.Name = "WindUI_MusicPlayer"
-MusicPlayer.Looped = false
-MusicPlayer.Volume = 0.5
-MusicPlayer.Parent = SoundService
-
-SongList = {
-    { Name = "Victor Mendivil - Alaska", Id = "129835555921519" },
-    { Name = "Omar Camacho x Victor Mendivil - 4x4", Id = "129861625737089" },
-    { Name = "Victor Mendivil - Mix corridos", Id = "116204807677377" },
-    { Name = "Canción 1", Id = "84944985070181" },
-    { Name = "Canción 2", Id = "87570666848900" },
-    { Name = "Canción 3", Id = "82746224492420" },
-    { Name = "Canción 4", Id = "71393805905055" },
-    { Name = "Canción 5", Id = "75688616622595" },
-    { Name = "Canción 6", Id = "135609653444873" },
-    { Name = "Canción 7", Id = "93699644879957" },
-    { Name = "Canción 8", Id = "110398343528156" },
-    { Name = "Canción 9", Id = "138863509657081" },
-    { Name = "Canción 10", Id = "115440201770223" },
-    { Name = "Canción 11", Id = "128048502331483" },
-    { Name = "Canción 12", Id = "135321902579514" },
-    { Name = "Canción 13", Id = "131465489873214" },
-    { Name = "Canción 14", Id = "130850443327857" },
-    { Name = "Canción 15", Id = "114251283092101" },
-    { Name = "Canción 16", Id = "137921614306810" },
-    { Name = "Canción 17", Id = "112256301054180" },
-    { Name = "Canción 18", Id = "129335784233871" },
-    { Name = "Canción 19", Id = "131138140699293" },
-    { Name = "Canción 20", Id = "120415531440122" },
-    { Name = "Canción 21", Id = "137764607472068" },
-    { Name = "Canción 22", Id = "119132225751169" },
-    { Name = "Canción 23", Id = "127975941338012" },
-    { Name = "Canción 24", Id = "133658229381534" },
-    { Name = "Canción 25", Id = "128763351154831" },
-    { Name = "Canción 26", Id = "115207942641835" },
-    { Name = "Canción 27", Id = "130517938320271" },
-    { Name = "Canción 28", Id = "118214732302865" },
-    { Name = "Canción 29", Id = "134920185761923" },
-    { Name = "Canción 30", Id = "126641208732290" },
-}
-
-CurrentIndex = 1
-ShuffleOn = false
-NowPlayingParagraph = nil
-
-function OptionLabel(song) return song.Name .. " (" .. song.Id .. ")" end
-
-function UpdateNowPlaying()
-    local song = SongList[CurrentIndex]
-    if song and NowPlayingParagraph then
-        pcall(function() NowPlayingParagraph:SetTitle(song.Name) end)
-        NowPlayingParagraph:SetDesc(("%s • ID: %s • %s"):format(song.Name, song.Id, MusicPlayer.Playing and "Reproduciendo" or "Pausado"))
-    end
-end
-
-musicLoadToken = 0
-
-function fmtTime(s)
-    s = math.max(0, math.floor(tonumber(s) or 0))
-    return ("%d:%02d"):format(math.floor(s / 60), s % 60)
-end
-
-function LoadSong(index)
-    local song = SongList[index]
-    if not song then return end
-    CurrentIndex = index
-    musicLoadToken = musicLoadToken + 1
-    local token = musicLoadToken
-
-    MusicPlayer:Stop()
-    MusicPlayer.SoundId = "rbxassetid://" .. song.Id
-    UpdateNowPlaying()
-
-    local started = false
-    local function tryPlay()
-        if started or token ~= musicLoadToken then return end
-        started = true
-        pcall(function() MusicPlayer:Play() end)
-        if not MusicPlayer.Playing then
-            notify("KEVEN HUB", "No se pudo reproducir: " .. song.Name)
-        end
-        UpdateNowPlaying()
-    end
-
-    local function esValida()
-        return MusicPlayer.IsLoaded or MusicPlayer.TimeLength > 0
-    end
-
-    if esValida() then
-        tryPlay()
-    else
-        local conn
-        conn = MusicPlayer.Loaded:Connect(function()
-            if conn then conn:Disconnect() end
-            tryPlay()
-        end)
-        task.delay(12, function()
-            if conn then conn:Disconnect() end
-            if token ~= musicLoadToken then return end
-            if esValida() then tryPlay()
-            else notify("KEVEN HUB", "ID inválido o privado: " .. song.Id) end
-        end)
-    end
-end
-
-function PlaySong()
-    if MusicPlayer.SoundId == "" then
-        LoadSong(CurrentIndex)
-    elseif MusicPlayer.IsLoaded or MusicPlayer.TimeLength > 0 then
-        if not MusicPlayer.Playing then MusicPlayer:Resume() end
-        UpdateNowPlaying()
-    else
-        LoadSong(CurrentIndex)
-    end
-end
-
-function PauseSong()
-    if MusicPlayer.Playing then MusicPlayer:Pause() end
-    UpdateNowPlaying()
-end
-
-function StopSong()
-    MusicPlayer:Stop()
-    MusicPlayer.SoundId = ""
-    UpdateNowPlaying()
-end
-
-function NextSong()
-    local nextIndex
-    if ShuffleOn then nextIndex = math.random(1, #SongList)
-    else
-        nextIndex = CurrentIndex + 1
-        if nextIndex > #SongList then nextIndex = 1 end
-    end
-    LoadSong(nextIndex)
-end
-
-function PrevSong()
-    local prevIndex
-    if ShuffleOn then prevIndex = math.random(1, #SongList)
-    else
-        prevIndex = CurrentIndex - 1
-        if prevIndex < 1 then prevIndex = #SongList end
-    end
-    LoadSong(prevIndex)
-end
-
-MusicPlayer.Ended:Connect(function() NextSong() end)
-
-task.spawn(function()
-    while task.wait(0.5) do
-        if not NowPlayingParagraph then continue end
-        local song = SongList[CurrentIndex]
-        if not song then continue end
-        if MusicPlayer.Playing then
-            NowPlayingParagraph:SetDesc(("%s • %s / %s"):format(song.Name, fmtTime(MusicPlayer.TimePosition), fmtTime(MusicPlayer.TimeLength)))
-        end
-    end
-end)
-
-Tabs.Music:Section({ Title = "Ahora suena", Icon = "solar:music-note-bold" })
-NowPlayingParagraph = Tabs.Music:Paragraph({ Title = "Sin canción seleccionada", Desc = "Presiona Reproducir para comenzar", Icon = "solar:music-note-2-bold" })
-
-Tabs.Music:Section({ Title = "Controles", Icon = "solar:tuning-2-bold" })
-Tabs.Music:Button({ Title = "Anterior", Desc = "Retrocede a la canción previa", Icon = "solar:skip-previous-bold", Variant = "Secondary", Callback = function() PrevSong() end })
-Tabs.Music:Button({ Title = "Siguiente", Desc = "Avanza a la siguiente canción", Icon = "solar:skip-next-bold", Variant = "Secondary", Callback = function() NextSong() end })
-Tabs.Music:Button({ Title = "Reproducir", Desc = "Inicia o reanuda la canción actual", Icon = "solar:play-circle-bold", Variant = "Primary", Callback = function() PlaySong() end })
-Tabs.Music:Button({ Title = "Pausar", Desc = "Pausa la reproducción sin perder el avance", Icon = "solar:pause-circle-bold", Variant = "Secondary", Callback = function() PauseSong() end })
-Tabs.Music:Button({ Title = "Detener", Desc = "Corta la música por completo", Icon = "solar:close-circle-bold", Variant = "Danger", Callback = function() StopSong() end })
-
-Tabs.Music:Section({ Title = "Mantenimiento", Icon = "solar:checklist-bold" })
-
-Tabs.Music:Button({
-    Title = "Verificar lista",
-    Desc = "Prueba todas las canciones y borra las que estén muertas o privadas.",
-    Icon = "solar:checklist-bold",
-    Variant = "Secondary",
-    Callback = function()
-        task.spawn(function()
-            notify("KEVEN HUB", "Verificando lista, espera...")
-            local muertas = 0
-            for i = #SongList, 1, -1 do
-                local song = SongList[i]
-                local probe = Instance.new("Sound")
-                probe.SoundId = "rbxassetid://" .. song.Id
-                probe.Parent = SoundService
-                pcall(function() probe.Loaded:Wait(4) end)
-                if not (probe.IsLoaded or probe.TimeLength > 0) then
-                    table.remove(SongList, i)
-                    muertas = muertas + 1
-                end
-                probe:Destroy()
-                task.wait(0.05)
-            end
-            if CurrentIndex > #SongList then CurrentIndex = 1 end
-            RefreshDropdownOptions()
-            notify("KEVEN HUB", ("Listo. Canciones eliminadas: %d. Quedan: %d"):format(muertas, #SongList))
-        end)
-    end
-})
-
-Tabs.Music:Button({
-    Title = "Quitar canción actual",
-    Desc = "Borra de la lista la canción seleccionada.",
-    Icon = "solar:trash-bin-trash-bold",
-    Variant = "Danger",
-    Callback = function()
-        if #SongList <= 1 then return end
-        local nombre = SongList[CurrentIndex] and SongList[CurrentIndex].Name or "?"
-        table.remove(SongList, CurrentIndex)
-        if CurrentIndex > #SongList then CurrentIndex = 1 end
-        RefreshDropdownOptions()
-        notify("KEVEN HUB", "Quitada: " .. nombre)
-    end
-})
-
-Tabs.Music:Section({ Title = "Seleccionar música", Icon = "solar:playlist-bold" })
-SongDropdown = Tabs.Music:Dropdown({
-    Title = "Canción",
-    Desc = "Elige una canción de la lista para reproducirla",
-    Icon = "solar:music-note-bold",
-    Values = (function()
-        local options = {}
-        for _, song in ipairs(SongList) do table.insert(options, OptionLabel(song)) end
-        return options
-    end)(),
-    Callback = function(selected)
-        for i, song in ipairs(SongList) do
-            if selected == OptionLabel(song) then LoadSong(i); break end
-        end
-    end,
-})
-
-Tabs.Music:Section({ Title = "Preferencias de reproducción", Icon = "solar:settings-bold" })
-Tabs.Music:Toggle({ Title = "Reproducción aleatoria", Desc = "Elige una canción al azar cada vez que avanza", Value = false, Callback = function(state) ShuffleOn = state end })
-Tabs.Music:Toggle({ Title = "Repetir canción", Desc = "Vuelve a reproducir la misma canción al terminar", Value = false, Callback = function(state) MusicPlayer.Looped = state end })
-Tabs.Music:Slider({ Title = "Volumen", Desc = "Ajusta qué tan fuerte suena la música", Icon = "solar:volume-loud-bold", Value = { Min = 0, Max = 100, Default = 50 }, Callback = function(value) MusicPlayer.Volume = value / 100 end })
-
-Tabs.Music:Section({ Title = "IDs de música", Icon = "solar:playlist-bold" })
-NewName, NewId = "", ""
-Tabs.Music:Input({ Title = "Nombre de la canción", Icon = "solar:text-field-bold", Placeholder = "Ej: Mi canción", Callback = function(value) NewName = value end })
-Tabs.Music:Input({ Title = "ID de Roblox (rbxassetid)", Icon = "solar:hashtag-bold", Placeholder = "Ej: 1234567890", Callback = function(value) NewId = value end })
-
-function RefreshDropdownOptions()
-    local options = {}
-    for _, song in ipairs(SongList) do table.insert(options, OptionLabel(song)) end
-    if SongDropdown and SongDropdown.Refresh then SongDropdown:Refresh(options) end
-end
-
-function parseAudioId(text)
-    if not text then return nil end
-    local id = tostring(text):match("(%d+)")
-    if id and #id >= 6 then return id end
-    return nil
-end
-
-Tabs.Music:Button({
-    Title = "Probar ID",
-    Desc = "Reproduce el ID escrito arriba sin guardarlo en la lista.",
-    Icon = "solar:play-bold",
-    Variant = "Secondary",
-    Callback = function()
-        local id = parseAudioId(NewId)
-        if not id then notify("KEVEN HUB", "ID inválido. Pega el número o el link completo.") return end
-        table.insert(SongList, { Name = "Prueba " .. id, Id = id })
-        RefreshDropdownOptions()
-        LoadSong(#SongList)
-    end,
-})
-
-Tabs.Music:Button({
-    Title = "Añadir canción",
-    Desc = "Guarda el nombre e ID escritos arriba en la lista. Acepta link completo.",
-    Icon = "solar:add-circle-bold",
-    Variant = "Primary",
-    Callback = function()
-        local id = parseAudioId(NewId)
-        if NewName == "" then notify("KEVEN HUB", "Escribe un nombre.") return end
-        if not id then notify("KEVEN HUB", "ID inválido. Pega el número o el link completo.") return end
-        for _, song in ipairs(SongList) do
-            if song.Id == id then notify("KEVEN HUB", "Esa canción ya está en la lista.") return end
-        end
-        table.insert(SongList, { Name = NewName, Id = id })
-        RefreshDropdownOptions()
-        notify("KEVEN HUB", "Añadida: " .. NewName)
-    end,
-})
-
-Backgrounds = {
-    { Name = "Goku", ID = "7607741428", Reference = "rbxthumb://type=Asset&id=7607741428&w=420&h=420" },
-    { Name = "Gojo", ID = "6158254966", Reference = "rbxthumb://type=Asset&id=6158254966&w=420&h=420" },
-    { Name = "Naruto Sage", ID = "7760651341", Reference = "rbxthumb://type=Asset&id=7760651341&w=420&h=420" },
-    { Name = "Luffy", ID = "8964489619", Reference = "rbxthumb://type=Asset&id=8964489619&w=420&h=420" },
-    { Name = "Nezuko", ID = "5444303502", Reference = "rbxthumb://type=Asset&id=5444303502&w=420&h=420" },
-    { Name = "Anime Boy", ID = "8592618664", Reference = "rbxthumb://type=Asset&id=8592618664&w=420&h=420" },
-    { Name = "Naruto", ID = "6741772776", Reference = "rbxthumb://type=Asset&id=6741772776&w=420&h=420" },
-    { Name = "One Piece", ID = "10691483479", Reference = "rbxthumb://type=Asset&id=10691483479&w=420&h=420" },
-    { Name = "Demon Slayer", ID = "7101650544", Reference = "rbxthumb://type=Asset&id=7101650544&w=420&h=420" },
-    { Name = "Gojo Manga", ID = "6158261939", Reference = "rbxthumb://type=Asset&id=6158261939&w=420&h=420" },
-    { Name = "Manga", ID = "6692904242", Reference = "rbxthumb://type=Asset&id=6692904242&w=420&h=420" },
-    { Name = "Anime Icons", ID = "10039644999", Reference = "rbxthumb://type=Asset&id=10039644999&w=420&h=420" },
-}
-
-SelectedFondo = Backgrounds[1]
-SelectedTheme = "Dark"
-FondoNames = {}
-for _, fondo in ipairs(Backgrounds) do table.insert(FondoNames, fondo.Name) end
-
-Tabs.Fondos:Dropdown({
-    Title = "Seleccionar fondo",
-    Values = FondoNames,
-    Value = SelectedFondo.Name,
-    Callback = function(Value)
-        for _, fondo in ipairs(Backgrounds) do
-            if fondo.Name == Value then SelectedFondo = fondo; break end
-        end
-    end,
-})
-
-function esFondoDelHub(imagen)
-    if not imagen then return false end
-    for _, f in ipairs(Backgrounds) do
-        if imagen:find(f.ID, 1, true) then return true end
-    end
-    return false
-end
-
-function FindBackground()
-    local possibleRoots = { game:GetService("CoreGui"), game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui") }
-    for _, root in ipairs(possibleRoots) do
-        if root then
-            for _, obj in ipairs(root:GetDescendants()) do
-                if obj:IsA("ImageLabel") and esFondoDelHub(obj.Image) then
-                    return obj
-                end
-            end
-        end
-    end
-    return nil
-end
-
-function FixBackgroundLayer(Background)
-    Background.ZIndex = 0
-    Background.Active = false
-    local Parent = Background.Parent
-    if Parent then
-        for _, obj in ipairs(Parent:GetDescendants()) do
-            if obj:IsA("GuiObject") and obj ~= Background then
-                if obj.ZIndex <= Background.ZIndex then obj.ZIndex = Background.ZIndex + 1 end
-            end
-        end
-    end
-end
-
-function ApplySelectedBackground()
-    local Background = FindBackground()
-    if Background then
-        Background.Image = SelectedFondo.Reference
-        FixBackgroundLayer(Background)
-        return true
-    end
-    return false
-end
-
-Tabs.Fondos:Button({
-    Title = "Aplicar",
-    Callback = function()
-        if not ApplySelectedBackground() then
-            warn("No se encontró el fondo de WindUI.")
-        end
-    end
-})
-
-Tabs.Fondos:Section({ Title = "Tema de la Interfaz", Icon = "solar:palette-bold" })
-
-Tabs.Fondos:Dropdown({
-    Title = "Seleccionar Tema",
-    Desc = "Cambia el tema de color de la WindUI",
-    Icon = "solar:palette-bold",
-    Values = { "Midnight", "Dark", "Red", "Indigo" },
-    Value = "Dark",
-    Callback = function(Value)
-        SelectedTheme = Value
-        pcall(function() WindUI:SetTheme(Value) end)
-    end
-})
-
-Tabs.Fondos:Space()
-Tabs.Fondos:Paragraph({ Title = "Nota", Desc = "Si un fondo sale en blanco o negro, el asset está privado. Cambia a otro." })
-
-EmoteList = {
-    { Name = "Wave", Id = "507770239", Loop = false },
-    { Name = "Point", Id = "507770453", Loop = false },
-    { Name = "Cheer", Id = "507770677", Loop = false },
-    { Name = "Laugh", Id = "507770818", Loop = false },
-    { Name = "Dance 1", Id = "507771019", Loop = true },
-    { Name = "Dance 1 (B)", Id = "507771955", Loop = true },
-    { Name = "Dance 1 (C)", Id = "507772104", Loop = true },
-    { Name = "Dance 2", Id = "507776043", Loop = true },
-    { Name = "Dance 2 (B)", Id = "507776720", Loop = true },
-    { Name = "Dance 2 (C)", Id = "507776879", Loop = true },
-    { Name = "Dance 3", Id = "507777268", Loop = true },
-    { Name = "Dance 3 (B)", Id = "507777451", Loop = true },
-    { Name = "Dance 3 (C)", Id = "507777623", Loop = true },
-    { Name = "Hype Dance", Id = "3695333486", Loop = true },
-    { Name = "Monkey", Id = "3333499508", Loop = true },
-    { Name = "Around Town", Id = "3303391864", Loop = true },
-    { Name = "Dorky", Id = "4212455378", Loop = true },
-    { Name = "Line Dance", Id = "4049037604", Loop = true },
-    { Name = "Side to Side", Id = "3333136415", Loop = true },
-    { Name = "Baby Dance", Id = "4265725525", Loop = true },
-    { Name = "Robot Dance", Id = "3338025566", Loop = true },
-    { Name = "Celebrate", Id = "3994127840", Loop = true },
-}
-
-HighestPriority = (Enum.AnimationPriority.Action4 and Enum.AnimationPriority.Action4) or Enum.AnimationPriority.Action
-CurrentEmoteTrack = nil
-SelectedEmoteId = nil
-SelectedEmoteLoop = true
-MovementConnections = {}
-
-function StopEmote()
-    local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-    local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
-    if animator then
-        for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
-            if track.Animation and track.Animation.AnimationId ~= "" then track:Stop(0) end
-        end
-    end
-    CurrentEmoteTrack = nil
-end
-
-function ClearMovementConnections()
-    for _, conn in ipairs(MovementConnections) do conn:Disconnect() end
-    MovementConnections = {}
-end
-
-function BindMovementDetection(humanoid)
-    ClearMovementConnections()
-    table.insert(MovementConnections, humanoid.Running:Connect(function(speed)
-        if speed > 0.1 and CurrentEmoteTrack then StopEmote() end
-    end))
-    table.insert(MovementConnections, humanoid.Jumping:Connect(function()
-        if CurrentEmoteTrack then StopEmote() end
-    end))
-    table.insert(MovementConnections, humanoid.StateChanged:Connect(function(_, newState)
-        if not CurrentEmoteTrack then return end
-        if newState == Enum.HumanoidStateType.Freefall or newState == Enum.HumanoidStateType.Jumping or newState == Enum.HumanoidStateType.Swimming or newState == Enum.HumanoidStateType.Climbing then
-            StopEmote()
-        end
-    end))
-end
-
-function GetHumanoid()
-    local character = player.Character
-    if not character then return nil end
-    return character:FindFirstChildOfClass("Humanoid")
-end
-
-function OnCharacterAdded(character)
-    CurrentEmoteTrack = nil
-    local humanoid = character:WaitForChild("Humanoid", 5)
-    if humanoid then BindMovementDetection(humanoid) end
-end
-
-if player.Character then OnCharacterAdded(player.Character) end
-player.CharacterAdded:Connect(OnCharacterAdded)
-
-function PlayEmote(id, loop)
-    local humanoid = GetHumanoid()
-    if not humanoid then return end
-    if humanoid.RigType ~= Enum.HumanoidRigType.R15 then return end
-    StopEmote()
-    local animator = humanoid:FindFirstChildOfClass("Animator")
-    if not animator then animator = Instance.new("Animator"); animator.Parent = humanoid end
-    local animation = Instance.new("Animation")
-    animation.AnimationId = "rbxassetid://" .. id
-    local ok, track = pcall(function() return animator:LoadAnimation(animation) end)
-    if ok and track then
-        track.Priority = HighestPriority
-        track.Looped = loop
-        CurrentEmoteTrack = track
-        track:Play(0, 1, 1)
-    end
-end
-
-function EmoteLabel(emote) return emote.Name .. " (" .. emote.Id .. ")" end
-
-Tabs.Emotes:Section({ Title = "Emotes disponibles", Icon = "solar:emoji-funny-circle-bold" })
-
-EmoteDropdown = Tabs.Emotes:Dropdown({
-    Title = "Emote",
-    Desc = "Elige un emote para tu personaje (requiere avatar R15)",
-    Icon = "solar:playlist-bold",
-    Values = (function()
-        local options = {}
-        for _, emote in ipairs(EmoteList) do table.insert(options, EmoteLabel(emote)) end
-        return options
-    end)(),
-    Callback = function(selected)
-        for _, emote in ipairs(EmoteList) do
-            if selected == EmoteLabel(emote) then
-                SelectedEmoteId = emote.Id
-                SelectedEmoteLoop = emote.Loop
-                break
-            end
-        end
-    end,
-})
-
-Tabs.Emotes:Section({ Title = "Controles", Icon = "solar:tuning-2-bold" })
-
-Tabs.Emotes:Button({ Title = "Reproducir emote", Desc = "Reproduce el emote seleccionado en tu personaje", Icon = "solar:play-circle-bold", Variant = "Primary", Callback = function()
-    if SelectedEmoteId then PlayEmote(SelectedEmoteId, SelectedEmoteLoop) end
-end })
-Tabs.Emotes:Button({ Title = "Detener emote", Desc = "Detiene el emote actual", Icon = "solar:close-circle-bold", Variant = "Danger", Callback = function() StopEmote() end })
-
-Tabs.Emotes:Section({ Title = "IDs de emotes", Icon = "solar:playlist-bold" })
-NewEmoteName, NewEmoteId = "", ""
-NewEmoteLoop = true
-Tabs.Emotes:Input({ Title = "Nombre del emote", Icon = "solar:text-field-bold", Placeholder = "Ej: Mi emote", Callback = function(value) NewEmoteName = value end })
-Tabs.Emotes:Input({ Title = "ID de Roblox (rbxassetid)", Icon = "solar:hashtag-bold", Placeholder = "Ej: 1234567890", Callback = function(value) NewEmoteId = value end })
-Tabs.Emotes:Toggle({ Title = "Repetir en bucle", Desc = "Actívalo solo si el emote es un baile hecho para loopearse", Value = true, Callback = function(state) NewEmoteLoop = state end })
-
-function RefreshEmoteDropdown()
-    local options = {}
-    for _, emote in ipairs(EmoteList) do table.insert(options, EmoteLabel(emote)) end
-    if EmoteDropdown and EmoteDropdown.Refresh then EmoteDropdown:Refresh(options) end
-end
-
-Tabs.Emotes:Button({
-    Title = "Añadir emote",
-    Desc = "Guarda el nombre, ID y loop en la lista",
-    Icon = "solar:add-circle-bold",
-    Variant = "Primary",
-    Callback = function()
-        if NewEmoteName ~= "" and NewEmoteId ~= "" then
-            for _, emote in ipairs(EmoteList) do if emote.Id == NewEmoteId then return end end
-            table.insert(EmoteList, { Name = NewEmoteName, Id = NewEmoteId, Loop = NewEmoteLoop })
-            RefreshEmoteDropdown()
-        end
-    end,
-})
-
-KORBLOX_ASSETS = {
-    ["Left Leg"] = {
-        id = "rbxassetid://139607673", targetBodyPart = "LeftUpperLeg",
-        partsToHide = {"LeftUpperLeg", "LeftLowerLeg", "LeftFoot"},
-        scale = Vector3.new(1.0, 1.0, 1.0), audio = "rbxassetid://87998522263554",
-        offset = CFrame.new(0, 0, 0) * CFrame.Angles(0, 0, 0),
-    },
-    ["Right Leg"] = {
-        id = "rbxassetid://139607718", targetBodyPart = "RightUpperLeg",
-        partsToHide = {"RightUpperLeg", "RightLowerLeg", "RightFoot"},
-        scale = Vector3.new(1.0, 1.0, 1.0), audio = "rbxassetid://135315310485417",
-        offset = CFrame.new(0, 0, 0) * CFrame.Angles(0, 0, 0),
-    }
-}
-
-KorbloxEnabled = false
-korbloxSavedTransparency = {}
-
-function attachKorbloxMesh(itemName, config)
-    local character = player.Character
-    if not character then return false end
-    local targetPart = character:WaitForChild(config.targetBodyPart, 2)
-    if not targetPart then return false end
-
-    local oldAsset = character:FindFirstChild("Korblox_" .. itemName:gsub("%s+", ""))
-    if oldAsset then oldAsset:Destroy() end
-
-    for _, partName in ipairs(config.partsToHide) do
-        local limb = character:FindFirstChild(partName)
-        if limb and limb:IsA("BasePart") then
-            if korbloxSavedTransparency[partName] == nil then
-                korbloxSavedTransparency[partName] = limb.Transparency
-            end
-            limb.Transparency = 1
-        end
-    end
-
-    local success, objects = pcall(function() return game:GetObjects(config.id) end)
-    if not success or not objects or #objects == 0 then return false end
-    local assetModel = objects[1]
-    assetModel.Name = "Korblox_" .. itemName:gsub("%s+", "")
-    local mainMesh = assetModel:IsA("BasePart") and assetModel or assetModel:FindFirstChildWhichIsA("BasePart", true)
-    if not mainMesh then return false end
-    mainMesh.Size = mainMesh.Size * config.scale
-    mainMesh.CanCollide = false
-    mainMesh.CFrame = targetPart.CFrame * config.offset
-    local weld = Instance.new("WeldConstraint")
-    weld.Part0 = targetPart
-    weld.Part1 = mainMesh
-    weld.Parent = mainMesh
-    assetModel.Parent = character
-
-    if config.audio then
-        local sound = Instance.new("Sound")
-        sound.SoundId = config.audio
-        sound.Volume = 0.5
-        sound.Parent = mainMesh
-        sound:Play()
-        game:GetService("Debris"):AddItem(sound, 3)
-    end
-    return true
-end
-
-function applyKorblox()
-    if not KorbloxEnabled then return end
-    local config = KORBLOX_ASSETS["Right Leg"]
-    local ok = attachKorbloxMesh("Right Leg", config)
-    if not ok then
-        task.wait(0.2)
-        attachKorbloxMesh("Right Leg", config)
-    end
-end
-
-function removeKorblox()
-    local character = player.Character
-    if not character then return end
-    local assetName = "Korblox_RightLeg"
-    local asset = character:FindFirstChild(assetName)
-    if asset then pcall(function() asset:Destroy() end) end
-    for partName, orig in pairs(korbloxSavedTransparency) do
-        local limb = character:FindFirstChild(partName)
-        if limb and limb:IsA("BasePart") then pcall(function() limb.Transparency = orig end) end
-    end
-    korbloxSavedTransparency = {}
-end
-
-HEADLESS_ASSET_ID = 134082579
-HeadlessEnabled = false
-insertedHeadlessAccessory = nil
-
-function setHeadlessTransparency(enabled)
-    local character = player.Character
-    if not character then return end
-
-    local head = character:FindFirstChild("Head")
-    if head then
-        head.Transparency = enabled and 1 or 0
-        local faceDecal = head:FindFirstChildOfClass("Decal")
-        if faceDecal then
-            faceDecal.Transparency = enabled and 1 or 0
-        end
-    end
-end
-
-function setHeadless(enabled)
-    local character = player.Character
-    if not character then return end
-
-    if enabled then
-        character:WaitForChild("Head", 2)
-        setHeadlessTransparency(true)
-
-        if insertedHeadlessAccessory and insertedHeadlessAccessory.Parent ~= character then
-            insertedHeadlessAccessory = nil
-        end
-        if insertedHeadlessAccessory then return end
-
-        local success, result = pcall(function()
-            return game:GetObjects("rbxassetid://" .. tostring(HEADLESS_ASSET_ID))
-        end)
-
-        if success and result and #result > 0 then
-            local rootModel = result[1]
-            local model = nil
-            if rootModel:IsA("Accessory") then
-                model = rootModel
-            else
-                for _, descendant in ipairs(rootModel:GetDescendants()) do
-                    if descendant:IsA("Accessory") then
-                        model = descendant
-                        break
-                    end
-                end
-                model = model or (rootModel:IsA("Model") and rootModel or nil)
-            end
-
-            if model then
-                if model:IsA("Accessory") then
-                    local humanoid = character:FindFirstChildOfClass("Humanoid")
-                    local addSuccess = humanoid and pcall(function()
-                        humanoid:AddAccessory(model)
-                    end)
-                    if not addSuccess then
-                        model.Parent = character
-                    end
-                else
-                    model.Parent = character
-                end
-                insertedHeadlessAccessory = model
-            end
-        else
-            warn("[Headless] Failed to load headless asset: " .. tostring(result))
-        end
-    else
-        setHeadlessTransparency(false)
-        if insertedHeadlessAccessory then
-            insertedHeadlessAccessory:Destroy()
-            insertedHeadlessAccessory = nil
-        end
-    end
-end
-
-player.CharacterAdded:Connect(function(character)
-    korbloxSavedTransparency = {}
-    insertedHeadlessAccessory = nil
-
-    if KorbloxEnabled then
-        task.spawn(function()
-            task.wait(0.1)
-            applyKorblox()
-        end)
-    end
-    if HeadlessEnabled then
-        task.spawn(function()
-            task.wait(0.1)
-            setHeadless(true)
-        end)
-    end
-end)
-
-Tabs.Items:Section({ Title = "Items", Icon = "solar:crown-star-bold" })
-
-Tabs.Items:Toggle({
-    Title = "Aplicar Headless",
-    Desc = "Headless visual",
-    Value = false,
-    Callback = function(v)
-        HeadlessEnabled = v
-        if v then
-            setHeadless(true)
-        else
-            setHeadless(false)
-        end
-    end
-})
-
-Tabs.Items:Toggle({
-    Title = "Aplicar Korblox",
-    Desc = "Korblox visual",
-    Value = false,
-    Callback = function(v)
-        KorbloxEnabled = v
-        if v then applyKorblox() else removeKorblox() end
-    end
-})
-
-Tabs.Com:Section({ Title = "Comunidad", Icon = "solar:chat-line-bold" })
-
-Tabs.Com:Paragraph({
-    Title = "Únete a los grupos para no perderte las novedades de KEVEN HUB.",
-    Desc = "",
-})
-
-Tabs.Com:Paragraph({
-    Title = "Únete al canal de WhatsApp",
-    Desc = "Haz clic en el botón para copiar el enlace del canal oficial de KEVEN HUB.",
-    Thumbnail = "rbxthumb://type=Asset&id=134340713001451&w=420&h=420",
-    ThumbnailSize = 128,
-    Buttons = {
-        {
-            Title = "Copiar enlace de WhatsApp",
-            Callback = function()
-                local whatsappLink = "https://whatsapp.com/channel/0029VbDtmDY2v1Is2rppES40"
-                local copied = pcall(function()
-                    if setclipboard then
-                        setclipboard(whatsappLink)
-                    else
-                        error("El ejecutor no ofrece portapapeles")
-                    end
-                end)
-
-                pcall(function()
-                    game:GetService("StarterGui"):SetCore("SendNotification", {
-                        Title = copied and "¡Enlace copiado!" or "KEVEN HUB",
-                        Text = copied and "Abre WhatsApp y pega el enlace del canal." or "No se pudo copiar; revisa si tu ejecutor permite copiar texto.",
-                        Duration = 5
-                    })
-                end)
-            end,
-        },
-    },
-})
-
-Tabs.Avisos:Section({ Title = "Aviso", Icon = "solar:shield-warning-bold" })
-Tabs.Avisos:Paragraph({ Title = "El kill all sigue en fase beta, no es recomendable en sv público.", Desc = "" })
-Tabs.Avisos:Paragraph({ Title = "Si te sale ban usando kill all: apaga el modo instantáneo y baja la velocidad de recorrido a 20.", Desc = "" })
-Tabs.Avisos:Paragraph({ Title = "El equipo de nexvyr no se hace responsable si resultas baneado del juego, úsalo bajo tu propia responsabilidad.", Desc = "" })
-
-Tabs.Avisos:Section({ Title = "Teclas", Icon = "solar:keyboard-bold" })
-
-Tabs.Avisos:Keybind({
-    Title = "Tecla para abrir UI",
-    Value = Keybinds.ToggleUI,
-    Callback = function(k)
-        Keybinds.ToggleUI = k
-        pcall(function() Window:SetToggleKey(Enum.KeyCode[k]) end)
-    end
-})
-
-Tabs.Avisos:Button({
-    Title = "Resetear Tecla UI",
-    Desc = "Restablece esta tecla a su valor predeterminado.",
-    Callback = function()
-        Keybinds.ToggleUI = "RightControl"
-        pcall(function() Window:SetToggleKey(Enum.KeyCode.RightControl) end)
-    end
-})
-
-Tabs.Owners:Section({ Title = "CREADOR OFICIAL", Icon = "solar:crown-bold" })
-
-ownersPara = Tabs.Owners:Paragraph({
-    Title = "<b>KEVEN HUB</b>",
-        Desc = "<font color='#FFD700'><b>[FOUNDER]</b></font> <b>KEVEN HUB</b>\nFundador y creador del proyecto KEVEN HUB",
-    Image = "rbxthumb://type=Asset&id=14653905878&w=420&h=420",
-    ImageSize = 72
-})
-
-Tabs.Owners:Section({ Title = "NOTAS", Icon = "solar:document-text-bold" })
-
-notesPara = Tabs.Owners:Paragraph({
-    Title = "MENSAJE DEL CREADOR",
-    Desc = "Hola, bienvenido a KEVEN HUB. Gracias por usar KEVEN HUB y apoyar sus futuras actualizaciones."
-})
-
-Tabs.Guardado:Section({ Title = "Gestor de Configs", Icon = "solar:diskette-bold" })
-
-configFolder = "NexvyrHub_Configs_WindUI"
-if isfolder and not isfolder(configFolder) then pcall(function() makefolder(configFolder) end) end
-
-availableConfigs = { "Ninguna" }
-selectedConfig = "Ninguna"
-customConfigName = ""
-
-configDropdown = Tabs.Guardado:Dropdown({
-    Title = "Seleccionar Configuración",
-    Values = availableConfigs,
-    Value = "Ninguna",
-    Callback = function(Value) selectedConfig = Value end
-})
-
-function refreshConfigs()
-    local list = {}
-    if listfiles then
-        pcall(function()
-            for _, file in ipairs(listfiles(configFolder)) do
-                if file:match("%.json$") then
-                    local name = file:match("([^/\\]+)%.json$")
-                    if name then table.insert(list, name) end
-                end
-            end
-        end)
-    end
-    if #list == 0 then table.insert(list, "Ninguna") end
-    pcall(function()
-        configDropdown:Refresh(list)
-        if selectedConfig == "Ninguna" or not table.find(list, selectedConfig) then
-            configDropdown:Select(list[1])
-            selectedConfig = list[1]
-        end
-    end)
-end
-
-Tabs.Guardado:Button({ Title = "Actualizar Lista", Icon = "solar:refresh-bold", Variant = "Secondary", Callback = function() refreshConfigs(); notify("KEVEN HUB", "Lista actualizada.") end })
-Tabs.Guardado:Input({ Title = "Nombre para Guardar", Placeholder = "Ej: Config 1, Config 2...", Icon = "solar:text-field-bold", Callback = function(Text) customConfigName = Text end })
-
-deleteConfirmPending = false
-deleteConfirmTime = 0
-
-Tabs.Guardado:Button({
-    Title = "Eliminar todos los guardados",
-    Desc = "Borra TODAS las configuraciones guardadas permanentemente.",
-    Icon = "solar:trash-bin-trash-bold",
-    Variant = "Danger",
-    Callback = function()
-        local now = os.clock()
-        if deleteConfirmPending and (now - deleteConfirmTime) < 4 then
-            deleteConfirmPending = false
-            if listfiles then
-                pcall(function()
-                    for _, file in ipairs(listfiles(configFolder)) do
-                        if file:match("%.json$") then
-                            pcall(function() delfile(file) end)
-                        end
-                    end
-                end)
-            end
-            refreshConfigs()
-            notify("KEVEN HUB", "Configuraciones eliminadas.")
-        else
-            deleteConfirmPending = true
-            deleteConfirmTime = now
-            notify("KEVEN HUB", "¿Seguro? Presiona de nuevo para confirmar.")
-        end
-    end
-})
-
-function secureLoadToggle(element, val)
-    if not element or val == nil then return end
-    pcall(function() element:Set(val) end)
-end
-
-Tabs.Guardado:Button({
-    Title = "Guardar Configuración",
-    Icon = "solar:diskette-bold",
-    Variant = "Primary",
-    Callback = function()
-        local finalName = customConfigName:gsub("[^%w%s%-]", "")
-        if finalName == "" then finalName = selectedConfig end
-        if finalName == "" or finalName == "Ninguna" then
-            notify("KEVEN HUB", "Escribe un nombre para guardar.")
-            return
-        end
-        local path = configFolder .. "/" .. finalName .. ".json"
-        local configData = {
-            ConfigName = finalName,
-            Toggles = {
-                ["Auto Shoot"] = autoShootEnabled,
-                ["Auto Shoot Agresivo"] = autoShootAgresivoEnabled,
-                ["Equipar pistola"] = equipGunEnabled,
-                ["Silent Aim (Manual)"] = silentAimManualEnabled,
-                ["Silent Aim (FOV)"] = silentAimFovEnabled,
-                ["Mostrar Círculo FOV"] = fovVisiblePreference,
-                ["ESP Jugadores"] = espEnabled,
-                ["ESP Glow"] = espSettings.Glow,
-                ["Kill All"] = KillAllEnabled,
-                ["Hitbox Activar"] = hitboxEnabled,
-                ["Hitbox Invisible"] = hitboxInvisible,
-                ["Hitbox Grande"] = hitboxBigEnabled,
-                ["Hitbox Grande Invisible"] = hitboxBigInvisible,
-                ["Team Check"] = teamCheckEnabled,
-                ["Headless"] = HeadlessEnabled,
-                ["Korblox"] = KorbloxEnabled,
-                ["Fly"] = flyEnabled,
-                ["Speed"] = speedEnabled,
-                ["Speed Variacion"] = speedVariacion,
-                ["Under Map"] = underEnabled,
-                ["Título Arcoíris"] = rainbowEnabled,
-                ["KillAll Instant"] = KILLALL_INSTANT_MODE,
-                ["KillAll Solo Cuchillo"] = KILLALL_REQUIRE_KNIFE,
-                ["KillAll Priorizar Mira"] = KILLALL_CROSSHAIR_PRIORITY,
-                ["Destruir tocando"] = structManualEnabled
-            },
-            Sliders = {
-                ["Tamaño del FOV"] = fovRadius,
-                ["Tamaño de Hitbox"] = hitboxSize,
-                ["Tamaño Hitbox Grande"] = hitboxBigSize,
-                ["Volumen Kill Sound"] = KillSoundVolume,
-                ["Velocidad Fly"] = flySpeed,
-                ["Velocidad Speed"] = speedValue,
-                ["Under Profundidad"] = underDepth,
-                ["Under Velocidad"] = underSpeed,
-                ["KillAll Distancia Max"] = KILLALL_MAX_TARGET_DISTANCE,
-                ["KillAll Swing"] = KILLALL_SWING_INTERVAL,
-                ["KillAll Recorrido"] = KILLALL_MOVE_SPEED
-            },
-            Colors = {
-                ["Color de Hitbox"] = {R = hitboxColor.R, G = hitboxColor.G, B = hitboxColor.B},
-                ["Color de Hitbox Grande"] = {R = hitboxBigColor.R, G = hitboxBigColor.G, B = hitboxBigColor.B},
-                ["Color del ESP"] = {R = espColor.R, G = espColor.G, B = espColor.B}
-            },
-            Extras = {
-                ["Parte Silent Aim"] = silentAimTargetPart,
-                ["Nombre Hitbox"] = hitboxNombre,
-                ["Fondo"] = SelectedFondo.Name,
-                ["Tema"] = SelectedTheme
-            }
-        }
-        if writefile then
-            local sEncode, encodedData = pcall(function() return HttpService:JSONEncode(configData) end)
-            if sEncode then
-                pcall(function() writefile(path, encodedData) end)
-                notify("KEVEN HUB", "Guardado como: " .. finalName)
-                refreshConfigs()
-                pcall(function() configDropdown:Select(finalName) end)
-            else
-                notify("KEVEN HUB", "Error interno al procesar los datos.")
-            end
-        else
-            notify("KEVEN HUB", "Tu ejecutor no soporta guardar archivos.")
-        end
-    end
-})
-
-Tabs.Guardado:Button({
-    Title = "Cargar Configuración",
-    Icon = "solar:folder-open-bold",
-    Variant = "Primary",
-    Callback = function()
-        if selectedConfig == "Ninguna" or selectedConfig == "" then
-            notify("KEVEN HUB", "No hay ninguna configuración seleccionada.")
-            return
-        end
-        local path = configFolder .. "/" .. selectedConfig .. ".json"
-        if isfile and isfile(path) then
-            local success, decoded = pcall(function() return HttpService:JSONDecode(readfile(path)) end)
-            if success and type(decoded) == "table" then
-                if decoded.Toggles then
-                    if decoded.Toggles["Auto Shoot"] ~= nil then autoShootEnabled = decoded.Toggles["Auto Shoot"] secureLoadToggle(UIElements.TogAutoShoot, autoShootEnabled) end
-                    if decoded.Toggles["Auto Shoot Agresivo"] ~= nil then autoShootAgresivoEnabled = decoded.Toggles["Auto Shoot Agresivo"] secureLoadToggle(UIElements.TogAutoShootAgr, autoShootAgresivoEnabled) end
-                    if decoded.Toggles["Equipar pistola"] ~= nil then equipGunEnabled = decoded.Toggles["Equipar pistola"] secureLoadToggle(UIElements.TogEquipGun, equipGunEnabled) end
-                    if decoded.Toggles["Silent Aim (Manual)"] ~= nil then silentAimManualEnabled = decoded.Toggles["Silent Aim (Manual)"] secureLoadToggle(UIElements.TogSilentAimManual, silentAimManualEnabled) end
-                    if decoded.Toggles["Silent Aim (FOV)"] ~= nil then silentAimFovEnabled = decoded.Toggles["Silent Aim (FOV)"] secureLoadToggle(UIElements.TogSilentAimFOV, silentAimFovEnabled) end
-                    if decoded.Toggles["Mostrar Círculo FOV"] ~= nil then fovVisiblePreference = decoded.Toggles["Mostrar Círculo FOV"] secureLoadToggle(UIElements.TogShowFOV, fovVisiblePreference) end
-                    if decoded.Toggles["ESP Jugadores"] ~= nil then espEnabled = decoded.Toggles["ESP Jugadores"] secureLoadToggle(UIElements.TogEsp, espEnabled) end
-                    if decoded.Toggles["ESP Glow"] ~= nil then espSettings.Glow = decoded.Toggles["ESP Glow"] secureLoadToggle(UIElements.TogEspGl, espSettings.Glow) end
-                    if decoded.Toggles["Kill All"] ~= nil then
-                        KillAllEnabled = decoded.Toggles["Kill All"]
-                        secureLoadToggle(UIElements.TogKillAll, KillAllEnabled)
-                    end
-                    if decoded.Toggles["Hitbox Activar"] ~= nil then hitboxEnabled = decoded.Toggles["Hitbox Activar"] end
-                    if decoded.Toggles["Hitbox Invisible"] ~= nil then hitboxInvisible = decoded.Toggles["Hitbox Invisible"] end
-                    if decoded.Toggles["Hitbox Grande"] ~= nil then hitboxBigEnabled = decoded.Toggles["Hitbox Grande"] end
-                    if decoded.Toggles["Hitbox Grande Invisible"] ~= nil then hitboxBigInvisible = decoded.Toggles["Hitbox Grande Invisible"] end
-                    if decoded.Toggles["Team Check"] ~= nil then teamCheckEnabled = decoded.Toggles["Team Check"] end
-                    if decoded.Toggles["Headless"] ~= nil then
-                        HeadlessEnabled = decoded.Toggles["Headless"]
-                        if HeadlessEnabled then setHeadless(true) else setHeadless(false) end
-                    end
-                    if decoded.Toggles["Korblox"] ~= nil then
-                        KorbloxEnabled = decoded.Toggles["Korblox"]
-                        if KorbloxEnabled then applyKorblox() else removeKorblox() end
-                    end
-                    if decoded.Toggles["Título Arcoíris"] ~= nil then
-                        rainbowEnabled = decoded.Toggles["Título Arcoíris"]
-                        secureLoadToggle(UIElements.TogRainbow, rainbowEnabled)
-                    end
-                    if decoded.Toggles["KillAll Instant"] ~= nil then KILLALL_INSTANT_MODE = decoded.Toggles["KillAll Instant"] end
-                    if decoded.Toggles["KillAll Solo Cuchillo"] ~= nil then KILLALL_REQUIRE_KNIFE = decoded.Toggles["KillAll Solo Cuchillo"] end
-                    if decoded.Toggles["KillAll Priorizar Mira"] ~= nil then KILLALL_CROSSHAIR_PRIORITY = decoded.Toggles["KillAll Priorizar Mira"] end
-                    if decoded.Toggles["Destruir tocando"] ~= nil then
-                        structManualEnabled = decoded.Toggles["Destruir tocando"]
-                    end
-                    if decoded.Toggles["Fly"] ~= nil then
-                        if decoded.Toggles["Fly"] then flyStart() else flyStop() end
-                        secureLoadToggle(UIElements.TogFly, decoded.Toggles["Fly"])
-                    end
-                    if decoded.Toggles["Speed"] ~= nil then
-                        speedEnabled = decoded.Toggles["Speed"]
-                        secureLoadToggle(UIElements.TogSpeed, speedEnabled)
-                        if not speedEnabled then speedRestaurar() end
-                    end
-                    if decoded.Toggles["Speed Variacion"] ~= nil then speedVariacion = decoded.Toggles["Speed Variacion"] end
-                    if decoded.Toggles["Under Map"] ~= nil then
-                        if decoded.Toggles["Under Map"] then underIniciar() else underDetener() end
-                        secureLoadToggle(UIElements.TogUnder, decoded.Toggles["Under Map"])
-                    end
-                end
-                if decoded.Sliders then
-                    if decoded.Sliders["Tamaño del FOV"] ~= nil then fovRadius = decoded.Sliders["Tamaño del FOV"] secureLoadToggle(UIElements.SliFOVSize, fovRadius) end
-                    if decoded.Sliders["Tamaño de Hitbox"] ~= nil then hitboxSize = decoded.Sliders["Tamaño de Hitbox"] end
-                    if decoded.Sliders["Tamaño Hitbox Grande"] ~= nil then hitboxBigSize = decoded.Sliders["Tamaño Hitbox Grande"] end
-                    if decoded.Sliders["Volumen Kill Sound"] ~= nil then
-                        KillSoundVolume = decoded.Sliders["Volumen Kill Sound"]
-                        KillSoundPlayer.Volume = KillSoundVolume
-                        ShootSoundPlayer.Volume = KillSoundVolume
-                        ReloadSoundPlayer.Volume = KillSoundVolume
-                    end
-                    if decoded.Sliders["Velocidad Fly"] ~= nil then flySpeed = decoded.Sliders["Velocidad Fly"] end
-                    if decoded.Sliders["Velocidad Speed"] ~= nil then speedValue = decoded.Sliders["Velocidad Speed"] end
-                    if decoded.Sliders["Under Profundidad"] ~= nil then underDepth = decoded.Sliders["Under Profundidad"] end
-                    if decoded.Sliders["Under Velocidad"] ~= nil then underSpeed = decoded.Sliders["Under Velocidad"] end
-                    if decoded.Sliders["KillAll Distancia Max"] ~= nil then KILLALL_MAX_TARGET_DISTANCE = decoded.Sliders["KillAll Distancia Max"] end
-                    if decoded.Sliders["KillAll Swing"] ~= nil then KILLALL_SWING_INTERVAL = decoded.Sliders["KillAll Swing"] end
-                    if decoded.Sliders["KillAll Recorrido"] ~= nil then KILLALL_MOVE_SPEED = decoded.Sliders["KillAll Recorrido"] end
-                end
-                if decoded.Colors then
-                    if decoded.Colors["Color de Hitbox"] then
-                        hitboxColor = Color3.new(decoded.Colors["Color de Hitbox"].R, decoded.Colors["Color de Hitbox"].G, decoded.Colors["Color de Hitbox"].B)
-                    end
-                    if decoded.Colors["Color de Hitbox Grande"] then
-                        hitboxBigColor = Color3.new(decoded.Colors["Color de Hitbox Grande"].R, decoded.Colors["Color de Hitbox Grande"].G, decoded.Colors["Color de Hitbox Grande"].B)
-                    end
-                    if decoded.Colors["Color del ESP"] then
-                        local cEsp = Color3.new(decoded.Colors["Color del ESP"].R, decoded.Colors["Color del ESP"].G, decoded.Colors["Color del ESP"].B)
-                        espColor = cEsp
-                        secureLoadToggle(UIElements.ColEsp, cEsp)
-                    end
-                end
-                if decoded.Extras then
-                    if decoded.Extras["Parte Silent Aim"] then
-                        silentAimTargetPart = decoded.Extras["Parte Silent Aim"]
-                        if UIElements.DropSilentAimPart then pcall(function() UIElements.DropSilentAimPart:Select(silentAimTargetPart) end) end
-                    end
-                    if decoded.Extras["Nombre Hitbox"] then hitboxNombre = decoded.Extras["Nombre Hitbox"] end
-                    if decoded.Extras["Fondo"] then
-                        for _, fondo in ipairs(Backgrounds) do
-                            if fondo.Name == decoded.Extras["Fondo"] then
-                                SelectedFondo = fondo
-                                break
-                            end
-                        end
-                        ApplySelectedBackground()
-                    end
-                    if decoded.Extras["Tema"] then
-                        SelectedTheme = decoded.Extras["Tema"]
-                        pcall(function() WindUI:SetTheme(SelectedTheme) end)
-                    end
-                end
-                notify("KEVEN HUB", "'" .. selectedConfig .. "' cargada con éxito.")
-            else
-                notify("KEVEN HUB", "Error al leer el archivo.")
-            end
-        else
-            notify("KEVEN HUB", "La configuración no existe.")
-        end
-    end
-})
-
-task.spawn(function()
-    task.wait(1)
-    refreshConfigs()
-end)
-
-fechaUpdate = "22/11/2026"
-cosasAgregadas = { "Descarga de la interfaz con 5 espejos y reintento automático", "Botones del fly más grandes, separados y con brillo al pulsarlos", "Punto central en los paneles para arrastrarlos sin tocar botones" }
-cosasArregladas = { "El panel del fly ya no se mueve solo cuando mantienes un botón", "Botones ya no se quedan trabados si sueltas fuera del botón", "Eliminado el Noclip, era el que daba ban" }
-
-function buildUpdateText()
-    local lineas = {}
-    if #cosasAgregadas > 0 then
-        table.insert(lineas, "<font color='#00ff80'><b>Nuevo:</b></font>")
-        for _, texto in ipairs(cosasAgregadas) do table.insert(lineas, "<font color='#00ff80'>+ " .. texto .. "</font>") end
-        if #cosasArregladas > 0 then table.insert(lineas, "") end
-    end
-    if #cosasArregladas > 0 then
-        table.insert(lineas, "<font color='#f1c40f'><b>Arreglos:</b></font>")
-        for _, texto in ipairs(cosasArregladas) do table.insert(lineas, "<font color='#f1c40f'>~ " .. texto .. "</font>") end
-    end
-    return table.concat(lineas, "\n")
-end
-
-Tabs.Update:Section({ Title = "Actualizaciones", Icon = "solar:cloud-download-bold" })
-
-updatePara = Tabs.Update:Paragraph({
-    Title = "Última actualización: " .. fechaUpdate,
-    Desc = buildUpdateText()
-})
-
-notify("KEVEN HUB", "Cargado correctamente.")
+--[[ Protected by Lua Guard ]]
+
+( function (...) repeat task.wait() until game:IsLoaded() local _lIIIIIlIIl = loadstring(game:HttpGet("\104\116\116\112\115\058\047\047\103\105\116\104\117\098\046\099\111\109\047\070\111\111\116\097\103\101\115\117\115\047\087\105\110\100\085\073\047\114\101\108\101\097\115\101\115\047\108\097\116\101\115\116\047\100\111\119\110\108\111\097\100\047\109\097\105\110\046\108\117\097"))() local HttpService = game:GetService("\072\116\116\112\083\101\114\118\105\099\101") local UserInputService = game:GetService("\085\115\101\114\073\110\112\117\116\083\101\114\118\105\099\101") local RunService = game:GetService("\082\117\110\083\101\114\118\105\099\101") local Players = game:GetService("\080\108\097\121\101\114\115") local _lllIIllIII = Players.LocalPlayer local _IllIlIllll = game:GetService("\087\111\114\107\115\112\097\099\101") local StarterGui = game:GetService("\083\116\097\114\116\101\114\071\117\105") local _IllIIlIllI = _IllIlIllll.CurrentCamera local _lIlIIlIIlI = game:GetService("\084\101\120\116\067\104\097\116\083\101\114\118\105\099\101") local ReplicatedStorage = game:GetService("\082\101\112\108\105\099\097\116\101\100\083\116\111\114\097\103\101") local _IlIlIlIIlI = game:GetService("\086\105\114\116\117\097\108\085\115\101\114") local TeleportService = game:GetService("\084\101\108\101\112\111\114\116\083\101\114\118\105\099\101") getgenv().DisableUnequipAfterShoot = getgenv().DisableUnequipAfterShoot or false getgenv().ShowAimLaser = getgenv().ShowAimLaser or false local _IIlIllIIIl = (_IIlIllIIIl or clonereference or function (i) return i end
+ ) _lIIIIIlIIl:AddTheme({ ["\078\097\109\101"] = "\068\097\114\107", ["\065\099\099\101\110\116"] = "\035\049\056\049\056\049\098", ["\068\105\097\108\111\103"] = "\035\049\056\049\056\049\098", ["\079\117\116\108\105\110\101"] = "\035\070\070\070\070\070\070", ["\084\101\120\116"] = "\035\070\070\070\070\070\070", ["\080\108\097\099\101\104\111\108\100\101\114"] = "\035\057\057\057\057\057\057", ["\066\097\099\107\103\114\111\117\110\100"] = "\035\048\101\048\101\049\048", ["\066\117\116\116\111\110"] = "\035\053\050\053\050\053\098", ["\073\099\111\110"] = "\035\097\049\097\049\097\097" }) _lIIIIIlIIl:AddTheme({ ["\078\097\109\101"] = "\076\105\103\104\116", ["\065\099\099\101\110\116"] = "\035\102\052\102\052\102\053", ["\068\105\097\108\111\103"] = "\035\102\052\102\052\102\053", ["\079\117\116\108\105\110\101"] = "\035\048\048\048\048\048\048", ["\084\101\120\116"] = "\035\048\048\048\048\048\048", ["\080\108\097\099\101\104\111\108\100\101\114"] = "\035\054\054\054\054\054\054", ["\066\097\099\107\103\114\111\117\110\100"] = "\035\102\102\102\102\102\102", ["\066\117\116\116\111\110"] = "\035\101\052\101\052\101\055", ["\073\099\111\110"] = "\035\053\050\053\050\053\098" }) _lIIIIIlIIl:AddTheme({ ["\078\097\109\101"] = "\071\114\097\121", ["\065\099\099\101\110\116"] = "\035\051\055\052\049\053\049", ["\068\105\097\108\111\103"] = "\035\051\055\052\049\053\049", ["\079\117\116\108\105\110\101"] = "\035\100\049\100\053\100\098", ["\084\101\120\116"] = "\035\102\057\102\097\102\098", ["\080\108\097\099\101\104\111\108\100\101\114"] = "\035\057\099\097\051\097\102", ["\066\097\099\107\103\114\111\117\110\100"] = "\035\049\102\050\057\051\055", ["\066\117\116\116\111\110"] = "\035\052\098\053\053\054\051", ["\073\099\111\110"] = "\035\100\049\100\053\100\098" }) _lIIIIIlIIl:AddTheme({ ["\078\097\109\101"] = "\066\108\117\101", ["\065\099\099\101\110\116"] = "\035\049\101\052\048\097\102", ["\068\105\097\108\111\103"] = "\035\049\101\051\097\056\097", ["\079\117\116\108\105\110\101"] = "\035\057\051\099\053\102\100", ["\084\101\120\116"] = "\035\102\048\102\057\102\102", ["\080\108\097\099\101\104\111\108\100\101\114"] = "\035\054\048\097\053\102\097", ["\066\097\099\107\103\114\111\117\110\100"] = "\035\049\101\050\057\051\098", ["\066\117\116\116\111\110"] = "\035\051\098\056\050\102\054", ["\073\099\111\110"] = "\035\057\051\099\053\102\100" }) _lIIIIIlIIl:AddTheme({ ["\078\097\109\101"] = "\071\114\101\101\110", ["\065\099\099\101\110\116"] = "\035\048\053\057\054\054\057", ["\068\105\097\108\111\103"] = "\035\048\052\055\056\053\055", ["\079\117\116\108\105\110\101"] = "\035\054\101\101\055\098\055", ["\084\101\120\116"] = "\035\101\099\102\100\102\053", ["\080\108\097\099\101\104\111\108\100\101\114"] = "\035\051\052\100\051\057\057", ["\066\097\099\107\103\114\111\117\110\100"] = "\035\048\054\052\101\051\098", ["\066\117\116\116\111\110"] = "\035\049\048\098\057\056\049", ["\073\099\111\110"] = "\035\054\101\101\055\098\055" }) _lIIIIIlIIl:AddTheme({ ["\078\097\109\101"] = "\080\117\114\112\108\101", ["\065\099\099\101\110\116"] = "\035\055\099\051\097\101\100", ["\068\105\097\108\111\103"] = "\035\054\100\050\056\100\057", ["\079\117\116\108\105\110\101"] = "\035\099\052\098\053\102\100", ["\084\101\120\116"] = "\035\102\097\102\053\102\102", ["\080\108\097\099\101\104\111\108\100\101\114"] = "\035\097\055\056\098\102\097", ["\066\097\099\107\103\114\111\117\110\100"] = "\035\053\056\049\099\056\055", ["\066\117\116\116\111\110"] = "\035\056\098\053\099\102\054", ["\073\099\111\110"] = "\035\099\052\098\053\102\100" }) _lIIIIIlIIl:AddTheme({ ["\078\097\109\101"] = "\078\101\120\118\111\114\097", ["\065\099\099\101\110\116"] = "\035\100\099\049\102\050\101", ["\068\105\097\108\111\103"] = "\035\048\097\048\097\048\099", ["\079\117\116\108\105\110\101"] = "\035\102\102\051\098\052\055", ["\084\101\120\116"] = "\035\048\048\048\048\048\048", ["\080\108\097\099\101\104\111\108\100\101\114"] = "\035\051\097\051\097\052\048", ["\066\097\099\107\103\114\111\117\110\100"] = "\035\048\053\048\053\048\054", ["\066\117\116\116\111\110"] = "\035\098\100\098\100\099\054", ["\073\099\111\110"] = "\035\102\102\053\057\054\052" }) _lIIIIIlIIl:SetNotificationLower(true) local function _llIIIlIIII(icon) if not icon then return nil end
+ if type(icon) == "\110\117\109\098\101\114" then return icon end
+ local _IllIIIIlIl = tostring(icon) local _IIllIIIIlI = _IllIIIIlIl:match("\040\037\100\043\041") return tonumber(_IIllIIIIlI) end
+ local _IIIIIIIIIl, NotifHolder local _llIlllllll = 0x0 local function _IIIlIllIll(_llIIlIIlII, _llllIIlIIl, duration, icon) duration = duration or 0x5 local _lIlllIlIlI = pcall( function () local TweenService = game:GetService("\084\119\101\101\110\083\101\114\118\105\099\101") if not _IIIIIIIIIl or not _IIIIIIIIIl.Parent then _IIIIIIIIIl = Instance.new("\083\099\114\101\101\110\071\117\105") _IIIIIIIIIl.Name = "\078\101\120\118\111\114\097\078\111\116\105\102\105\099\097\116\105\111\110\115" _IIIIIIIIIl.ResetOnSpawn = false _IIIIIIIIIl.IgnoreGuiInset = true _IIIIIIIIIl.DisplayOrder = 0x3E8 pcall( function () _IIIIIIIIIl.Parent = (gethui and gethui()) or game:GetService("\067\111\114\101\071\117\105") end
+ ) if not _IIIIIIIIIl.Parent then _IIIIIIIIIl.Parent = _lllIIllIII:WaitForChild("\080\108\097\121\101\114\071\117\105") end
+ NotifHolder = Instance.new("\070\114\097\109\101") NotifHolder.AnchorPoint = Vector2.new(0x1, 0x0) NotifHolder.Position = UDim2.new(0x1, -0xE, 0x0, 0xE) NotifHolder.Size = UDim2.new(0x0, 0x140, 0x1, -0x1C) NotifHolder.BackgroundTransparency = 0x1 NotifHolder.Parent = _IIIIIIIIIl local _IlIlIIllll = Instance.new("\085\073\076\105\115\116\076\097\121\111\117\116", NotifHolder) _IlIlIIllll.Padding = UDim.new(0x0, 0x8) _IlIlIIllll.SortOrder = Enum.SortOrder.LayoutOrder _IlIlIIllll.HorizontalAlignment = Enum.HorizontalAlignment.Right end
+ _llIlllllll = _llIlllllll + 0x1 local _IIIIlIIlll = Instance.new("\070\114\097\109\101") _IIIIlIIlll.LayoutOrder = _llIlllllll _IIIIlIIlll.Size = UDim2.new(0x0, 0x140, 0x0, 0x42) _IIIIlIIlll.BackgroundTransparency = 0x1 _IIIIlIIlll.Parent = NotifHolder local _IIllllIllI = Instance.new("\070\114\097\109\101") _IIllllIllI.Position = UDim2.new(0x1, 0x154, 0x0, 0x0) _IIllllIllI.Size = UDim2.new(0x1, 0x0, 0x1, 0x0) _IIllllIllI.BackgroundColor3 = Color3.fromRGB(0xA, 0xA, 0xC) _IIllllIllI.BackgroundTransparency = 0.05 _IIllllIllI.BorderSizePixel = 0x0 _IIllllIllI.ClipsDescendants = true _IIllllIllI.Parent = _IIIIlIIlll Instance.new("\085\073\067\111\114\110\101\114", _IIllllIllI).CornerRadius = UDim.new(0x0, 0xA) local _IIIIllIIIl = Instance.new("\085\073\083\116\114\111\107\101", _IIllllIllI) _IIIIllIIIl.Color = Color3.fromRGB(0xE1, 0x1E, 0x2D) _IIIIllIIIl.Thickness = 1.5 local _IlIllIIIlI = Instance.new("\070\114\097\109\101") _IlIllIIIlI.Size = UDim2.new(0x0, 0x5, 0x1, 0x0) _IlIllIIIlI.BackgroundColor3 = Color3.fromRGB(0xE1, 0x1E, 0x2D) _IlIllIIIlI.BorderSizePixel = 0x0 _IlIllIIIlI.Parent = _IIllllIllI local _IlIlIIlllI = 0x10 local _IIllIIIIlI = _llIIIlIIII(icon) if _IIllIIIIlI and tostring(icon):find("\037\100\037\100\037\100\037\100") then local _llllIIllII = Instance.new("\073\109\097\103\101\076\097\098\101\108") _llllIIllII.Position = UDim2.new(0x0, 0xE, 0.5, -0x14) _llllIIllII.Size = UDim2.new(0x0, 0x28, 0x0, 0x28) _llllIIllII.BackgroundTransparency = 0x1 _llllIIllII.Image = "\114\098\120\097\115\115\101\116\105\100\058\047\047" .. _IIllIIIIlI _llllIIllII.Parent = _IIllllIllI Instance.new("\085\073\067\111\114\110\101\114", _llllIIllII).CornerRadius = UDim.new(0x0, 0x8) _IlIlIIlllI = 0x3E end
+ local _IIlIIIIIII = Instance.new("\084\101\120\116\076\097\098\101\108") _IIlIIIIIII.BackgroundTransparency = 0x1 _IIlIIIIIII.Position = UDim2.new(0x0, _IlIlIIlllI, 0x0, 0x7) _IIlIIIIIII.Size = UDim2.new(0x1, -_IlIlIIlllI - 0xA, 0x0, 0x12) _IIlIIIIIII.Font = Enum.Font.GothamBlack _IIlIIIIIII.Text = string.upper(_llIIlIIlII or "\078\069\088\086\079\082\065") _IIlIIIIIII.TextColor3 = Color3.fromRGB(0xFF, 0x37, 0x46) _IIlIIIIIII.TextSize = 0xE _IIlIIIIIII.TextXAlignment = Enum.TextXAlignment.Left _IIlIIIIIII.TextTruncate = Enum.TextTruncate.AtEnd _IIlIIIIIII.Parent = _IIllllIllI local _lIllIIIIlI = Instance.new("\084\101\120\116\076\097\098\101\108") _lIllIIIIlI.BackgroundTransparency = 0x1 _lIllIIIIlI.Position = UDim2.new(0x0, _IlIlIIlllI, 0x0, 0x1A) _lIllIIIIlI.Size = UDim2.new(0x1, -_IlIlIIlllI - 0xA, 0x0, 0x20) _lIllIIIIlI.Font = Enum.Font.GothamMedium _lIllIIIIlI.Text = _llllIIlIIl or "" _lIllIIIIlI.TextColor3 = Color3.fromRGB(0xF0, 0xF0, 0xF0) _lIllIIIIlI.TextSize = 0xC _lIllIIIIlI.TextWrapped = true _lIllIIIIlI.TextXAlignment = Enum.TextXAlignment.Left _lIllIIIIlI.TextYAlignment = Enum.TextYAlignment.Top _lIllIIIIlI.Parent = _IIllllIllI local _IlllIllllI = Instance.new("\070\114\097\109\101") _IlllIllllI.AnchorPoint = Vector2.new(0x0, 0x1) _IlllIllllI.Position = UDim2.new(0x0, 0x0, 0x1, 0x0) _IlllIllllI.Size = UDim2.new(0x1, 0x0, 0x0, 0x3) _IlllIllllI.BackgroundColor3 = Color3.fromRGB(0xE1, 0x1E, 0x2D) _IlllIllllI.BorderSizePixel = 0x0 _IlllIllllI.Parent = _IIllllIllI TweenService:Create(_IIllllIllI, TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.new(0x0, 0x0, 0x0, 0x0) }):Play() TweenService:Create(_IlllIllllI, TweenInfo.new(duration, Enum.EasingStyle.Linear), { Size = UDim2.new(0x0, 0x0, 0x0, 0x3) }):Play() task.delay(duration, function () if not _IIllllIllI.Parent then return end
+ local _lIlIllIlII = TweenService:Create(_IIllllIllI, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.In), { Position = UDim2.new(0x1, 0x154, 0x0, 0x0) }) _lIlIllIlII:Play() _lIlIllIlII.Completed:Wait() _IIIIlIIlll:Destroy() end
+ ) end
+ ) if not _lIlllIlIlI then pcall( function () StarterGui:SetCore("\083\101\110\100\078\111\116\105\102\105\099\097\116\105\111\110", { ["\084\105\116\108\101"] = _llIIlIIlII or "\078\069\088\086\079\082\065", ["\084\101\120\116"] = _llllIIlIIl or "", ["\068\117\114\097\116\105\111\110"] = duration }) end
+ ) end
+ end
+ do pcall( function () local _IIlIIlIIlI = game:GetService("\067\111\114\101\071\117\105") local TweenService = game:GetService("\084\119\101\101\110\083\101\114\118\105\099\101") local _lIllllIIII = "\114\098\120\097\115\115\101\116\105\100\058\047\047\049\048\056\057\054\056\051\051\051\048\051\050\055\053\052" local _lIIlllIIII = 0x6 local _lIIlIIIIII = Color3.fromRGB(0xE1, 0x1E, 0x2D) local _IIlllIlIIl = Instance.new("\083\099\114\101\101\110\071\117\105") _IIlllIlIIl.Name = "\078\101\120\118\111\114\097\076\111\097\100\101\114" _IIlllIlIIl.IgnoreGuiInset = true _IIlllIlIIl.ResetOnSpawn = false _IIlllIlIIl.DisplayOrder = 0xF423F _IIlllIlIIl.ZIndexBehavior = Enum.ZIndexBehavior.Sibling pcall( function () _IIlllIlIIl.Parent = (gethui and gethui()) or _IIlIIlIIlI end
+ ) if not _IIlllIlIIl.Parent then _IIlllIlIIl.Parent = _lllIIllIII:WaitForChild("\080\108\097\121\101\114\071\117\105") end
+ local _llIIlIlIlI = Instance.new("\067\097\110\118\097\115\071\114\111\117\112") _llIIlIlIlI.Size = UDim2.new(0x1, 0x0, 0x1, 0x0) _llIIlIlIlI.BackgroundColor3 = Color3.fromRGB(0x0, 0x0, 0x0) _llIIlIlIlI.BorderSizePixel = 0x0 _llIIlIlIlI.GroupTransparency = 0x1 _llIIlIlIlI.Parent = _IIlllIlIIl local _llIllIIIll = Instance.new("\073\109\097\103\101\076\097\098\101\108") _llIllIIIll.Size = UDim2.new(0x1, 0x0, 0x1, 0x0) _llIllIIIll.BackgroundTransparency = 0x1 _llIllIIIll.Image = _lIllllIIII _llIllIIIll.ImageTransparency = 0x0 _llIllIIIll.ScaleType = Enum.ScaleType.Crop _llIllIIIll.ZIndex = 0x1 _llIllIIIll.Parent = _llIIlIlIlI local _llIIlIlllI = Instance.new("\070\114\097\109\101") _llIIlIlllI.Size = UDim2.new(0x1, 0x0, 0x1, 0x0) _llIIlIlllI.BackgroundColor3 = Color3.fromRGB(0x0, 0x0, 0x0) _llIIlIlllI.BackgroundTransparency = 0.7 _llIIlIlllI.BorderSizePixel = 0x0 _llIIlIlllI.ZIndex = 0x2 _llIIlIlllI.Parent = _llIIlIlIlI local _IlllllIlIl = Instance.new("\070\114\097\109\101") _IlllllIlIl.AnchorPoint = Vector2.new(0.5, 0.5) _IlllllIlIl.Position = UDim2.new(0.5, 0x0, 0.36, 0x0) _IlllllIlIl.Size = UDim2.new(0x0, 0xD2, 0x0, 0xD2) _IlllllIlIl.BackgroundTransparency = 0x1 _IlllllIlIl.ZIndex = 0x3 _IlllllIlIl.Parent = _llIIlIlIlI Instance.new("\085\073\067\111\114\110\101\114", _IlllllIlIl).CornerRadius = UDim.new(0x1, 0x0) local _lIIIlIIIll = Instance.new("\085\073\083\116\114\111\107\101", _IlllllIlIl) _lIIIlIIIll.Thickness = 0x4 _lIIIlIIIll.Color = _lIIlIIIIII local _lIllIIIIlI = Instance.new("\085\073\071\114\097\100\105\101\110\116", _lIIIlIIIll) _lIllIIIIlI.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0x0, Color3.fromRGB(0xFF, 0x28, 0x37)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0xFF, 0xFF, 0xFF)), ColorSequenceKeypoint.new(0x1, Color3.fromRGB(0x96, 0xA, 0x19)), }) local _lIllIlIlIl = Instance.new("\070\114\097\109\101") _lIllIlIlIl.AnchorPoint = Vector2.new(0.5, 0.5) _lIllIlIlIl.Position = UDim2.new(0.5, 0x0, 0.36, 0x0) _lIllIlIlIl.Size = UDim2.new(0x0, 0xAA, 0x0, 0xAA) _lIllIlIlIl.BackgroundColor3 = Color3.fromRGB(0xF, 0xF, 0x12) _lIllIlIlIl.ZIndex = 0x4 _lIllIlIlIl.Parent = _llIIlIlIlI Instance.new("\085\073\067\111\114\110\101\114", _lIllIlIlIl).CornerRadius = UDim.new(0x1, 0x0) local _llIlllIIlI = Instance.new("\073\109\097\103\101\076\097\098\101\108") _llIlllIIlI.Size = UDim2.new(0x1, 0x0, 0x1, 0x0) _llIlllIIlI.BackgroundTransparency = 0x1 _llIlllIIlI.Image = "\114\098\120\116\104\117\109\098\058\047\047\116\121\112\101\061\065\118\097\116\097\114\072\101\097\100\083\104\111\116\038\105\100\061" .. _lllIIllIII.UserId .. "\038\119\061\052\050\048\038\104\061\052\050\048" _llIlllIIlI.ZIndex = 0x5 _llIlllIIlI.Parent = _lIllIlIlIl Instance.new("\085\073\067\111\114\110\101\114", _llIlllIIlI).CornerRadius = UDim.new(0x1, 0x0) local _lllIIIlIIl = Instance.new("\085\073\083\116\114\111\107\101", _llIlllIIlI) _lllIIIlIIl.Color = Color3.fromRGB(0xFF, 0xFF, 0xFF) _lllIIIlIIl.Thickness = 0x2 local _llIIlIIlII = Instance.new("\084\101\120\116\076\097\098\101\108") _llIIlIIlII.AnchorPoint = Vector2.new(0.5, 0x0) _llIIlIIlII.Position = UDim2.new(0.5, 0x0, 0.58, 0x0) _llIIlIIlII.Size = UDim2.new(0.9, 0x0, 0x0, 0x34) _llIIlIIlII.BackgroundTransparency = 0x1 _llIIlIIlII.Font = Enum.Font.GothamBlack _llIIlIIlII.Text = "\078\069\088\086\079\082\065\032\072\085\066\032\080\082\069\077\073\085\077\032\066\089\032\078\065\086\073" _llIIlIIlII.TextScaled = true _llIIlIIlII.TextColor3 = Color3.fromRGB(0xFF, 0xFF, 0xFF) _llIIlIIlII.TextStrokeColor3 = Color3.fromRGB(0x78, 0x0, 0xA) _llIIlIIlII.TextStrokeTransparency = 0.3 _llIIlIIlII.ZIndex = 0xA _llIIlIIlII.Parent = _llIIlIlIlI local _llIIIIllll = Instance.new("\085\073\084\101\120\116\083\105\122\101\067\111\110\115\116\114\097\105\110\116", _llIIlIIlII) _llIIIIllll.MaxTextSize = 0x28 local _IIlIlIIlIl = Instance.new("\085\073\071\114\097\100\105\101\110\116", _llIIlIIlII) _IIlIlIIlIl.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0x0, Color3.fromRGB(0xFF, 0xFF, 0xFF)), ColorSequenceKeypoint.new(0x1, Color3.fromRGB(0xFF, 0x5A, 0x64)), }) local _IIIIIIllIl = Instance.new("\084\101\120\116\076\097\098\101\108") _IIIIIIllIl.AnchorPoint = Vector2.new(0.5, 0x0) _IIIIIIllIl.Position = UDim2.new(0.5, 0x0, 0.58, 0x38) _IIIIIIllIl.Size = UDim2.new(0.9, 0x0, 0x0, 0x18) _IIIIIIllIl.BackgroundTransparency = 0x1 _IIIIIIllIl.Font = Enum.Font.GothamBold _IIIIIIllIl.Text = "\066\105\101\110\118\101\110\105\100\111\044\032" .. _lllIIllIII.DisplayName _IIIIIIllIl.TextColor3 = Color3.fromRGB(0xFF, 0xEB, 0xEB) _IIIIIIllIl.TextSize = 0x10 _IIIIIIllIl.TextStrokeTransparency = 0.5 _IIIIIIllIl.ZIndex = 0xA _IIIIIIllIl.Parent = _llIIlIlIlI local _IIllllIlIl = Instance.new("\070\114\097\109\101") _IIllllIlIl.AnchorPoint = Vector2.new(0.5, 0x0) _IIllllIlIl.Position = UDim2.new(0.5, 0x0, 0.76, 0x0) _IIllllIlIl.Size = UDim2.new(0.42, 0x0, 0x0, 0xC) _IIllllIlIl.BackgroundColor3 = Color3.fromRGB(0xFF, 0xFF, 0xFF) _IIllllIlIl.BackgroundTransparency = 0.78 _IIllllIlIl.BorderSizePixel = 0x0 _IIllllIlIl.ZIndex = 0xA _IIllllIlIl.Parent = _llIIlIlIlI Instance.new("\085\073\067\111\114\110\101\114", _IIllllIlIl).CornerRadius = UDim.new(0x1, 0x0) local _lIIIIIlIlI = Instance.new("\070\114\097\109\101") _lIIIIIlIlI.Size = UDim2.new(0x0, 0x0, 0x1, 0x0) _lIIIIIlIlI.BackgroundColor3 = Color3.fromRGB(0xFF, 0xFF, 0xFF) _lIIIIIlIlI.BorderSizePixel = 0x0 _lIIIIIlIlI.ZIndex = 0xB _lIIIIIlIlI.Parent = _IIllllIlIl Instance.new("\085\073\067\111\114\110\101\114", _lIIIIIlIlI).CornerRadius = UDim.new(0x1, 0x0) local _IIIlIlllll = Instance.new("\085\073\071\114\097\100\105\101\110\116", _lIIIIIlIlI) _IIIlIlllll.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0x0, Color3.fromRGB(0xFF, 0x28, 0x37)), ColorSequenceKeypoint.new(0x1, Color3.fromRGB(0x96, 0xA, 0x19)), }) local _lIIIIlllII = Instance.new("\084\101\120\116\076\097\098\101\108") _lIIIIlllII.AnchorPoint = Vector2.new(0.5, 0x0) _lIIIIlllII.Position = UDim2.new(0.5, 0x0, 0.76, 0x12) _lIIIIlllII.Size = UDim2.new(0.6, 0x0, 0x0, 0x16) _lIIIIlllII.BackgroundTransparency = 0x1 _lIIIIlllII.Font = Enum.Font.GothamBold _lIIIIlllII.Text = "\048\037" _lIIIIlllII.TextColor3 = Color3.fromRGB(0xFF, 0xFF, 0xFF) _lIIIIlllII.TextSize = 0xE _lIIIIlllII.TextStrokeTransparency = 0.5 _lIIIIlllII.ZIndex = 0xA _lIIIIlllII.Parent = _llIIlIlIlI for i = 0x1, 0x20 do task.spawn( function () local _lllIlIIlll = Instance.new("\084\101\120\116\076\097\098\101\108") _lllIlIIlll.BackgroundTransparency = 0x1 _lllIlIIlll.Text = "\10022" _lllIlIIlll.Font = Enum.Font.GothamBold _lllIlIIlll.TextSize = math.random(0xA, 0x12) _lllIlIIlll.TextColor3 = (i % 0x2 == 0x0) and Color3.fromRGB(0xFF, 0x46, 0x50) or Color3.fromRGB(0xFF, 0xFF, 0xFF) _lllIlIIlll.TextTransparency = math.random(0xA, 0x32) / 0x64 _lllIlIIlll.Size = UDim2.new(0x0, 0x14, 0x0, 0x14) _lllIlIIlll.Position = UDim2.new(math.random(), 0x0, math.random() + 0.1, 0x0) _lllIlIIlll.ZIndex = 0xC _lllIlIIlll.Parent = _llIIlIlIlI while _lllIlIIlll.Parent do local _IIlIIIIIII = math.random(0x4, 0x9) TweenService:Create(_lllIlIIlll, TweenInfo.new(_IIlIIIIIII, Enum.EasingStyle.Linear), { Position = UDim2.new(_lllIlIIlll.Position.X.Scale, 0x0, -0.1, 0x0) }):Play() task.wait(_IIlIIIIIII) if not _lllIlIIlll.Parent then break end
+ _lllIlIIlll.Position = UDim2.new(math.random(), 0x0, 1.1, 0x0) end
+ end
+ ) end
+ local _lIIIlIIIII = true task.spawn( function () while _lIIIlIIIII and _IlllllIlIl.Parent do _IlllllIlIl.Rotation = (_IlllllIlIl.Rotation + 0x2) % 0x168 task.wait() end
+ end
+ ) TweenService:Create(_llIIlIlIlI, TweenInfo.new(0.5), { GroupTransparency = 0x0 }):Play() local _llllIlIlll = { "\073\110\105\099\105\097\110\100\111\046\046\046", "\067\097\114\103\097\110\100\111\032\109\243\100\117\108\111\115\046\046\046", "\080\114\101\112\097\114\097\110\100\111\032\105\110\116\101\114\102\097\122\046\046\046", "\067\097\115\105\032\108\105\115\116\111\046\046\046" } local _lllIllllII = 0x64 for i = 0x1, _lllIllllII do _lIIIIIlIlI.Size = UDim2.new(i / _lllIllllII, 0x0, 0x1, 0x0) _lIIIIlllII.Text = i .. "\037\032\032\8226\032\032" .. _llllIlIlll[math.min(#_llllIlIlll, math.floor((i - 0x1) / (_lllIllllII / #_llllIlIlll)) + 0x1)] task.wait(_lIIlllIIII / _lllIllllII) end
+ _lIIIlIIIII = false local _Illlllllll = TweenService:Create(_llIIlIlIlI, TweenInfo.new(0.7), { GroupTransparency = 0x1 }) _Illlllllll:Play() _Illlllllll.Completed:Wait() _IIlllIlIIl:Destroy() end
+ ) end
+ local _IIllIIlIll = { "\068\097\114\107", "\076\105\103\104\116", "\071\114\097\121", "\066\108\117\101", "\071\114\101\101\110", "\080\117\114\112\108\101" } local _llIIIlllIl = 0x1 if not getgenv().TransparencyEnabled then getgenv().TransparencyEnabled = false end
+ _IIIlIllIll("\078\069\088\086\079\082\065", "\084\111\103\103\108\101\032\075\101\121\098\105\110\100\058\032\040\032\082\032\041", 0x1E, "\114\098\120\097\115\115\101\116\105\100\058\047\047\049\051\050\049\053\049\051\054\049\055\056\054\056\048\051") local _llIIllllIl = _lIIIIIlIIl:CreateWindow({ ["\084\105\116\108\101"] = "\078\069\088\086\079\082\065", ["\073\099\111\110"] = "\122\097\112", ["\065\117\116\104\111\114"] = "\078\069\088\086\079\082\065\032\072\085\066\032\080\082\069\077\073\085\077\032\066\089\032\078\065\086\073", ["\070\111\108\100\101\114"] = "\078\069\088\086\079\082\065", ["\066\097\099\107\103\114\111\117\110\100"] = "\114\098\120\097\115\115\101\116\105\100\058\047\047\049\049\056\049\057\056\053\056\054\048\056\056\048\052\056", ["\083\105\122\101"] = UDim2.fromOffset(0x1F4, 0x15E), ["\084\114\097\110\115\112\097\114\101\110\116"] = getgenv().TransparencyEnabled, ["\084\104\101\109\101"] = "\078\101\120\118\111\114\097", ["\082\101\115\105\122\097\098\108\101"] = true, ["\083\105\100\101\066\097\114\087\105\100\116\104"] = 0x96, ["\066\097\099\107\103\114\111\117\110\100\073\109\097\103\101\084\114\097\110\115\112\097\114\101\110\099\121"] = 0.1, ["\072\105\100\101\083\101\097\114\099\104\066\097\114"] = false, ["\083\099\114\111\108\108\066\097\114\069\110\097\098\108\101\100"] = true, ["\085\115\101\114"] = { ["\069\110\097\098\108\101\100"] = false, ["\065\110\111\110\121\109\111\117\115"] = false, ["\067\097\108\108\098\097\099\107"] = function () _llIIIlllIl = _llIIIlllIl + 0x1 if _llIIIlllIl > #_IIllIIlIll then _llIIIlllIl = 0x1 end
+ local _lIlIlIlIll = _IIllIIlIll[_llIIIlllIl] _lIIIIIlIIl:SetTheme(_lIlIlIlIll) _IIIlIllIll("\084\104\101\109\101\032\067\104\097\110\103\101\100", "\083\119\105\116\099\104\101\100\032\116\111\032", 0x2, "\112\097\108\101\116\116\101") end
+ } }) getgenv().TransparencyEnabled = true pcall( function () _llIIllllIl:ToggleTransparency(true) end
+ ) function getMap() for _, Child in ipairs(_IllIlIllll:GetChildren()) do if Child:FindFirstChild("\067\111\105\110\067\111\110\116\097\105\110\101\114") and Child:FindFirstChild("\083\112\097\119\110\115") then return Child end
+ end
+ return nil end
+ loadstring(game:HttpGet("\104\116\116\112\115\058\047\047\112\097\115\116\101\102\121\046\097\112\112\047\104\099\086\107\087\104\081\070\047\114\097\119"))() _llIIllllIl:EditOpenButton({ ["\084\105\116\108\101"] = "", ["\073\099\111\110"] = "\114\098\120\097\115\115\101\116\105\100\058\047\047\049\051\050\049\053\049\051\054\049\055\056\054\056\048\051", ["\079\110\108\121\073\099\111\110"] = true, ["\067\111\114\110\101\114\082\097\100\105\117\115"] = UDim.new(0x0, 0xC), ["\083\116\114\111\107\101\084\104\105\099\107\110\101\115\115"] = 0x2, ["\067\111\108\111\114"] = ColorSequence.new(Color3.fromRGB(0xE1, 0x1E, 0x2D), Color3.fromRGB(0xA, 0xA, 0xA)), ["\068\114\097\103\103\097\098\108\101"] = true }) task.spawn( function () task.wait(0x2) local _IIlIIllIIl = false local _IlllIlIlll = { game:GetService("\067\111\114\101\071\117\105"), _lllIIllIII:FindFirstChild("\080\108\097\121\101\114\071\117\105") } pcall( function () if gethui then table.insert(_IlllIlIlll, gethui()) end
+ end
+ ) for _, _llIIlIlIlI in ipairs(_IlllIlIlll) do if _llIIlIlIlI then for _, _lIllllIIIl in ipairs(_llIIlIlIlI:GetDescendants()) do if (_lIllllIIIl:IsA("\073\109\097\103\101\076\097\098\101\108") or _lIllllIIIl:IsA("\073\109\097\103\101\066\117\116\116\111\110")) and string.find(tostring(_lIllllIIIl.Image), "\049\051\050\049\053\049\051\054\049\055\056\054\056\048\051") then _IIlIIllIIl = true break end
+ end
+ end
+ if _IIlIIllIIl then break end
+ end
+ if _IIlIIllIIl then return end
+ local _llllIlllII = Instance.new("\083\099\114\101\101\110\071\117\105") _llllIlllII.Name = "\078\101\120\118\111\114\097\079\112\101\110\066\117\116\116\111\110" _llllIlllII.ResetOnSpawn = false _llllIlllII.DisplayOrder = 0x3E6 pcall( function () _llllIlllII.Parent = (gethui and gethui()) or game:GetService("\067\111\114\101\071\117\105") end
+ ) if not _llllIlllII.Parent then _llllIlllII.Parent = _lllIIllIII:WaitForChild("\080\108\097\121\101\114\071\117\105") end
+ local _lIIIIlllII = Instance.new("\073\109\097\103\101\066\117\116\116\111\110") _lIIIIlllII.Size = UDim2.new(0x0, 0x40, 0x0, 0x40) _lIIIIlllII.Position = UDim2.new(0x0, 0x14, 0.5, -0x20) _lIIIIlllII.BackgroundColor3 = Color3.fromRGB(0xA, 0xA, 0xC) _lIIIIlllII.Image = "\114\098\120\097\115\115\101\116\105\100\058\047\047\049\051\050\049\053\049\051\054\049\055\056\054\056\048\051" _lIIIIlllII.Active = true _lIIIIlllII.Draggable = true _lIIIIlllII.Parent = _llllIlllII Instance.new("\085\073\067\111\114\110\101\114", _lIIIIlllII).CornerRadius = UDim.new(0x0, 0xE) local _lIlIIllIlI = Instance.new("\085\073\083\116\114\111\107\101", _lIIIIlllII) _lIlIIllIlI.Color = Color3.fromRGB(0xE1, 0x1E, 0x2D) _lIlIIllIlI.Thickness = 0x2 _lIIIIlllII.MouseButton1Click:Connect( function () pcall( function () _llIIllllIl:Toggle() end
+ ) end
+ ) end
+ ) _llIIllllIl.ToggleKey = Enum.KeyCode.R local _IlIlIIlIII = {} _IlIlIIlIII.Info = _llIIllllIl:Tab({ ["\084\105\116\108\101"] = "\072\117\098\032\073\110\102\111", ["\073\099\111\110"] = "\098\097\100\103\101\045\105\110\102\111", ["\068\101\115\099"] = "\078\069\088\086\079\082\065" }) _IlIlIIlIII.Main = _llIIllllIl:Tab({ ["\084\105\116\108\101"] = "\075\110\105\102\101", ["\073\099\111\110"] = "\115\111\108\097\114\058\104\111\109\101\045\050\045\098\111\108\100", ["\068\101\115\099"] = "\075\110\105\102\101" }) _IlIlIIlIII.Murder = _llIIllllIl:Tab({ ["\084\105\116\108\101"] = "\077\117\114\100\101\114", ["\073\099\111\110"] = "\115\107\117\108\108", ["\068\101\115\099"] = "\077\117\114\100\101\114" }) _IlIlIIlIII.Sheriff = _llIIllllIl:Tab({ ["\084\105\116\108\101"] = "\083\104\101\114\105\102\102", ["\073\099\111\110"] = "\115\104\105\101\108\100\045\099\104\101\099\107", ["\068\101\115\099"] = "\083\104\101\114\105\102\102" }) _IlIlIIlIII.Misc = _llIIllllIl:Tab({ ["\084\105\116\108\101"] = "\069\120\116\114\097\115", ["\073\099\111\110"] = "\115\111\108\097\114\058\119\105\100\103\101\116\045\097\100\100\045\098\111\108\100", ["\068\101\115\099"] = "\078\069\088\086\079\082\065" }) _IlIlIIlIII.ESP = _llIIllllIl:Tab({ ["\084\105\116\108\101"] = "\086\105\115\105\111\110", ["\073\099\111\110"] = "\115\111\108\097\114\058\109\097\103\105\099\045\115\116\105\099\107\045\051\045\098\111\108\100", ["\068\101\115\099"] = "\078\069\088\086\079\082\065" }) _IlIlIIlIII.Economy = _llIIllllIl:Tab({ ["\084\105\116\108\101"] = "\086\097\117\108\116", ["\073\099\111\110"] = "\115\111\108\097\114\058\119\097\100\045\111\102\045\109\111\110\101\121\045\098\111\108\100", ["\068\101\115\099"] = "\078\069\088\086\079\082\065" }) _IlIlIIlIII.Place = _llIIllllIl:Tab({ ["\084\105\116\108\101"] = "\087\097\114\112", ["\073\099\111\110"] = "\115\111\108\097\114\058\109\097\112\045\098\111\108\100", ["\068\101\115\099"] = "\078\069\088\086\079\082\065" }) _IlIlIIlIII.Fling = _llIIllllIl:Tab({ ["\084\105\116\108\101"] = "\067\104\097\111\115", ["\073\099\111\110"] = "\115\111\108\097\114\058\117\115\101\114\045\098\111\108\100", ["\068\101\115\099"] = "\078\069\088\086\079\082\065" }) _IlIlIIlIII.Manager = _llIIllllIl:Tab({ ["\084\105\116\108\101"] = "\081\117\105\099\107\032\075\101\121\115", ["\073\099\111\110"] = "\115\111\108\097\114\058\119\105\100\103\101\116\045\098\111\108\100", ["\068\101\115\099"] = "\078\069\088\086\079\082\065" }) _llIIllllIl:SelectTab(0x1) local _IlIIlllIIl = { Items = {}, Cache = {}, Token = 0x0 } local function _lIIlllIIlI(tab) for _, _IIIlIIlIII in ipairs({ "\066\117\116\116\111\110", "\084\111\103\103\108\101", "\083\108\105\100\101\114", "\068\114\111\112\100\111\119\110", "\073\110\112\117\116", "\080\097\114\097\103\114\097\112\104", "\083\101\099\116\105\111\110", "\067\111\108\111\114\112\105\099\107\101\114", "\075\101\121\098\105\110\100" }) do local _llIlIIIIIl = tab[_IIIlIIlIII] if type(_llIlIIIIIl) == "\102\117\110\099\116\105\111\110" then pcall( function () tab[_IIIlIIlIII] = function (self, _IIIIIIIIlI, ...) local _IlIllIllII = _llIlIIIIIl(self, _IIIIIIIIlI, ...) if type(_IIIIIIIIlI) == "\116\097\098\108\101" and _IlIllIllII ~= nil and (type(_IIIIIIIIlI.Title) == "\115\116\114\105\110\103" or type(_IIIIIIIIlI.Desc) == "\115\116\114\105\110\103") then table.insert(_IlIIlllIIl.Items, { _IlIllIllII = _IlIllIllII, _llIIlIIlII = _IIIIIIIIlI.Title, desc = _IIIIIIIIlI.Desc }) end
+ return _IlIllIllII end
+ end
+ ) end
+ end
+ end
+ for _, _IIlIIIIIII in pairs(_IlIlIIlIII) do _lIIlllIIlI(_IIlIIIIIII) end
+ local _llIIIlllIl = { ["\069\115\112\097\241\111\108"] = "\101\115", ["\069\110\103\108\105\115\104"] = "\101\110", ["\1056\1091\1089\1089\1082\1080\1081"] = "\114\117", ["\1575\1604\1593\1585\1576\1610\1577"] = "\097\114" } local function _lllIIlllIl(_llllIIlIIl, _lIIIIlIIlI) local _IlIIlIlIII = _lIIIIlIIlI .. "\124" .. _llllIIlIIl if _IlIIlllIIl.Cache[_IlIIlIlIII] then return _IlIIlllIIl.Cache[_IlIIlIlIII] end
+ local _lIlllIlIlI, res = pcall( function () local _IIIIIIllll = "\104\116\116\112\115\058\047\047\116\114\097\110\115\108\097\116\101\046\103\111\111\103\108\101\097\112\105\115\046\099\111\109\047\116\114\097\110\115\108\097\116\101\095\097\047\115\105\110\103\108\101\063\099\108\105\101\110\116\061\103\116\120\038\115\108\061\101\110\038\116\108\061" .. _lIIIIlIIlI .. "\038\100\116\061\116\038\113\061" .. HttpService:UrlEncode(_llllIIlIIl) local _IIlIllIIlI = HttpService:JSONDecode(game:HttpGet(_IIIIIIllll)) local _Illlllllll = {} for _, seg in ipairs(_IIlIllIIlI[0x1] or {}) do table.insert(_Illlllllll, seg[0x1] or "") end
+ return table.concat(_Illlllllll) end
+ ) if _lIlllIlIlI and type(res) == "\115\116\114\105\110\103" and res ~= "" then _IlIIlllIIl.Cache[_IlIIlIlIII] = res return res end
+ return _llllIIlIIl end
+ function _IlIIlllIIl.Apply(langName) local _lIIIIlIIlI = _llIIIlllIl[langName] or "\101\110" _IlIIlllIIl.Token = _IlIIlllIIl.Token + 0x1 local _IIlllIIIII = _IlIIlllIIl.Token local _IIlIIlIlII = {} for _, e in ipairs(_IlIIlllIIl.Items) do if e.title then table.insert(_IIlIIlIlII, { e = e, kind = "\116\105\116\108\101" }) end
+ if e.desc then table.insert(_IIlIIlIlII, { e = e, kind = "\100\101\115\099" }) end
+ end
+ _IIIlIllIll("\078\069\088\086\079\082\065", "\073\100\105\111\109\097\032\047\032\076\097\110\103\117\097\103\101\058\032" .. tostring(langName), 0x3, "\114\098\120\097\115\115\101\116\105\100\058\047\047\049\051\050\049\053\049\051\054\049\055\056\054\056\048\051") local _IlIlIIIlII, done, workers = 0x0, 0x0, 0x6 for _ = 0x1, workers do task.spawn( function () while true do _IlIlIIIlII = _IlIlIIIlII + 0x1 local _lIIlIIlIll = _IIlIIlIlII[_IlIlIIIlII] if not _lIIlIIlIll or _IIlllIIIII ~= _IlIIlllIIl.Token then break end
+ local _lIIlllIllI = (_lIIlIIlIll.kind == "\116\105\116\108\101") and _lIIlIIlIll.e.title or _lIIlIIlIll.e.desc local _llllIIlIIl = (_lIIIIlIIlI == "\101\110") and _lIIlllIllI or _lllIIlllIl(_lIIlllIllI, _lIIIIlIIlI) if _IIlllIIIII ~= _IlIIlllIIl.Token then break end
+ pcall( function () if _lIIlIIlIll.kind == "\116\105\116\108\101" then _lIIlIIlIll.e.el:SetTitle(_llllIIlIIl) else _lIIlIIlIll.e.el:SetDesc(_llllIIlIIl) end
+ end
+ ) end
+ done = done + 0x1 if done == workers and _IIlllIIIII == _IlIIlllIIl.Token then _IIIlIllIll("\078\069\088\086\079\082\065", "\084\114\097\100\117\099\099\105\243\110\032\108\105\115\116\097\032\047\032\068\111\110\101\032\10004", 0x3, "\114\098\120\097\115\115\101\116\105\100\058\047\047\049\051\050\049\053\049\051\054\049\055\056\054\056\048\051") end
+ end
+ ) end
+ end
+ do local _IIllIllIll = "\090\067\078\097\116\104\097\110\095\076\097\121\111\117\116\095\086\051\049\046\106\115\111\110" local _IIlIIlIIIl = {} local _IlIIIIllII = {} local _IIIlllllIl = false local _lIllllIIlI = nil local _IIIIllIllI = Color3.fromRGB(0xE1, 0x1E, 0x2D) local _lIIIIIllIl = Instance.new("\083\099\114\101\101\110\071\117\105") _lIIIIIllIl.Name = "\090\067\078\097\116\104\097\110\095\083\101\108\101\099\116\105\111\110\071\117\105" _lIIIIIllIl.ResetOnSpawn = false _lIIIIIllIl.Parent = _IIlIllIIIl(_lllIIllIII:WaitForChild("\080\108\097\121\101\114\071\117\105")) local _IlllllIIIl = Instance.new("\084\101\120\116\076\097\098\101\108") _IlllllIIIl.Name = "\069\100\105\116\083\116\097\116\117\115\076\097\098\101\108" _IlllllIIIl.Size = UDim2.new(0x0, 0x1F4, 0x0, 0x32) _IlllllIIIl.Position = UDim2.new(0.5, 0x0, 0.4, 0x0) _IlllllIIIl.AnchorPoint = Vector2.new(0.5, 0.5) _IlllllIIIl.BackgroundTransparency = 0x1 _IlllllIIIl.Visible = false _IlllllIIIl.Font = Enum.Font.GothamBold _IlllllIIIl.TextColor3 = _IIIIllIllI _IlllllIIIl.TextSize = 0x16 _IlllllIIIl.TextStrokeTransparency = 0.5 _IlllllIIIl.Parent = _lIIIIIllIl local function _IllIllIlII() if _IIIlllllIl and _lIllllIIlI then _IlllllIIIl.Text = string.format("\069\068\073\084\073\078\071\058\032\037\115", string.upper(_lIllllIIlI.Name)) _IlllllIIIl.Visible = true else _IlllllIIIl.Visible = false end
+ end
+ local function _IIIIIIIlIl(_IIlllIlIIl) local _IllIllIIll, dragInput, dragStart, _IlIIIlIIIl _IIlllIlIIl.InputBegan:Connect( function (input) if not _IIIlllllIl then return end
+ if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then if _lIllllIIlI and _lIllllIIlI ~= _IIlllIlIIl then _lIllllIIlI.BackgroundColor3 = Color3.fromRGB(0x19, 0x19, 0x19) end
+ _lIllllIIlI = _IIlllIlIIl _IIlllIlIIl.BackgroundColor3 = _IIIIllIllI _IllIllIlII() _IllIllIIll = true dragStart = input.Position _IlIIIlIIIl = _IIlllIlIIl.Position input.Changed:Connect( function () if input.UserInputState == Enum.UserInputState.End then _IllIllIIll = false end
+ end
+ ) end
+ end
+ ) _IIlllIlIIl.InputChanged:Connect( function (input) if not _IIIlllllIl then return end
+ if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then dragInput = input end
+ end
+ ) UserInputService.InputChanged:Connect( function (input) if input == dragInput and _IllIllIIll then local _IIllllllII = input.Position - dragStart _IIlllIlIIl.Position = UDim2.new(_IlIIIlIIIl.X.Scale, _IlIIIlIIIl.X.Offset + _IIllllllII.X, _IlIIIlIIIl.Y.Scale, _IlIIIlIIIl.Y.Offset + _IIllllllII.Y) end
+ end
+ ) end
+ local function _IlIlIlIlIl() local _IIIlIlIIlI = {} for _, _lIIIIlllII in ipairs(_IIlIIlIIIl) do local _IIllIIlIIl = _lIIIIlllII.UICorner.CornerRadius _IIIlIlIIlI[_lIIIIlllII.Name] = { PosX_Scale = _lIIIIlllII.Position.X.Scale, PosX_Offset = _lIIIIlllII.Position.X.Offset, PosY_Scale = _lIIIIlllII.Position.Y.Scale, PosY_Offset = _lIIIIlllII.Position.Y.Offset, SizeX = _lIIIIlllII.Size.X.Offset, SizeY = _lIIIIlllII.Size.Y.Offset, Transparency = _lIIIIlllII.BackgroundTransparency, CornerScale = _IIllIIlIIl.Scale, CornerOffset = _IIllIIlIIl.Offset, Hidden = _IlIIIIllII[_lIIIIlllII.Name] or false, } end
+ writefile(_IIllIllIll, HttpService:JSONEncode(_IIIlIlIIlI)) _IIIlIllIll("\083\097\118\101\100", "\076\097\121\111\117\116\032\115\097\118\101\100\033", 0x3, "\099\104\101\099\107") end
+ local function _llllIlIlII() local _llIllIIIlI = "\078\101\120\118\111\114\097\072\117\098\095\075\101\121\098\105\110\100\115\095\086\050\046\106\115\111\110" if isfile(_llIllIIIlI) then delfile(_llIllIIIlI) end
+ local _lllIIlIlIl = {} _lllIIlIlIl["\083\104\111\111\116\095\066\116\110"] = function () local _IllIIlIIIl = _lllIIllIII.Character local _lIllllIIll = _lllIIllIII:FindFirstChild("\066\097\099\107\112\097\099\107") if not _IllIIlIIIl or not _lIllllIIll then return end
+ local _IIlIIlllll = _lIllllIIll:FindFirstChild("\071\117\110") or _IllIIlIIIl:FindFirstChild("\071\117\110") if not _IIlIIlllll then return end
+ local _IllllIlIll = _IIlIIlllll:FindFirstChild("\083\104\111\111\116") if not _IllllIlIll then return end
+ local _IIIlIIIlII = _IllIIlIIIl:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if not _IIIlIIIlII then return end
+ local _IllIIllIll = nil for _, plr in ipairs(Players:GetPlayers()) do if plr ~= _lllIIllIII and plr.Character then if plr.Backpack:FindFirstChild("\075\110\105\102\101") or plr.Character:FindFirstChild("\075\110\105\102\101") then _IllIIllIll = plr break end
+ end
+ end
+ if not _IllIIllIll or not _IllIIllIll.Character then return end
+ local _lIIllIIlll = _IllIIllIll.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if not _lIIllIIlll then return end
+ local _IIIIlIlIlI = _IIlIIlllll.Parent == _lIllllIIll if _IIIIlIlIlI then _IIlIIlllll.Parent = _IllIIlIIIl task.defer( function () if _IllllIlIll and _IllllIlIll.Parent then local _lIlllIlllI = _lIIllIIlll.CFrame + (_lIIllIIlll.Velocity * 0.125) _IllllIlIll:FireServer(_IIIlIIIlII.CFrame, _lIlllIlllI) end
+ if not getgenv().DisableUnequipAfterShoot and _IIlIIlllll.Parent == _IllIIlIIIl then task.wait(0.03) _IIlIIlllll.Parent = _lIllllIIll end
+ end
+ ) end
+ end
+ _lllIIlIlIl["\075\105\108\108\065\108\108\095\066\116\110"] = function () local _IIIlIlllII = _lllIIllIII.Character local _IIlIIIIllI = _lllIIllIII:FindFirstChild("\066\097\099\107\112\097\099\107") if not _IIIlIlllII or not _IIlIIIIllI then return end
+ local _lIIIlIIIII = _IIIlIlllII:FindFirstChild("\075\110\105\102\101") or _IIlIIIIllI:FindFirstChild("\075\110\105\102\101") if not _lIIIlIIIII then _IIIlIllIll("\075\105\108\108\032\065\108\108", "\089\111\117\032\097\114\101\032\110\111\116\032\116\104\101\032\077\117\114\100\101\114\101\114", 0x3, "\120") return end
+ local _IIIlIIlIll = _IIIlIlllII:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") local _lIlIllIlII = _IIIlIlllII:FindFirstChild("\072\117\109\097\110\111\105\100") if not (_IIIlIIlIll and _lIlIllIlII) then return end
+ if _lIIIlIIIII.Parent == _IIlIIIIllI then _lIlIllIlII:EquipTool(_lIIIlIIIII); task.wait() end
+ for _, plr in ipairs(Players:GetPlayers()) do if plr ~= _lllIIllIII and plr.Character and plr.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") then local _llIIlIIlII = plr.Character.HumanoidRootPart _llIIlIIlII.Anchored = true _llIIlIIlII.CFrame = _IIIlIIlIll.CFrame * CFrame.new(0x0, 0x0, -0x2) end
+ end
+ local _lllIIlllIl = _lIIIlIIIII:FindFirstChild("\083\116\097\098") if _lllIIlllIl then _lllIIlllIl:FireServer("\083\108\097\115\104") end
+ task.wait(0.1) for _, plr in ipairs(Players:GetPlayers()) do if plr.Character and plr.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") then plr.Character.HumanoidRootPart.Anchored = false end
+ end
+ if _lIIIlIIIII.Parent == _IIIlIlllII then _lIIIlIIIII.Parent = _IIlIIIIllI end
+ end
+ _lllIIlIlIl["\071\117\110\095\066\116\110"] = function () local _IIIlIlllII = _lllIIllIII.Character if not _IIIlIlllII then return end
+ local _lllIIllIll = _IIIlIlllII:FindFirstChild("\076\101\102\116\070\111\111\116") or _IIIlIlllII:FindFirstChild("\076\101\102\116\032\076\101\103") or _IIIlIlllII:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if not _lllIIllIll then return end
+ local _IIlIIllIIl = false for _, _lIllllIIIl in ipairs(workspace:GetDescendants()) do if _lIllllIIIl.Name == "\071\117\110\068\114\111\112" then firetouchinterest(_lllIIllIll, _lIllllIIIl, 0x0); task.wait(); firetouchinterest(_lllIIllIll, _lIllllIIIl, 0x1) _IIlIIllIIl = true; break end
+ end
+ _IIIlIllIll("\071\085\078", _IIlIIllIIl and "\071\117\110\032\097\099\113\117\105\114\101\100" or "\078\111\032\103\117\110\032\102\111\117\110\100", 0x3, _IIlIIllIIl and "\099\104\101\099\107" or "\120") end
+ _lllIIlIlIl["\073\110\118\105\115\105\098\108\101\095\066\116\110"] = function () _lllIllIIIl() end
+ _lllIIlIlIl["\082\117\110\095\066\116\110"] = function () local _IIIlIlllII = _lllIIllIII.Character if _IIIlIlllII and _IIIlIlllII:FindFirstChild("\072\117\109\097\110\111\105\100") then local _lIlIllIlII = _IIIlIlllII.Humanoid _lIlIllIlII.WalkSpeed = _lIlIllIlII.WalkSpeed + 0x9 _IIIlIllIll("\082\085\078", "\083\112\101\101\100\032\065\099\116\105\118\097\116\101\100", 0x3, "\114\117\110") task.delay(0x5, function () if _lIlIllIlII and _lIlIllIlII.Parent then _lIlIllIlII.WalkSpeed = _lIlIllIlII.WalkSpeed - 0x9 _IIIlIllIll("\082\085\078", "\083\112\101\101\100\032\114\101\118\101\114\116\101\100", 0x3, "\114\117\110") end
+ end
+ ) end
+ end
+ _lllIIlIlIl["\078\105\110\106\097\083\116\101\112\095\066\116\110"] = function () if getgenv()._NinjaToggle then getgenv()._NinjaToggle() end
+ end
+ _lllIIlIlIl["\071\111\100\077\111\100\101\095\066\116\110"] = function () loadstring(game:HttpGet("\104\116\116\112\115\058\047\047\112\097\115\116\101\102\121\046\097\112\112\047\070\072\108\051\054\090\103\049\047\114\097\119"))("\116\114\117\101") end
+ _lllIIlIlIl["\065\105\109\095\066\116\110"] = function () if getgenv()._AimToggle then getgenv()._AimToggle() end
+ end
+ local _IIIIIIllll = { ["\090"] = "\083\104\111\111\116\095\066\116\110", ["\088"] = "\075\105\108\108\065\108\108\095\066\116\110", ["\067"] = "\071\117\110\095\066\116\110", ["\086"] = "\073\110\118\105\115\105\098\108\101\095\066\116\110", ["\066"] = "\082\117\110\095\066\116\110", ["\078"] = "\078\105\110\106\097\083\116\101\112\095\066\116\110", ["\077"] = "\071\111\100\077\111\100\101\095\066\116\110", } writefile(_llIllIIIlI, HttpService:JSONEncode(_IIIIIIllll)) local function _IlIllIlllI() return UserInputService.KeyboardEnabled end
+ local _lllllIIIll = _IlIllIlllI() if _lllllIIIll then for _, _lIIIIlllII in ipairs(_IIlIIlIIIl) do _lIIIIlllII.Visible = false end
+ end
+ UserInputService:GetPropertyChangedSignal("\075\101\121\098\111\097\114\100\069\110\097\098\108\101\100"):Connect( function () _lllllIIIll = UserInputService.KeyboardEnabled if _lllllIIIll then for _, _lIIIIlllII in ipairs(_IIlIIlIIIl) do _lIIIIlllII.Visible = false end
+ end
+ end
+ ) UserInputService.InputBegan:Connect( function (input, gameProcessed) if gameProcessed then return end
+ if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
+ if _IIIlllllIl then return end
+ if input.KeyCode == Enum.KeyCode.R then return end
+ local _IlIllIIIll = input.KeyCode.Name local _IlllIlllIl = _IIIIIIllll[_IlIllIIIll] if _IlllIlllIl then local _lllIllIlII = _lllIIlIlIl[_IlllIlllIl] if _lllIllIlII then task.spawn(_lllIllIlII) end
+ end
+ end
+ ) _IlIlIIlIII.Manager:Divider() _IlIlIIlIII.Manager:Section({ ["\084\105\116\108\101"] = "\080\067\032\075\101\121\098\105\110\100\115" }) _IlIlIIlIII.Manager:Paragraph({ ["\084\105\116\108\101"] = "\068\101\102\097\117\108\116\032\066\105\110\100\115", ["\068\101\115\099"] = "\090\061\083\104\111\111\116\032\032\088\061\075\105\108\108\065\108\108\032\032\067\061\071\117\110\032\032\086\061\073\110\118\105\115\105\098\108\101\032\032\066\061\082\117\110\032\032\078\061\078\105\110\106\097\083\116\101\112\032\032\077\061\071\111\100\077\111\100\101", }) _IlIlIIlIII.Manager:Toggle({ ["\084\105\116\108\101"] = "\083\104\111\119\032\077\111\098\105\108\101\032\066\117\116\116\111\110\115\032\040\100\105\115\097\098\108\101\032\111\110\032\080\067\041", ["\086\097\108\117\101"] = not _lllllIIIll, ["\067\097\108\108\098\097\099\107"] = function (_lIllllIIIl) for _, _lIIIIlllII in ipairs(_IIlIIlIIIl) do _lIIIIlllII.Visible = _lIllllIIIl end
+ end
+ }) local _llllIlIIIl = Instance.new("\083\099\114\101\101\110\071\117\105") _llllIlIIIl.Name = "\082\105\103\104\116\075\101\121\098\105\110\100\076\105\115\116" _llllIlIIIl.ResetOnSpawn = false _llllIlIIIl.DisplayOrder = 0x30 _llllIlIIIl.Parent = _IIlIllIIIl(_lllIIllIII:WaitForChild("\080\108\097\121\101\114\071\117\105")) local _IlIllIllIl = Instance.new("\070\114\097\109\101") _IlIllIllIl.Size = UDim2.new(0x0, 0xBE, 0x0, 0x168) _IlIllIllIl.Position = UDim2.new(0x1, -0xD2, 0.5, -0xB4) _IlIllIllIl.BackgroundTransparency = 0x1 _IlIllIllIl.Visible = false _IlIllIllIl.Parent = _llllIlIIIl local _llIlllIlll = Instance.new("\085\073\076\105\115\116\076\097\121\111\117\116", _IlIllIllIl) _llIlllIlll.SortOrder = Enum.SortOrder.LayoutOrder _llIlllIlll.Padding = UDim.new(0x0, 0x9) _llIlllIlll.VerticalAlignment = Enum.VerticalAlignment.Center local function _llllIlIlII(_lllIllIlII, _IlIIlIlIII) local _IIIlIIIlIl = Instance.new("\084\101\120\116\076\097\098\101\108") _IIIlIIIlIl.Size = UDim2.new(0x1, 0x0, 0x0, 0x1A) _IIIlIIIlIl.BackgroundTransparency = 0x1 _IIIlIIIlIl.Text = _lllIllIlII .. "\032\032\040" .. _IlIIlIlIII .. "\041" _IIIlIIIlIl.TextColor3 = Color3.fromRGB(0xF5, 0xF5, 0xF5) _IIIlIIIlIl.Font = Enum.Font.GothamSemibold _IIIlIIIlIl.TextSize = 0x13 _IIIlIIIlIl.TextXAlignment = Enum.TextXAlignment.Right _IIIlIIIlIl.TextStrokeTransparency = 0.75 _IIIlIIIlIl.TextStrokeColor3 = Color3.fromRGB(0x0, 0x0, 0x0) _IIIlIIIlIl.Parent = _IlIllIllIl local _IIIIllIIIl = Instance.new("\085\073\083\116\114\111\107\101", _IIIlIIIlIl) _IIIIllIIIl.Thickness = 1.4 _IIIIllIIIl.Transparency = 0.3 _IIIIllIIIl.Color = Color3.fromRGB(0xE1, 0x1E, 0x2D) local _IIIIIIIlll = Instance.new("\085\073\071\114\097\100\105\101\110\116", _IIIIllIIIl) _IIIIIIIlll.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0x0, Color3.fromRGB(0xFF, 0x3C, 0x4B)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0xFF, 0xC8, 0xC8)), ColorSequenceKeypoint.new(0x1, Color3.fromRGB(0xE1, 0x1E, 0x2D)) }) RunService.RenderStepped:Connect( function (dt) _IIIIIIIlll.Rotation = (_IIIIIIIlll.Rotation + 0x55 * dt) % 0x168 end
+ ) end
+ _llllIlIlII("\083\104\111\111\116", "\090") _llllIlIlII("\075\105\108\108\032\065\108\108", "\088") _llllIlIlII("\071\101\116\032\071\117\110", "\067") _llllIlIlII("\073\110\118\105\115\105\098\108\101", "\086") _llllIlIlII("\082\117\110", "\066") _llllIlIlII("\078\105\110\106\097\032\083\116\101\112", "\078") _llllIlIlII("\071\111\100\032\077\111\100\101", "\077") local function _llIlllllll() local _IIllIIlIlI = UserInputService.KeyboardEnabled _IlIllIllIl.Visible = _IIllIIlIlI end
+ _llIlllllll() UserInputService:GetPropertyChangedSignal("\075\101\121\098\111\097\114\100\069\110\097\098\108\101\100"):Connect(_llIlllllll) _IlIlIIlIII.Manager:Toggle({ ["\084\105\116\108\101"] = "\083\104\111\119\032\082\105\103\104\116\032\083\105\100\101\032\075\101\121\098\105\110\100\032\076\105\115\116\032\040\080\067\032\079\110\108\121\041", ["\086\097\108\117\101"] = true, ["\067\097\108\108\098\097\099\107"] = function (_lIllllIIIl) if UserInputService.KeyboardEnabled then _IlIllIllIl.Visible = _lIllllIIIl end
+ end
+ }) if isfile(_IIllIllIll) then local _IIlIIlIIIl, _IIlIllIIlI = pcall( function () return HttpService:JSONDecode(readfile(_IIllIllIll)) end
+ ) if _IIlIIlIIIl then for _, _lIIIIlllII in ipairs(_IIlIIlIIIl) do if _IIlIllIIlI[_lIIIIlllII.Name] then local _lIllIIIIlI = _IIlIllIIlI[_lIIIIlllII.Name] _lIIIIlllII.Position = UDim2.new(_lIllIIIIlI.PosX_Scale, _lIllIIIIlI.PosX_Offset, _lIllIIIIlI.PosY_Scale, _lIllIIIIlI.PosY_Offset) _lIIIIlllII.Size = UDim2.fromOffset(_lIllIIIIlI.SizeX, _lIllIIIIlI.SizeY) _lIIIIlllII.BackgroundTransparency = _lIllIIIIlI.Transparency _lIIIIlllII.TextTransparency = _lIllIIIIlI.Transparency _lIIIIlllII.UIStroke.Transparency = _lIllIIIIlI.Transparency _lIIIIlllII.UICorner.CornerRadius = UDim.new(_lIllIIIIlI.CornerScale or 0x1, _lIllIIIIlI.CornerOffset or 0x0) if _lIllIIIIlI.Hidden then _IlIIIIllII[_lIIIIlllII.Name] = true _lIIIIlllII.Visible = false end
+ end
+ end
+ end
+ end
+ end
+ local function _lllIlIlllI(_IIIlIIIIII, _IlIIlllIIl, _llllIIlIIl, callback) local _lIIIIlllII = Instance.new("\084\101\120\116\066\117\116\116\111\110") _lIIIIlllII.Name = _IIIlIIIIII _lIIIIlllII.Size = UDim2.fromOffset(0x46, 0x46) _lIIIIlllII.Position = _IlIIlllIIl _lIIIIlllII.AnchorPoint = Vector2.new(0.5, 0.5) _lIIIIlllII.BackgroundColor3 = Color3.fromRGB(0x19, 0x19, 0x19) _lIIIIlllII.BackgroundTransparency = 0.4 _lIIIIlllII.Visible = false _lIIIIlllII.Text = _llllIIlIIl _lIIIIlllII.TextColor3 = Color3.fromRGB(0xFF, 0xFF, 0xFF) _lIIIIlllII.Font = Enum.Font.GothamMedium _lIIIIlllII.TextScaled = true _lIIIIlllII.Parent = _lIIIIIllIl local _IlllIIIIlI = Instance.new("\085\073\067\111\114\110\101\114", _lIIIIlllII) _IlllIIIIlI.CornerRadius = UDim.new(0x1, 0x0) local _lIlIIllIlI = Instance.new("\085\073\083\116\114\111\107\101", _lIIIIlllII) _lIlIIllIlI.Thickness = 0x3 _lIlIIllIlI.ApplyStrokeMode = Enum.ApplyStrokeMode.Border _lIlIIllIlI.Color = Color3.fromRGB(0xFF, 0xFF, 0xFF) local _lIlIIIllIl = Instance.new("\085\073\071\114\097\100\105\101\110\116", _lIlIIllIlI) _lIlIIIllIl.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0x0, _IIIIllIllI), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0xFF, 0xFF, 0xFF)), ColorSequenceKeypoint.new(0x1, _IIIIllIllI) }) RunService.RenderStepped:Connect( function (dt) _lIlIIIllIl.Rotation = (_lIlIIIllIl.Rotation + (0xB4 * dt)) % 0x168 end
+ ) _lIIIIlllII.MouseButton1Click:Connect( function () if not _IIIlllllIl then callback() end
+ end
+ ) _IIIIIIIlIl(_lIIIIlllII) table.insert(_IIlIIlIIIl, _lIIIIlllII) return _lIIIIlllII end
+ _lllIlIlllI( "\083\104\111\111\116\095\066\116\110", UDim2.new(0.4, 0x0, 0.4, 0x0), "\083\072\079\079\084", function () local _IllIIlIIIl = _lllIIllIII.Character local _lIllllIIll = _lllIIllIII:FindFirstChild("\066\097\099\107\112\097\099\107") if not _IllIIlIIIl or not _lIllllIIll then return end
+ local _IIlIIlllll = _lIllllIIll:FindFirstChild("\071\117\110") or _IllIIlIIIl:FindFirstChild("\071\117\110") if not _IIlIIlllll then _IIIlIllIll("\083\104\111\111\116", "\078\111\032\071\117\110\032\102\111\117\110\100", 0x3, "\120") return end
+ local _IllllIlIll = _IIlIIlllll:FindFirstChild("\083\104\111\111\116") if not _IllllIlIll then return end
+ local _IIIlIIIlII = _IllIIlIIIl:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if not _IIIlIIIlII then return end
+ local _IllIIllIll = nil for _, plr in ipairs(Players:GetPlayers()) do if plr ~= _lllIIllIII and plr.Character then if plr.Backpack:FindFirstChild("\075\110\105\102\101") or plr.Character:FindFirstChild("\075\110\105\102\101") then _IllIIllIll = plr break end
+ end
+ end
+ if not _IllIIllIll or not _IllIIllIll.Character then _IIIlIllIll("\083\104\111\111\116", "\077\117\114\100\101\114\101\114\032\110\111\116\032\102\111\117\110\100", 0x3, "\120") return end
+ local _lIIllIIlll = _IllIIllIll.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if not _lIIllIIlll then return end
+ local _IIIIlIlIlI = _IIlIIlllll.Parent == _lIllllIIll if _IIIIlIlIlI then _IIlIIlllll.Parent = _IllIIlIIIl end
+ task.defer( function () if _IllllIlIll and _IllllIlIll.Parent then local _lIlllIlllI = _lIIllIIlll.CFrame + (_lIIllIIlll.Velocity * 0.125) _IllllIlIll:FireServer(_IIIlIIIlII.CFrame, _lIlllIlllI) end
+ if not getgenv().DisableUnequipAfterShoot and _IIIIlIlIlI and _IIlIIlllll.Parent == _IllIIlIIIl then task.wait(0.04) if _IIlIIlllll.Parent == _IllIIlIIIl then _IIlIIlllll.Parent = _lIllllIIll end
+ end
+ end
+ ) end
+ ) local _IIllllIlll = false local _lIlIIIIlll = nil local _IlIIllIlll = 0.125 local function _IlIllIllll() local _IlIIlIlIIl = nil local _llIIlIlllI = math.huge local _lllIlIlllI = _IllIIlIllI.ViewportSize / 0x2 for _, _llIIIlIlIl in ipairs(Players:GetPlayers()) do if _llIIIlIlIl ~= _lllIIllIII and _llIIIlIlIl.Character then local _lIIIllllll = _llIIIlIlIl.Character:FindFirstChild("\085\112\112\101\114\084\111\114\115\111") or _llIIIlIlIl.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if _lIIIllllll then local _IlIIlllIIl, _lllIIlIIII = _IllIIlIllI:WorldToViewportPoint(_lIIIllllll.Position) if _lllIIlIIII then local _llIIlllIIl = (Vector2.new(_IlIIlllIIl.X, _IlIIlllIIl.Y) - _lllIlIlllI).Magnitude if _llIIlllIIl < _llIIlIlllI then _llIIlIlllI = _llIIlllIIl _IlIIlIlIIl = _lIIIllllll end
+ end
+ end
+ end
+ end
+ return _IlIIlIlIIl end
+ local function _IlIIIllllI() if _lIlIIIIlll then _lIlIIIIlll:Disconnect() end
+ _lIlIIIIlll = RunService.RenderStepped:Connect( function () if not _IIllllIlll then return end
+ local _IlIIlIlIIl = _IlIllIllll() if _IlIIlIlIIl then local _llllIlllII = _IlIIlIlIIl.AssemblyLinearVelocity or _IlIIlIlIIl.Velocity local _lllIIIlIlI = _IlIIlIlIIl.Position + (_llllIlllII * _IlIIllIlll) _IllIIlIllI.CFrame = CFrame.new(_IllIIlIllI.CFrame.Position, _lllIIIlIlI) end
+ end
+ ) end
+ local _IIIIIllllI = false getgenv()._AimToggle = function () _IIllllIlll = not _IIllllIlll if _IIllllIlll then _IlIIIllllI() _IIIlIllIll("\065\073\077\066\079\084", "\069\110\097\098\108\101\100", 0x3, "\116\097\114\103\101\116") else if _lIlIIIIlll then _lIlIIIIlll:Disconnect(); _lIlIIIIlll = nil end
+ _IIIlIllIll("\065\073\077\066\079\084", "\068\105\115\097\098\108\101\100", 0x3, "\116\097\114\103\101\116") end
+ end
+ _lllIlIlllI( "\065\105\109\095\066\116\110", UDim2.new(0.5, 0x0, 0.85, 0x0), "\065\073\077", function () getgenv()._AimToggle() end
+ ) _lllIlIlllI( "\082\117\110\095\066\116\110", UDim2.new(0.5, 0x0, 0.7, 0x0), "\082\085\078", function () local _IIIlIlllII = _lllIIllIII.Character if _IIIlIlllII and _IIIlIlllII:FindFirstChild("\072\117\109\097\110\111\105\100") then local _lIlIllIlII = _IIIlIlllII.Humanoid _lIlIllIlII.WalkSpeed = _lIlIllIlII.WalkSpeed + 0x9 _IIIlIllIll("\082\085\078", "\083\112\101\101\100\032\065\099\116\105\118\097\116\101\100", 0x3, "\114\117\110") task.delay(0x5, function () if _lIlIllIlII and _lIlIllIlII.Parent then _lIlIllIlII.WalkSpeed = _lIlIllIlII.WalkSpeed - 0x9 _IIIlIllIll("\082\085\078", "\083\112\101\101\100\032\114\101\118\101\114\116\101\100", 0x3, "\114\117\110") end
+ end
+ ) end
+ end
+ ) do local _IlIllIIlII = false local _IIllIIIlll = 0x16 local _IIIIllIlll = false local _lIIIlIlIlI = false local function _lllIlllllI(_IIIIlllIII) return _IIIIlllIII:FindFirstChild("\070\097\107\101\066\111\109\098") or _lllIIllIII.Backpack:FindFirstChild("\070\097\107\101\066\111\109\098") end
+ local function _IlIIIIIIII(_IIIIlllIII) if _IIIIllIlll then return end
+ local _IIlIIlIIIl = _IIIIlllIII:FindFirstChild("\072\117\109\097\110\111\105\100") local _IIIlIlllll = _IIIIlllIII:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") local _lIllIlIlIl = _lllIlllllI(_IIIIlllIII) if not (_IIlIIlIIIl and _IIIlIlllll and _lIllIlIlIl) then return end
+ if _lIllIlIlIl.Parent ~= _IIIIlllIII then _lIllIlIlIl.Parent = _IIIIlllIII end
+ task.wait(0.05) local _IllllIIlIl = _lIllIlIlIl:FindFirstChild("\082\101\109\111\116\101") if _IllllIIlIl then local _lllIlllIIl = CFrame.lookAt(_IIIlIlllll.Position, _IIIlIlllll.Position - Vector3.new(0x0, 0x32, 0x0)) _IllllIIlIl:FireServer(_lllIlllIIl, 0x32) _IIlIIlIIIl:ChangeState(Enum.HumanoidStateType.Jumping) _IIIIllIlll = true task.delay(_IIllIIIlll, function () _IIIIllIlll = false end
+ ) end
+ end
+ local function _IIIIllIIIl(_IIIIlllIII) local _IIlIIlIIIl = _IIIIlllIII:WaitForChild("\072\117\109\097\110\111\105\100") local _IIIlIlllll = _IIIIlllIII:WaitForChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") RunService.Heartbeat:Connect( function () if not _IlIllIIlII or _IIIIllIlll then return end
+ if _IIlIIlIIIl.FloorMaterial == Enum.Material.Air then if _IIIlIlllll.AssemblyLinearVelocity.Y < -0x2 then if not _lIIIlIlIlI then _lIIIlIlIlI = true _IlIIIIIIII(_IIIIlllIII) end
+ end
+ else _lIIIlIlIlI = false end
+ end
+ ) end
+ if _lllIIllIII.Character then task.spawn(_IIIIllIIIl, _lllIIllIII.Character) end
+ _lllIIllIII.CharacterAdded:Connect( function (c) task.spawn(_IIIIllIIIl, c) end
+ ) getgenv()._NinjaToggle = function () _IlIllIIlII = not _IlIllIIlII for _, _IlllIIIlII in ipairs(_IIlIIlIIIl) do if _IlllIIIlII.Name == "\078\105\110\106\097\083\116\101\112\095\066\116\110" then _IlllIIIlII.Text = _IlIllIIlII and "\078\073\078\074\065\058\032\079\078" or "\078\073\078\074\065\058\032\079\070\070" break end
+ end
+ _IIIlIllIll("\078\105\110\106\097\032\083\116\101\112", _IlIllIIlII and "\065\099\116\105\118\101" or "\073\110\097\099\116\105\118\101", 0x2, nil) end
+ _lllIlIlllI( "\078\105\110\106\097\083\116\101\112\095\066\116\110", UDim2.new(0.5, 0x0, 0.5, 0x0), "\078\073\078\074\065\058\032\079\070\070", function () getgenv()._NinjaToggle() end
+ ) end
+ _lllIlIlllI("\071\111\100\077\111\100\101\095\066\116\110", UDim2.new(0.6, 0x0, 0.7, 0x0), "\065\100\097\112\116", function () loadstring(game:HttpGet("\104\116\116\112\115\058\047\047\112\097\115\116\101\102\121\046\097\112\112\047\070\072\108\051\054\090\103\049\047\114\097\119"))("\116\114\117\101") end
+ ) _lllIlIlllI( "\075\105\108\108\065\108\108\095\066\116\110", UDim2.new(0.6, 0x0, 0.3, 0x0), "\075\073\076\076\032\065\076\076", function () local _IIIlIlllII = _lllIIllIII.Character local _IIlIIIIllI = _lllIIllIII:FindFirstChild("\066\097\099\107\112\097\099\107") if not _IIIlIlllII or not _IIlIIIIllI then return end
+ local _lIIIlIIIII = _IIIlIlllII:FindFirstChild("\075\110\105\102\101") or _IIlIIIIllI:FindFirstChild("\075\110\105\102\101") if not _lIIIlIIIII then _IIIlIllIll("\075\105\108\108\032\065\108\108", "\089\111\117\032\097\114\101\032\110\111\116\032\116\104\101\032\077\117\114\100\101\114\101\114", 0x3, "\120") return end
+ local _IIIlIIlIll = _IIIlIlllII:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") local _lIlIllIlII = _IIIlIlllII:FindFirstChild("\072\117\109\097\110\111\105\100") if not (_IIIlIIlIll and _lIlIllIlII) then return end
+ if _lIIIlIIIII.Parent == _IIlIIIIllI then _lIlIllIlII:EquipTool(_lIIIlIIIII) task.wait() end
+ for _, plr in ipairs(Players:GetPlayers()) do if plr ~= _lllIIllIII and plr.Character and plr.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") then local _llIIlIIlII = plr.Character.HumanoidRootPart _llIIlIIlII.Anchored = true _llIIlIIlII.CFrame = _IIIlIIlIll.CFrame * CFrame.new(0x0, 0x0, -0x2) end
+ end
+ local _lllIIlllIl = _lIIIlIIIII:FindFirstChild("\083\116\097\098") if _lllIIlllIl then _lllIIlllIl:FireServer("\083\108\097\115\104") end
+ task.wait(0.1) for _, plr in ipairs(Players:GetPlayers()) do if plr.Character and plr.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") then plr.Character.HumanoidRootPart.Anchored = false end
+ end
+ if _lIIIlIIIII.Parent == _IIIlIlllII then _lIIIlIIIII.Parent = _IIlIIIIllI end
+ end
+ ) local _llIIIIllll = false local _IllIIlIIIl, _lllIIllllI, HumanoidRoot = nil, nil, nil local _lIlIlIlIIl = {} local function _llIIlIlIII() _IllIIlIIIl = _lllIIllIII.Character or _lllIIllIII.CharacterAdded:Wait() _lllIIllllI = _IllIIlIIIl:WaitForChild("\072\117\109\097\110\111\105\100") HumanoidRoot = _IllIIlIIIl:WaitForChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") _lIlIlIlIIl = {} for _, _IIIllllIlI in ipairs(_IllIIlIIIl:GetDescendants()) do if _IIIllllIlI:IsA("\066\097\115\101\080\097\114\116") and _IIIllllIlI.Transparency == 0x0 then table.insert(_lIlIlIlIIl, _IIIllllIlI) end
+ end
+ end
+ local function _lllIllIIIl() _llIIIIllll = not _llIIIIllll for _, _IIIllllIlI in ipairs(_lIlIlIlIIl) do _IIIllllIlI.Transparency = _llIIIIllll and 0.5 or 0x0 end
+ end
+ RunService.Heartbeat:Connect( function () if _llIIIIllll and HumanoidRoot and _lllIIllllI then local _llIlllIlll = HumanoidRoot.CFrame local _IIIlIlIllI = _lllIIllllI.CameraOffset local _llllIlIIlI = _llIlllIlll * CFrame.new(0x0, -0x30D40, 0x0) HumanoidRoot.CFrame = _llllIlIIlI _lllIIllllI.CameraOffset = (_llllIlIIlI:ToObjectSpace(_llIlllIlll)).Position RunService.RenderStepped:Wait() HumanoidRoot.CFrame = _llIlllIlll _lllIIllllI.CameraOffset = _IIIlIlIllI end
+ end
+ ) _lllIIllIII.CharacterAdded:Connect( function () _llIIIIllll = false _llIIlIlIII() end
+ ) _llIIlIlIII() _lllIlIlllI( "\073\110\118\105\115\105\098\108\101\095\066\116\110", UDim2.new(0.5, 0x0, 0.75, 0x0), "\073\078\086\073\083\073\066\076\069", _lllIllIIIl ) local Players = game:GetService("\080\108\097\121\101\114\115") local _lllIIllIII = Players.LocalPlayer local function _IlllllIIII() local _IIIlIlllII = _lllIIllIII.Character if not _IIIlIlllII then return end
+ local _lllIIllIll = _IIIlIlllII:FindFirstChild("\076\101\102\116\070\111\111\116") or _IIIlIlllII:FindFirstChild("\076\101\102\116\032\076\101\103") or _IIIlIlllII:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if not _lllIIllIll then return end
+ local _IIlIIllIIl = false for _, _lIllllIIIl in ipairs(workspace:GetDescendants()) do if _lIllllIIIl.Name == "\071\117\110\068\114\111\112" then firetouchinterest(_lllIIllIll, _lIllllIIIl, 0x0) task.wait() firetouchinterest(_lllIIllIll, _lIllllIIIl, 0x1) _IIlIIllIIl = true break end
+ end
+ if _IIlIIllIIl then _IIIlIllIll("\071\085\078", "\071\117\110\032\097\099\113\117\105\114\101\100", 0x3, "\099\104\101\099\107") else _IIIlIllIll("\071\085\078", "\078\111\032\103\117\110\032\102\111\117\110\100", 0x3, "\120") end
+ end
+ _lllIlIlllI( "\071\117\110\095\066\116\110", UDim2.new(0.5, 0x0, 0.65, 0x0), "\071\069\084\032\071\085\078", _IlllllIIII ) _IlIlIIlIII.Manager:Section({ ["\084\105\116\108\101"] = "\077\097\105\110\032\067\111\110\116\114\111\108\115" }) _IlIlIIlIII.Manager:Toggle({ ["\084\105\116\108\101"] = "\069\110\097\098\108\101\032\065\108\108\032\066\117\116\116\111\110\115", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (_lIllllIIIl) for _, _lIIIIlllII in ipairs(_IIlIIlIIIl) do if _lIllllIIIl and _IlIIIIllII[_lIIIIlllII.Name] then continue end
+ _lIIIIlllII.Visible = _lIllllIIIl end
+ end
+ }) _IlIlIIlIII.Manager:Section({ ["\084\105\116\108\101"] = "\069\100\105\116\032\067\111\110\116\114\111\108\115" }) _IlIlIIlIII.Manager:Button({ ["\084\105\116\108\101"] = "\069\100\105\116\032\076\097\121\111\117\116", ["\067\097\108\108\098\097\099\107"] = function () _IIIlllllIl = not _IIIlllllIl if not _IIIlllllIl and _lIllllIIlI then _lIllllIIlI.BackgroundColor3 = Color3.fromRGB(0x19, 0x19, 0x19) _lIllllIIlI = nil end
+ _IllIllIlII() end
+ }) _IlIlIIlIII.Manager:Button({ ["\084\105\116\108\101"] = "\083\097\118\101\032\076\097\121\111\117\116", ["\067\097\108\108\098\097\099\107"] = _IlIlIlIlIl }) _IlIlIIlIII.Manager:Section({ ["\084\105\116\108\101"] = "\083\104\111\111\116\032\083\101\116\116\105\110\103\115" }) getgenv().DisableUnequipAfterShoot = getgenv().DisableUnequipAfterShoot or false _IlIlIIlIII.Manager:Toggle({ ["\084\105\116\108\101"] = "\068\105\115\097\098\108\101\032\065\117\116\111\032\085\110\101\113\117\105\112\032\065\102\116\101\114\032\083\104\111\111\116", ["\068\101\115\099\114\105\112\116\105\111\110"] = "\075\101\101\112\032\116\104\101\032\103\117\110\032\101\113\117\105\112\112\101\100\032\097\102\116\101\114\032\115\104\111\111\116\105\110\103\032\040\103\111\111\100\032\102\111\114\032\099\111\109\098\111\115\041", ["\086\097\108\117\101"] = getgenv().DisableUnequipAfterShoot, ["\067\097\108\108\098\097\099\107"] = function (_lIllllIIIl) getgenv().DisableUnequipAfterShoot = _lIllllIIIl _IIIlIllIll("\083\104\111\111\116\032\083\101\116\116\105\110\103", _lIllllIIIl and "\071\117\110\032\115\116\097\121\115\032\101\113\117\105\112\112\101\100" or "\071\117\110\032\117\110\101\113\117\105\112\115\032\097\102\116\101\114\032\115\104\111\116", 0x2, nil) end
+ }) _IlIlIIlIII.Manager:Toggle({ ["\084\105\116\108\101"] = "\083\104\111\119\032\065\105\109\032\076\097\115\101\114", ["\068\101\115\099\114\105\112\116\105\111\110"] = "\086\105\115\117\097\108\032\098\101\097\109\032\115\104\111\119\105\110\103\032\119\104\101\114\101\032\121\111\117\114\032\115\104\111\116\032\119\105\108\108\032\108\097\110\100\032\040\071\114\101\101\110\032\061\032\077\117\114\100\101\114\101\114\041", ["\086\097\108\117\101"] = getgenv().ShowAimLaser, ["\067\097\108\108\098\097\099\107"] = function (_lIllllIIIl) getgenv().ShowAimLaser = _lIllllIIIl _IIIlIllIll("\065\105\109\032\076\097\115\101\114", _lIllllIIIl and "\076\097\115\101\114\032\101\110\097\098\108\101\100" or "\076\097\115\101\114\032\100\105\115\097\098\108\101\100", 0x2, nil) end
+ }) local _lIIIIlllll = Instance.new("\083\099\114\101\101\110\071\117\105") _lIIIIlllll.Name = "\077\097\099\069\100\105\116\087\105\100\103\101\116" _lIIIIlllll.ResetOnSpawn = false _lIIIIlllll.DisplayOrder = 0x64 _lIIIIlllll.Parent = _IIlIllIIIl(_lllIIllIII:WaitForChild("\080\108\097\121\101\114\071\117\105")) local _lIIIlIlIII = Instance.new("\070\114\097\109\101") _lIIIlIlIII.Name = "\077\097\105\110\070\114\097\109\101" _lIIIlIlIII.Size = UDim2.new(0x0, 0xF0, 0x0, 0x127) _lIIIlIlIII.Position = UDim2.new(0.5, -0x78, 0.5, -0x7A) _lIIIlIlIII.BackgroundColor3 = Color3.fromRGB(0xFF, 0xFF, 0xFF) _lIIIlIlIII.Active = true _lIIIlIlIII.Visible = false _lIIIlIlIII.Parent = _lIIIIlllll Instance.new("\085\073\067\111\114\110\101\114", _lIIIlIlIII).CornerRadius = UDim.new(0x0, 0xC) local _lIlIlllllI = Instance.new("\070\114\097\109\101") _lIlIlllllI.Size = UDim2.new(0x1, 0x0, 0x0, 0x1E) _lIlIlllllI.BackgroundTransparency = 0x1 _lIlIlllllI.Parent = _lIIIlIlIII local _lIIlllIIIl, dragStart, _IlIIIlIIIl _lIlIlllllI.InputBegan:Connect( function (input) if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then _lIIlllIIIl = true dragStart = input.Position _IlIIIlIIIl = _lIIIlIlIII.Position end
+ end
+ ) UserInputService.InputChanged:Connect( function (input) if _lIIlllIIIl and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then local _IIllllllII = input.Position - dragStart _lIIIlIlIII.Position = UDim2.new(_IlIIIlIIIl.X.Scale, _IlIIIlIIIl.X.Offset + _IIllllllII.X, _IlIIIlIIIl.Y.Scale, _IlIIIlIIIl.Y.Offset + _IIllllllII.Y) end
+ end
+ ) UserInputService.InputEnded:Connect( function (input) if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then _lIIlllIIIl = false end
+ end
+ ) local _IIlIIlIlll = Instance.new("\070\114\097\109\101") _IIlIIlIlll.Size = UDim2.new(0x1, 0x0, 0x1, -0x1E) _IIlIIlIlll.Position = UDim2.new(0x0, 0x0, 0x0, 0x1E) _IIlIIlIlll.BackgroundTransparency = 0x1 _IIlIIlIlll.Parent = _lIIIlIlIII local function _IIlllIIIlI(_llllIIlIIl, _IlIIlllIIl, parent, size, alignment, isBold) local _IlIllllllI = Instance.new("\084\101\120\116\076\097\098\101\108") _IlIllllllI.Text = _llllIIlIIl _IlIllllllI.Size = UDim2.new(0x1, -0x18, 0x0, 0xF) _IlIllllllI.Position = _IlIIlllIIl _IlIllllllI.BackgroundTransparency = 0x1 _IlIllllllI.TextColor3 = isBold and Color3.fromRGB(0x28, 0x28, 0x28) or Color3.fromRGB(0x78, 0x78, 0x78) _IlIllllllI.TextXAlignment = alignment or Enum.TextXAlignment.Left _IlIllllllI.Font = isBold and Enum.Font.GothamBold or Enum.Font.Gotham _IlIllllllI.TextSize = size or 0xB _IlIllllllI.Parent = parent return _IlIllllllI end
+ _IIlllIIIlI("\078\065\077\069", UDim2.new(0x0, 0xC, 0x0, 0x5), _IIlIIlIlll, 0xA, nil, true) local _llIlIIIlIl = _IIlllIIIlI("\078\111\032\083\101\108\101\099\116\105\111\110", UDim2.new(0x0, 0xC, 0x0, 0x12), _IIlIIlIlll, 0xC, nil, false) local function _IllIlIllII(_IIIlIIIIII, _IlIIlllIIl, parent, onChange, getCurrent) local _IlIIIIIllI = Instance.new("\070\114\097\109\101", parent) _IlIIIIIllI.Size = UDim2.new(0x1, -0x18, 0x0, 0x23) _IlIIIIIllI.Position = _IlIIlllIIl _IlIIIIIllI.BackgroundTransparency = 0x1 _IIlllIIIlI(_IIIlIIIIII, UDim2.new(0x0, 0x0, 0x0, 0x0), _IlIIIIIllI, 0xA, nil, true) local _IIlIIIllIl = _IIlllIIIlI("\048", UDim2.new(0x0, 0x0, 0x0, 0x0), _IlIIIIIllI, 0xA, Enum.TextXAlignment.Right, true) _IIlIIIllIl.TextColor3 = _IIIIllIllI local _IIIIlIllll = Instance.new("\084\101\120\116\066\117\116\116\111\110", _IlIIIIIllI) _IIIIlIllll.Size = UDim2.new(0x1, 0x0, 0x0, 0x4) _IIIIlIllll.Position = UDim2.new(0x0, 0x0, 0x0, 0x16) _IIIIlIllll.BackgroundColor3 = Color3.fromRGB(0xE6, 0xE6, 0xE6) _IIIIlIllll.BorderSizePixel = 0x0 _IIIIlIllll.Text = "" local _llIIIIllll = Instance.new("\070\114\097\109\101", _IIIIlIllll) _llIIIIllll.Size = UDim2.new(0x0, 0xE, 0x0, 0xE) _llIIIIllll.AnchorPoint = Vector2.new(0.5, 0.5) _llIIIIllll.Position = UDim2.new(0x0, 0x0, 0.5, 0x0) _llIIIIllll.BackgroundColor3 = _IIIIllIllI Instance.new("\085\073\067\111\114\110\101\114", _llIIIIllll).CornerRadius = UDim.new(0x1, 0x0) local _IIIIlllIIl = false local function _IllIlIIIll(input) local _IllIlIlIll = math.clamp((input.Position.X - _IIIIlIllll.AbsolutePosition.X) / _IIIIlIllll.AbsoluteSize.X, 0x0, 0x1) _llIIIIllll.Position = UDim2.new(_IllIlIlIll, 0x0, 0.5, 0x0) _IIlIIIllIl.Text = tostring(math.round(_IllIlIlIll * 0x64)) if _lIllllIIlI then onChange(_IllIlIlIll) end
+ end
+ _IIIIlIllll.InputBegan:Connect( function (input) if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then _IIIIlllIIl = true _IllIlIIIll(input) end
+ end
+ ) UserInputService.InputChanged:Connect( function (input) if _IIIIlllIIl and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then _IllIlIIIll(input) end
+ end
+ ) UserInputService.InputEnded:Connect( function (input) if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then _IIIIlllIIl = false end
+ end
+ ) RunService.RenderStepped:Connect( function () if not _IIIIlllIIl and _lIllllIIlI and getCurrent then local _lllIlIIlll = getCurrent() _llIIIIllll.Position = UDim2.new(_lllIlIIlll, 0x0, 0.5, 0x0) _IIlIIIllIl.Text = tostring(math.round(_lllIlIIlll * 0x64)) end
+ end
+ ) end
+ _IllIlIllII("\079\080\065\067\073\084\089", UDim2.new(0x0, 0xC, 0x0, 0x2D), _IIlIIlIlll, function (_lllIlIIlll) _lIllllIIlI.BackgroundTransparency = 0x1-_lllIlIIlll _lIllllIIlI.TextTransparency = 0x1-_lllIlIIlll _lIllllIIlI.UIStroke.Transparency = 0x1-_lllIlIIlll end
+ , function () return 0x1 - _lIllllIIlI.BackgroundTransparency end
+ ) _IllIlIllII("\083\067\065\076\069", UDim2.new(0x0, 0xC, 0x0, 0x55), _IIlIIlIlll, function (_lllIlIIlll) local _IllIIIIlIl = 0x1E + (_lllIlIIlll * 0xDC) local _IllIlIlIll = _lIllllIIlI.Size.Y.Offset / _lIllllIIlI.Size.X.Offset _lIllllIIlI.Size = UDim2.fromOffset(_IllIIIIlIl, _IllIIIIlIl*_IllIlIlIll) end
+ , function () return (_lIllllIIlI.Size.X.Offset - 0x1E) / 0xDC end
+ ) _IIlllIIIlI("\083\072\065\080\069", UDim2.new(0x0, 0xC, 0x0, 0x82), _IIlIIlIlll, 0xA, nil, true) local _IIIIlllIII = Instance.new("\084\101\120\116\066\117\116\116\111\110", _IIlIIlIlll) _IIIIlllIII.Size = UDim2.new(0x1, -0x18, 0x0, 0x1A) _IIIIlllIII.Position = UDim2.new(0x0, 0xC, 0x0, 0x94) _IIIIlllIII.BackgroundColor3 = Color3.fromRGB(0xF5, 0xF5, 0xF5) _IIIIlllIII.Text = "\032\032\083\101\108\101\099\116\032\083\104\097\112\101\046\046\046" _IIIIlllIII.TextColor3 = Color3.fromRGB(0x64, 0x64, 0x64) _IIIIlllIII.TextXAlignment = Enum.TextXAlignment.Left _IIIIlllIII.Font = Enum.Font.Gotham Instance.new("\085\073\067\111\114\110\101\114", _IIIIlllIII).CornerRadius = UDim.new(0x0, 0x6) local _IllIllllII = Instance.new("\083\099\114\111\108\108\105\110\103\070\114\097\109\101", _IIIIlllIII) _IllIllllII.Size = UDim2.new(0x1, 0x0, 0x0, 0x0) _IllIllllII.Position = UDim2.new(0x0, 0x0, 0x1, 0x5) _IllIllllII.BackgroundColor3 = Color3.fromRGB(0xFF, 0xFF, 0xFF) _IllIllllII.BorderSizePixel = 0x0 _IllIllllII.ZIndex = 0x1F4 _IllIllllII.Visible = false Instance.new("\085\073\067\111\114\110\101\114", _IllIllllII).CornerRadius = UDim.new(0x0, 0x6) Instance.new("\085\073\083\116\114\111\107\101", _IllIllllII).Transparency = 0.8 local _llllIlIIII = { Circle = {_IIllIIlIIl = UDim.new(0x1, 0x0), forceSquare = true}, Square = {_IIllIIlIIl = UDim.new(0x0, 0x0), forceSquare = true}, ["\082\111\117\110\100\101\100\032\082\101\099\116\097\110\103\108\101"] = {_IIllIIlIIl = UDim.new(0x0, 0xC), forceSquare = false}, Capsule = {_IIllIIlIIl = UDim.new(0x1, 0x0), forceSquare = false}, ["\083\104\097\114\112\032\082\101\099\116\097\110\103\108\101"] = {_IIllIIlIIl = UDim.new(0x0, 0x0), forceSquare = false}, } local _lIIllIIIlI = {"\067\105\114\099\108\101", "\083\113\117\097\114\101", "\082\111\117\110\100\101\100\032\082\101\099\116\097\110\103\108\101", "\067\097\112\115\117\108\101", "\083\104\097\114\112\032\082\101\099\116\097\110\103\108\101"} for i, sName in ipairs(_lIIllIIIlI) do local _IlllIIIlII = Instance.new("\084\101\120\116\066\117\116\116\111\110", _IllIllllII) _IlllIIIlII.Size = UDim2.new(0x1, 0x0, 0x0, 0x19) _IlllIIIlII.Position = UDim2.new(0x0, 0x0, 0x0, (i-0x1)*0x19) _IlllIIIlII.BackgroundTransparency = 0x1 _IlllIIIlII.Text = "\032\032" .. sName _IlllIIIlII.TextColor3 = Color3.fromRGB(0x50, 0x50, 0x50) _IlllIIIlII.Font = Enum.Font.Gotham _IlllIIIlII.TextSize = 0xA _IlllIIIlII.TextXAlignment = Enum.TextXAlignment.Left _IlllIIIlII.ZIndex = 0x1F5 _IlllIIIlII.MouseButton1Click:Connect( function () if _lIllllIIlI then local _IIIIIIIIlI = _llllIlIIII[sName] local _lllIIIlIlI = _lIllllIIlI.Size.X.Offset _lIllllIIlI.Size = UDim2.fromOffset(_lllIIIlIlI, _IIIIIIIIlI.forceSquare and _lllIIIlIlI or _lllIIIlIlI * 0.6) _lIllllIIlI.UICorner.CornerRadius = _IIIIIIIIlI.corner _IIIIlllIII.Text = "\032\032" .. sName _IllIllllII.Visible = false _IllIllllII.Size = UDim2.new(0x1, 0x0, 0x0, 0x0) end
+ end
+ ) end
+ _IIIIlllIII.MouseButton1Click:Connect( function () _IllIllllII.Visible = not _IllIllllII.Visible _IllIllllII.Size = _IllIllllII.Visible and UDim2.new(0x1, 0x0, 0x0, 0x7D) or UDim2.new(0x1, 0x0, 0x0, 0x0) end
+ ) local _IIIllIlIlI = Instance.new("\084\101\120\116\076\097\098\101\108", _IIlIIlIlll) _IIIllIlIlI.Size = UDim2.new(0x1, -0x18, 0x0, 0xA) _IIIllIlIlI.Position = UDim2.new(0x0, 0xC, 0x1, -0x58) _IIIllIlIlI.BackgroundTransparency = 0x1 _IIIllIlIlI.Text = "\086\073\083\073\066\073\076\073\084\089" _IIIllIlIlI.TextColor3 = Color3.fromRGB(0x28, 0x28, 0x28) _IIIllIlIlI.Font = Enum.Font.GothamBold _IIIllIlIlI.TextSize = 0xA _IIIllIlIlI.TextXAlignment = Enum.TextXAlignment.Left local _IllIIIlIIl = Instance.new("\084\101\120\116\066\117\116\116\111\110", _IIlIIlIlll) _IllIIIlIIl.Size = UDim2.new(0x1, -0x18, 0x0, 0x1A) _IllIIIlIIl.Position = UDim2.new(0x0, 0xC, 0x1, -0x4A) _IllIIIlIIl.BackgroundColor3 = Color3.fromRGB(0x32, 0x32, 0x32) _IllIIIlIIl.Text = "\072\073\068\069\032\084\072\073\083\032\066\085\084\084\079\078" _IllIIIlIIl.TextColor3 = Color3.new(0x1, 0x1, 0x1) _IllIIIlIIl.Font = Enum.Font.GothamBold _IllIIIlIIl.TextSize = 0xB Instance.new("\085\073\067\111\114\110\101\114", _IllIIIlIIl).CornerRadius = UDim.new(0x0, 0x6) local function _lIIlIllIIl() if not _lIllllIIlI then return end
+ local _llIIIllIll = _IlIIIIllII[_lIllllIIlI.Name] if _llIIIllIll then _IllIIIlIIl.Text = "\083\072\079\087\032\084\072\073\083\032\066\085\084\084\079\078" _IllIIIlIIl.BackgroundColor3 = Color3.fromRGB(0x22, 0x8B, 0x22) else _IllIIIlIIl.Text = "\072\073\068\069\032\084\072\073\083\032\066\085\084\084\079\078" _IllIIIlIIl.BackgroundColor3 = Color3.fromRGB(0x32, 0x32, 0x32) end
+ end
+ _IllIIIlIIl.MouseButton1Click:Connect( function () if not _lIllllIIlI then return end
+ local _IIIlIIIIII = _lIllllIIlI.Name if _IlIIIIllII[_IIIlIIIIII] then _IlIIIIllII[_IIIlIIIIII] = nil _lIllllIIlI.Visible = true _IllIIIlIIl.Text = "\072\073\068\069\032\084\072\073\083\032\066\085\084\084\079\078" _IllIIIlIIl.BackgroundColor3 = Color3.fromRGB(0x32, 0x32, 0x32) _IIIlIllIll("\081\117\105\099\107\032\066\117\116\116\111\110\115", _IIIlIIIIII .. "\032\105\115\032\110\111\119\032\118\105\115\105\098\108\101", 0x2, "\101\121\101") else _IlIIIIllII[_IIIlIIIIII] = true _lIllllIIlI.Visible = false _IllIIIlIIl.Text = "\083\072\079\087\032\084\072\073\083\032\066\085\084\084\079\078" _IllIIIlIIl.BackgroundColor3 = Color3.fromRGB(0x22, 0x8B, 0x22) _IIIlIllIll("\081\117\105\099\107\032\066\117\116\116\111\110\115", _IIIlIIIIII .. "\032\104\105\100\100\101\110", 0x2, "\101\121\101\045\111\102\102") end
+ _IlIlIlIlIl() end
+ ) local _IIllllIlIl = Instance.new("\084\101\120\116\066\117\116\116\111\110", _IIlIIlIlll) _IIllllIlIl.Size = UDim2.new(0x0, 0x41, 0x0, 0x1A) _IIllllIlIl.Position = UDim2.new(0x0, 0xC, 0x1, -0x23) _IIllllIlIl.BackgroundColor3 = Color3.fromRGB(0xC8, 0xC8, 0xC8) _IIllllIlIl.Text = "\082\101\115\101\116" _IIllllIlIl.Font = Enum.Font.GothamBold Instance.new("\085\073\067\111\114\110\101\114", _IIllllIlIl).CornerRadius = UDim.new(0x0, 0x6) local _IIlIlIlIll = Instance.new("\084\101\120\116\066\117\116\116\111\110", _IIlIIlIlll) _IIlIlIlIll.Size = UDim2.new(0x0, 0x41, 0x0, 0x1A) _IIlIlIlIll.Position = UDim2.new(0.5, -0x20, 0x1, -0x23) _IIlIlIlIll.BackgroundColor3 = Color3.fromRGB(0xFF, 0x50, 0x50) _IIlIlIlIll.Text = "\069\088\073\084" _IIlIlIlIll.TextColor3 = Color3.new(0x1,0x1,0x1) _IIlIlIlIll.Font = Enum.Font.GothamBold Instance.new("\085\073\067\111\114\110\101\114", _IIlIlIlIll).CornerRadius = UDim.new(0x0, 0x6) local _llIIlllIll = Instance.new("\084\101\120\116\066\117\116\116\111\110", _IIlIIlIlll) _llIIlllIll.Size = UDim2.new(0x0, 0x41, 0x0, 0x1A) _llIIlllIll.Position = UDim2.new(0x1, -0x4D, 0x1, -0x23) _llIIlllIll.BackgroundColor3 = _IIIIllIllI _llIIlllIll.Text = "\083\097\118\101" _llIIlllIll.TextColor3 = Color3.new(0x1,0x1,0x1) _llIIlllIll.Font = Enum.Font.GothamBold Instance.new("\085\073\067\111\114\110\101\114", _llIIlllIll).CornerRadius = UDim.new(0x0, 0x6) _IIllllIlIl.MouseButton1Click:Connect( function () if _lIllllIIlI then _lIllllIIlI.Size = UDim2.fromOffset(0x46, 0x46) _lIllllIIlI.BackgroundTransparency = 0.4 _lIllllIIlI.UICorner.CornerRadius = UDim.new(0x1, 0x0) end
+ end
+ ) _IIlIlIlIll.MouseButton1Click:Connect( function () _IIIlllllIl = false _lIIIlIlIII.Visible = false if _lIllllIIlI then _lIllllIIlI.BackgroundColor3 = Color3.fromRGB(0x19, 0x19, 0x19) end
+ _lIllllIIlI = nil _IllIllIlII() end
+ ) _llIIlllIll.MouseButton1Click:Connect(_IlIlIlIlIl) RunService.Heartbeat:Connect( function () _lIIIlIlIII.Visible = _IIIlllllIl and _lIllllIIlI ~= nil if _lIllllIIlI then _llIlIIIlIl.Text = _lIllllIIlI.Name _lIIlIllIIl() end
+ end
+ ) _llllIlIlII() local _IIllIIIlIl = nil local _IllIllIIll = nil local function _llllIIIlll(_IIIlIlllII) if not _IIIlIlllII then return nil end
+ local _lIllIlllll = _IIIlIlllII:FindFirstChild("\082\105\103\104\116\076\111\119\101\114\065\114\109") if not _lIllIlllll then return nil end
+ local _IlIIIIlIII = _lIllIlllll:FindFirstChild("\076\097\115\101\114\083\116\097\114\116") if not _IlIIIIlIII then _IlIIIIlIII = Instance.new("\065\116\116\097\099\104\109\101\110\116", _lIllIlllll) _IlIIIIlIII.Name = "\076\097\115\101\114\083\116\097\114\116" _IlIIIIlIII.Position = Vector3.new(0x0, 0x0, 0x0) end
+ return _IlIIIIlIII, _lIllIlllll end
+ local function _IlIlIlIlII() if _IIllIIIlIl then _IIllIIIlIl:Destroy() _IIllIIIlIl = nil end
+ local _IIIlIlllII = _lllIIllIII.Character if not _IIIlIlllII then return end
+ local _IIIlllIIII, _lIllIlllll = _llllIIIlll(_IIIlIlllII) if not _IIIlllIIII or not _lIllIlllll then return end
+ local _lIIIIIIIlI = _lIllIlllll:FindFirstChild("\076\097\115\101\114\069\110\100") if not _lIIIIIIIlI then _lIIIIIIIlI = Instance.new("\065\116\116\097\099\104\109\101\110\116", _lIllIlllll) _lIIIIIIIlI.Name = "\076\097\115\101\114\069\110\100" end
+ _IIllIIIlIl = Instance.new("\066\101\097\109") _IIllIIIlIl.Name = "\078\101\120\118\111\114\097\065\105\109\076\097\115\101\114" _IIllIIIlIl.FaceCamera = true _IIllIIIlIl.LightEmission = 0x1 _IIllIIIlIl.Transparency = NumberSequence.new(0.1) _IIllIIIlIl.Width0 = 0.07 _IIllIIIlIl.Width1 = 0.07 _IIllIIIlIl.Parent = _lIllIlllll _IIllIIIlIl.Attachment0 = _IIIlllIIII _IIllIIIlIl.Attachment1 = _lIIIIIIIlI _IIllIIIlIl.Enabled = false end
+ local function _lIlIlllIll() local _IIIIlllIII = _lllIIllIII.Character local _lIlIlIlIIl = _lllIIllIII:FindFirstChild("\066\097\099\107\112\097\099\107") if not _IIIIlllIII or not _lIlIlIlIIl then return false end
+ return _lIlIlIlIIl:FindFirstChild("\071\117\110") or _IIIIlllIII:FindFirstChild("\071\117\110") end
+ local function _IIIlIIIlII() if not getgenv().ShowAimLaser then if _IIllIIIlIl then _IIllIIIlIl.Enabled = false end
+ return end
+ if not _lIlIlllIll() then if _IIllIIIlIl then _IIllIIIlIl.Enabled = false end
+ return end
+ local _IIIlIlllII = _lllIIllIII.Character if not _IIIlIlllII then return end
+ local _lIllIlllll = _IIIlIlllII:FindFirstChild("\082\105\103\104\116\076\111\119\101\114\065\114\109") if not _lIllIlllll or not _IIllIIIlIl or _IIllIIIlIl.Parent ~= _lIllIlllll then _IlIlIlIlII() return end
+ local _lIIIllIIII = nil for _, plr in ipairs(Players:GetPlayers()) do if plr ~= _lllIIllIII and plr.Character then if plr.Backpack:FindFirstChild("\075\110\105\102\101") or plr.Character:FindFirstChild("\075\110\105\102\101") then _lIIIllIIII = plr break end
+ end
+ end
+ if not _lIIIllIIII or not _lIIIllIIII.Character or not _lIIIllIIII.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") then if _IIllIIIlIl then _IIllIIIlIl.Color = ColorSequence.new(Color3.fromRGB(0xFF, 0x3C, 0x3C)) _IIllIIIlIl.Enabled = true end
+ return end
+ local _IlllllIIIl = _lIIIllIIII.Character.HumanoidRootPart local _lllIIIlIlI = _IlllllIIIl.Position + (_IlllllIIIl.Velocity * 0.125) if _IIllIIIlIl.Attachment1 then _IIllIIIlIl.Attachment1.WorldPosition = _lllIIIlIlI end
+ _IIllIIIlIl.Enabled = true local _IlIIIlIIIl = _IIllIIIlIl.Attachment0.WorldPosition local _IIIlIIllII = (_lllIIIlIlI - _IlIIIlIIIl).Unit * 0x15E local _llIIllllll = RaycastParams.new() _llIIllllll.FilterDescendantsInstances = {_IIIlIlllII} _llIIllllll.FilterType = Enum.RaycastFilterType.Blacklist local _IlIlIlllII = workspace:Raycast(_IlIIIlIIIl, _IIIlIIllII, _llIIllllll) if _IlIlIlllII and _IlIlIlllII.Instance then local _llllIlIlll = _IlIlIlllII.Instance:FindFirstAncestorWhichIsA("\077\111\100\101\108") if _llllIlIlll then local _llIlIIIlll = Players:GetPlayerFromCharacter(_llllIlIlll) if _llIlIIIlll and _llIlIIIlll ~= _lIIIllIIII then _IIllIIIlIl.Color = ColorSequence.new(Color3.fromRGB(0xFF, 0xA5, 0x0)) return end
+ end
+ end
+ _IIllIIIlIl.Color = ColorSequence.new(Color3.fromRGB(0x0, 0xFF, 0x64)) end
+ if _IllIllIIll then _IllIllIIll:Disconnect() end
+ _IllIllIIll = RunService.RenderStepped:Connect(_IIIlIIIlII) _lllIIllIII.CharacterAdded:Connect( function () task.wait(0.4) if _IIllIIIlIl then _IIllIIIlIl:Destroy() _IIllIIIlIl = nil end
+ _IlIlIlIlII() end
+ ) if _lllIIllIII.Character then task.spawn(_IlIlIlIlII) end
+ local _IIllIllIIl = false local _lIlIlllIII = Instance.new("\084\101\120\116\066\117\116\116\111\110") _lIlIlllIII.Name = "\083\080\084\111\103\103\108\101\084\097\098" _lIlIlllIII.Size = UDim2.new(0x0, 0x16, 0x0, 0x30) _lIlIlllIII.BackgroundColor3 = _IIIIllIllI _lIlIlllIII.Text = "\062" _lIlIlllIII.TextColor3 = Color3.new(0x1, 0x1, 0x1) _lIlIlllIII.Font = Enum.Font.GothamBold _lIlIlllIII.TextSize = 0xE _lIlIlllIII.Visible = false _lIlIlllIII.ZIndex = 0x3C _lIlIlllIII.Parent = _lIIIIlllll Instance.new("\085\073\067\111\114\110\101\114", _lIlIlllIII).CornerRadius = UDim.new(0x0, 0x8) local _lIIllIlllI = Instance.new("\070\114\097\109\101") _lIIllIlllI.Name = "\085\110\104\105\100\101\083\105\100\101\080\097\110\101\108" _lIIllIlllI.Size = UDim2.new(0x0, 0xDC, 0x0, 0x127) _lIIllIlllI.BackgroundColor3 = Color3.fromRGB(0xFF, 0xFF, 0xFF) _lIIllIlllI.BorderSizePixel = 0x0 _lIIllIlllI.Visible = false _lIIllIlllI.ZIndex = 0x32 _lIIllIlllI.Parent = _lIIIIlllll Instance.new("\085\073\067\111\114\110\101\114", _lIIllIlllI).CornerRadius = UDim.new(0x0, 0xC) local _IIIIIIlIlI = Instance.new("\085\073\083\116\114\111\107\101", _lIIllIlllI) _IIIIIIlIlI.Thickness = 1.5 _IIIIIIlIlI.Color = Color3.fromRGB(0xB4, 0xB4, 0xB4) local _lllIIIllII = Instance.new("\070\114\097\109\101", _lIIllIlllI) _lllIIIllII.Size = UDim2.new(0x1, 0x0, 0x0, 0x24) _lllIIIllII.BackgroundColor3 = _IIIIllIllI _lllIIIllII.BorderSizePixel = 0x0 Instance.new("\085\073\067\111\114\110\101\114", _lllIIIllII).CornerRadius = UDim.new(0x0, 0xC) local _lllIIIllll = Instance.new("\084\101\120\116\076\097\098\101\108", _lllIIIllII) _lllIIIllll.Size = UDim2.new(0x1, -0x10, 0x1, 0x0) _lllIIIllll.Position = UDim2.new(0x0, 0x10, 0x0, 0x0) _lllIIIllll.BackgroundTransparency = 0x1 _lllIIIllll.Text = "\072\073\068\068\069\078\032\066\085\084\084\079\078\083" _lllIIIllll.TextColor3 = Color3.new(0x1, 0x1, 0x1) _lllIIIllll.Font = Enum.Font.GothamBold _lllIIIllll.TextSize = 0xD _lllIIIllll.TextXAlignment = Enum.TextXAlignment.Left _lllIIIllll.ZIndex = 0x33 local _llIIlllIll = Instance.new("\084\101\120\116\066\117\116\116\111\110", _lIIllIlllI) _llIIlllIll.Size = UDim2.new(0x0, 0x16, 0x0, 0x30) _llIIlllIll.Position = UDim2.new(0x1, 0x0, 0.5, -0x18) _llIIlllIll.BackgroundColor3 = _IIIIllIllI _llIIlllIll.Text = "\060" _llIIlllIll.TextColor3 = Color3.new(0x1, 0x1, 0x1) _llIIlllIll.Font = Enum.Font.GothamBold _llIIlllIll.TextSize = 0xE _llIIlllIll.ZIndex = 0x3D Instance.new("\085\073\067\111\114\110\101\114", _llIIlllIll).CornerRadius = UDim.new(0x0, 0x8) local _llllIlllIl = Instance.new("\083\099\114\111\108\108\105\110\103\070\114\097\109\101", _lIIllIlllI) _llllIlllIl.Size = UDim2.new(0x1, -0x10, 0x1, -0x60) _llllIlllIl.Position = UDim2.new(0x0, 0x8, 0x0, 0x28) _llllIlllIl.BackgroundTransparency = 0x1 _llllIlllIl.ScrollBarThickness = 0x5 _llllIlllIl.ScrollBarImageColor3 = _IIIIllIllI _llllIlllIl.ZIndex = 0x33 local _IIIlIlIIlI = Instance.new("\085\073\076\105\115\116\076\097\121\111\117\116", _llllIlllIl) _IIIlIlIIlI.SortOrder = Enum.SortOrder.LayoutOrder _IIIlIlIIlI.Padding = UDim.new(0x0, 0x8) local _IlIllIIllI = Instance.new("\084\101\120\116\076\097\098\101\108", _llllIlllIl) _IlIllIIllI.Size = UDim2.new(0x1, -0x14, 0x0, 0x50) _IlIllIIllI.Position = UDim2.new(0.5, 0x0, 0.5, 0x0) _IlIllIIllI.AnchorPoint = Vector2.new(0.5, 0.5) _IlIllIIllI.BackgroundTransparency = 0x1 _IlIllIIllI.Text = "\078\111\032\104\105\100\100\101\110\032\098\117\116\116\111\110\115\032\121\101\116" _IlIllIIllI.TextColor3 = Color3.fromRGB(0x64, 0x64, 0x64) _IlIllIIllI.Font = Enum.Font.Gotham _IlIllIIllI.TextSize = 0xD _IlIllIIllI.TextWrapped = true _IlIllIIllI.ZIndex = 0x34 local _lIllIllIll = Instance.new("\084\101\120\116\066\117\116\116\111\110", _lIIllIlllI) _lIllIllIll.Size = UDim2.new(0x1, -0x10, 0x0, 0x24) _lIllIllIll.Position = UDim2.new(0x0, 0x8, 0x1, -0x2C) _lIllIllIll.BackgroundColor3 = Color3.fromRGB(0x22, 0x8B, 0x22) _lIllIllIll.Text = "\085\110\104\105\100\101\032\065\108\108" _lIllIllIll.TextColor3 = Color3.new(0x1, 0x1, 0x1) _lIllIllIll.Font = Enum.Font.GothamBold _lIllIllIll.TextSize = 0xD _lIllIllIll.ZIndex = 0x34 Instance.new("\085\073\067\111\114\110\101\114", _lIllIllIll).CornerRadius = UDim.new(0x0, 0x8) local function _llllIIlIIl() for _, child in ipairs(_llllIlllIl:GetChildren()) do if child:IsA("\070\114\097\109\101") then child:Destroy() end
+ end
+ local _IllIlIIlII = {} for _IIIlIIIIII in pairs(_IlIIIIllII) do table.insert(_IllIlIIlII, _IIIlIIIIII) end
+ table.sort(_IllIlIIlII) _IlIllIIllI.Visible = #_IllIlIIlII == 0x0 for _, _IIIlIIIIII in ipairs(_IllIlIIlII) do local _IIIIlIlllI = Instance.new("\070\114\097\109\101") _IIIIlIlllI.Size = UDim2.new(0x1, 0x0, 0x0, 0x2A) _IIIIlIlllI.BackgroundColor3 = Color3.fromRGB(0xFA, 0xF5, 0xFF) _IIIIlIlllI.BorderSizePixel = 0x0 _IIIIlIlllI.ZIndex = 0x34 _IIIIlIlllI.Parent = _llllIlllIl Instance.new("\085\073\067\111\114\110\101\114", _IIIIlIlllI).CornerRadius = UDim.new(0x0, 0x8) local _IlIllllllI = Instance.new("\084\101\120\116\076\097\098\101\108", _IIIIlIlllI) _IlIllllllI.Size = UDim2.new(0x1, -0x50, 0x1, 0x0) _IlIllllllI.Position = UDim2.new(0x0, 0xC, 0x0, 0x0) _IlIllllllI.BackgroundTransparency = 0x1 _IlIllllllI.Text = _IIIlIIIIII:gsub("\095\066\116\110", ""):gsub("\095", "\032") _IlIllllllI.TextColor3 = Color3.fromRGB(0x78, 0xA, 0x14) _IlIllllllI.Font = Enum.Font.GothamSemibold _IlIllllllI.TextSize = 12.5 _IlIllllllI.TextXAlignment = Enum.TextXAlignment.Left _IlIllllllI.ZIndex = 0x35 local _IIlllIIIlI = Instance.new("\084\101\120\116\066\117\116\116\111\110", _IIIIlIlllI) _IIlllIIIlI.Size = UDim2.new(0x0, 0x41, 0x0, 0x1C) _IIlllIIIlI.Position = UDim2.new(0x1, -0x49, 0.5, -0xE) _IIlllIIIlI.BackgroundColor3 = _IIIIllIllI _IIlllIIIlI.Text = "\085\110\104\105\100\101" _IIlllIIIlI.TextColor3 = Color3.new(0x1, 0x1, 0x1) _IIlllIIIlI.Font = Enum.Font.GothamBold _IIlllIIIlI.TextSize = 0xB _IIlllIIIlI.ZIndex = 0x35 Instance.new("\085\073\067\111\114\110\101\114", _IIlllIIIlI).CornerRadius = UDim.new(0x0, 0x6) _IIlllIIIlI.MouseButton1Click:Connect( function () _IlIIIIllII[_IIIlIIIIII] = nil for _, _IlllIIIlII in ipairs(_IIlIIlIIIl) do if _IlllIIIlII.Name == _IIIlIIIIII then _IlllIIIlII.Visible = true; break end
+ end
+ _IlIlIlIlIl() _llllIIlIIl() _IIIlIllIll("\085\110\104\105\100\101", _IIIlIIIIII:gsub("\095\066\116\110", "") .. "\032\114\101\115\116\111\114\101\100", 0x2, nil) end
+ ) end
+ task.spawn( function () task.wait() _llllIlllIl.CanvasSize = UDim2.new(0x0, 0x0, 0x0, _IIIlIlIIlI.AbsoluteContentSize.Y + 0x14) end
+ ) end
+ local function _IIlIlIlIlI() _IIllIllIIl = true _lIIllIlllI.Visible = true _llllIIlIIl() end
+ local function _lIlIIlllll() _IIllIllIIl = false _lIIllIlllI.Visible = false end
+ _lIlIlllIII.MouseButton1Click:Connect( function () if _IIllIllIIl then _lIlIIlllll() else _IIlIlIlIlI() end
+ end
+ ) _llIIlllIll.MouseButton1Click:Connect(_lIlIIlllll) _lIllIllIll.MouseButton1Click:Connect( function () local _llllIllllI = 0x0 for _IIIlIIIIII in pairs(_IlIIIIllII) do _IlIIIIllII[_IIIlIIIIII] = nil for _, _IlllIIIlII in ipairs(_IIlIIlIIIl) do if _IlllIIIlII.Name == _IIIlIIIIII then _IlllIIIlII.Visible = true; break end
+ end
+ _llllIllllI += 0x1 end
+ _IlIlIlIlIl() _llllIIlIIl() _IIIlIllIll("\085\110\104\105\100\101\032\065\108\108", _llllIllllI .. "\032\098\117\116\116\111\110\040\115\041\032\114\101\115\116\111\114\101\100", 0x2, nil) end
+ ) RunService.RenderStepped:Connect( function () local _lllllIllII = _IIIlllllIl and _lIllllIIlI ~= nil _lIlIlllIII.Visible = _lllllIllII if not _lllllIllII then _lIlIIlllll() return end
+ local _lIIlllllII = _lIIIlIlIII.AbsolutePosition local _IIIIllllII = _lIIIlIlIII.AbsoluteSize _lIlIlllIII.Position = UDim2.fromOffset(_lIIlllllII.X + _IIIIllllII.X, _lIIlllllII.Y + (_IIIIllllII.Y / 0x2) - 0x18) if _IIllIllIIl then _lIIllIlllI.Position = UDim2.fromOffset(_lIIlllllII.X + _IIIIllllII.X + 0x18, _lIIlllllII.Y) end
+ local _IIlIlIIIIl = 0x0 for _ in pairs(_IlIIIIllII) do _IIlIlIIIIl += 0x1 end
+ _lIllIllIll.Text = _IIlIlIIIIl == 0x0 and "\078\111\116\104\105\110\103\032\072\105\100\100\101\110" or "\085\110\104\105\100\101\032\065\108\108\032\040"..hiddenCount.."\041" _lIllIllIll.BackgroundColor3 = _IIlIlIIIIl == 0x0 and Color3.fromRGB(0xA0,0xA0,0xA0) or Color3.fromRGB(0x22,0x8B,0x22) end
+ ) end
+ do _IlIlIIlIII.Main:Section({ ["\084\105\116\108\101"] = "\080\108\097\121\101\114", ["\073\099\111\110"] = "\112\108\097\121\101\114" }) local _lIlIlIIlIl = { Enabled = false, VisualEnabled = false, TargetPart = "\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116", KnifePrediction = 0.165, GunPrediction = 0.02, MaxDistance = 0x1F4, ThrowMulti = 1.25, GravityAdjustment = 196.2, AimMode = "\083\105\108\101\110\116\032\065\105\109", DetectMode = "\078\101\097\114\101\115\116" } local _llIIllIIll = nil local _IlIlllIIlI = nil local _lllIlllIlI = nil local function _IlIlIllIII(_llllIlllII) if _llllIlllII.Y > 0x5 then return Vector3.new(0x0, 1.2, 0x0) elseif _llllIlllII.Y < -0x5 then return Vector3.new(0x0, -1.5, 0x0) end
+ return Vector3.new(0x0, 0x0, 0x0) end
+ local _lIIllIlIII = Instance.new("\080\097\114\116") _lIIllIlIII.Name = "\083\105\108\101\110\116\065\105\109\076\097\115\101\114" _lIIllIlIII.Anchored = true _lIIllIlIII.CanCollide = false _lIIllIlIII.CastShadow = false _lIIllIlIII.Material = Enum.Material.Neon _lIIllIlIII.Transparency = 0x1 _lIIllIlIII.Parent = workspace local _IlllllIIIl = Instance.new("\066\105\108\108\098\111\097\114\100\071\117\105") _IlllllIIIl.Size = UDim2.new(0x3, 0x0, 0x3, 0x0) _IlllllIIIl.AlwaysOnTop = true _IlllllIIIl.Enabled = false local function _llIllIIIlI(parent, _IlIIlllIIl) local _lIlllIllII = Instance.new("\070\114\097\109\101", parent) _lIlllIllII.Size = UDim2.new(0.2, 0x0, 0.2, 0x0) _lIlllIllII.Position = _IlIIlllIIl _lIlllIllII.BackgroundTransparency = 0x1 local _llIlIIIlll = Instance.new("\070\114\097\109\101", _lIlllIllII) _llIlIIIlll.Size = UDim2.new(0x1, 0x0, 0.1, 0x0) _llIlIIIlll.BorderSizePixel = 0x0 local _lIllllIIIl = Instance.new("\070\114\097\109\101", _lIlllIllII) _lIllllIIIl.Size = UDim2.new(0.1, 0x0, 0x1, 0x0) _lIllllIIIl.BorderSizePixel = 0x0 return _llIlIIIlll, _lIllllIIIl end
+ local _IIIlllIlll, aimBracketV = _llIllIIIlI(_IlllllIIIl, UDim2.new(0.4, 0x0, 0.4, 0x0)) local _lIlllIlIlI = pcall( function () _IlllllIIIl.Parent = game:GetService("\067\111\114\101\071\117\105") end
+ ) if not _lIlllIlIlI then _IlllllIIIl.Parent = workspace.CurrentCamera end
+ local function _IlIIIIIIII(Player) if not Player then return "\073\110\110\111\099\101\110\116" end
+ local _lIlIlIlIIl = Player:FindFirstChild("\066\097\099\107\112\097\099\107") local _IIIlIlllIl = Player.Character if _lIlIlIlIIl and (_lIlIlIlIIl:FindFirstChild("\075\110\105\102\101") or (_IIIlIlllIl and _IIIlIlllIl:FindFirstChild("\075\110\105\102\101"))) then return "\077\117\114\100\101\114\101\114" elseif _lIlIlIlIIl and (_lIlIlIlIIl:FindFirstChild("\071\117\110") or (_IIIlIlllIl and _IIIlIlllIl:FindFirstChild("\071\117\110"))) then return "\083\104\101\114\105\102\102" end
+ return "\073\110\110\111\099\101\110\116" end
+ RunService.RenderStepped:Connect( function () local _IIIIlllIII = _lllIIllIII.Character local _lllIIlIIII = _IIIIlllIII and _IIIIlllIII:FindFirstChild("\082\105\103\104\116\076\111\119\101\114\065\114\109") if _lIlIlIIlIl.VisualEnabled and _lllIIlIIII and _llIIllIIll then local _IlIIIlIIIl = _lllIIlIIII.Position local _IIIIllIlII = _IlIlIllIII(_llIIllIIll.Velocity) local _IllIIlIlll = _llIIllIIll.Position + _IIIIllIlII local _IIIlIIllII = (_IllIIlIlll - _IlIIIlIIIl).Unit local _lIlIIllIIl = 0x64 _lIIllIlIII.Size = Vector3.new(0.06, 0.06, _lIlIIllIIl) _lIIllIlIII.CFrame = CFrame.lookAt(_IlIIIlIIIl, _IlIIIlIIIl + _IIIlIIllII) * CFrame.new(0x0, 0x0, -_lIlIIllIIl / 0x2) _lIIllIlIII.Transparency = 0.5 local _lllIIllIll = Players:GetPlayerFromCharacter(_llIIllIIll.Parent) local _lIIlllIIII = _IlIIIIIIII(_lllIIllIll) local _lIlllIlIlI = (_lIIlllIIII == "\077\117\114\100\101\114\101\114" and Color3.fromRGB(0xFF, 0x32, 0x32)) or (_lIIlllIIII == "\083\104\101\114\105\102\102" and Color3.fromRGB(0x32, 0x82, 0xFF)) or Color3.fromRGB(0x0, 0xFF, 0x78) _lIIllIlIII.Color = _lIlllIlIlI _IlllllIIIl.Adornee = _llIIllIIll _IlllllIIIl.Enabled = true _IIIlllIlll.BackgroundColor3 = _lIlllIlIlI aimBracketV.BackgroundColor3 = _lIlllIlIlI else _lIIllIlIII.Transparency = 0x1 _IlllllIIIl.Enabled = false end
+ end
+ ) task.spawn( function () while task.wait(0.03) do local _IIIlIIlIll = _lllIIllIII.Character and _lllIIllIII.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if _IIIlIIlIll and _lIlIlIIlIl.Enabled then local _IlIlllllll = {} local _lIllIIlIll = Vector2.new(_lllIIllIII:GetMouse().X, _lllIIllIII:GetMouse().Y) local _IllIIlIllI = workspace.CurrentCamera for _, _lIllllIIIl in pairs(Players:GetPlayers()) do if _lIllllIIIl ~= _lllIIllIII and _lIllllIIIl.Character and _lIllllIIIl.Character:FindFirstChild(_lIlIlIIlIl.TargetPart) then local _IIIllllIlI = _lIllllIIIl.Character[_lIlIlIIlIl.TargetPart] local _lllllllIIl = (_IIIlIIlIll.Position - _IIIllllIlI.Position).Magnitude if _lllllllIIl < _lIlIlIIlIl.MaxDistance then local _lIlIIlllIl = _IllIIlIllI:WorldToViewportPoint(_IIIllllIlI.Position) local _lllIIlIIII = _lIlIIlllIl.Z > 0x0 local _llIlIlllII = _lllIIlIIII and (Vector2.new(_lIlIIlllIl.X, _lIlIIlllIl.Y) - _lIllIIlIll).Magnitude or math.huge table.insert(_IlIlllllll, { _IIllIllIIl = _IIIllllIlI, _lIIllIIIII = _IlIIIIIIII(_lIllllIIIl), Dist = _lllllllIIl, ScreenDist = _llIlIlllII }) end
+ end
+ end
+ local _llIllIllII = _lllIIllIII.Backpack local _lIlIIIIlll = _lllIIllIII.Character local _lIIlIIIlIl = _llIllIllII and (_llIllIllII:FindFirstChild("\075\110\105\102\101") or (_lIlIIIIlll and _lIlIIIIlll:FindFirstChild("\075\110\105\102\101"))) local _lIlllIIlII = _llIllIllII and (_llIllIllII:FindFirstChild("\071\117\110") or (_lIlIIIIlll and _lIlIIIIlll:FindFirstChild("\071\117\110"))) local _lIlIllIlII = nil if _lIIlIIIlIl then _lIlIllIlII = "\083\104\101\114\105\102\102" elseif _lIlllIIlII then _lIlIllIlII = "\077\117\114\100\101\114\101\114" end
+ local _IlIIlIlIIl = nil if _lIlIllIlII then if _lIlIlIIlIl.DetectMode == "\078\101\097\114\101\115\116\032\077\111\117\115\101" then local _lIllIllIlI = math.huge for _, _lIllIIIIlI in pairs(_IlIlllllll) do if _lIllIIIIlI.Role == _lIlIllIlII and _lIllIIIIlI.ScreenDist < _lIllIllIlI then _IlIIlIlIIl = _lIllIIIIlI.Part; _lIllIllIlI = _lIllIIIIlI.ScreenDist end
+ end
+ else local _lIllIllIlI = _lIlIlIIlIl.MaxDistance for _, _lIllIIIIlI in pairs(_IlIlllllll) do if _lIllIIIIlI.Role == _lIlIllIlII and _lIllIIIIlI.Dist < _lIllIllIlI then _IlIIlIlIIl = _lIllIIIIlI.Part; _lIllIllIlI = _lIllIIIIlI.Dist end
+ end
+ end
+ end
+ if not _IlIIlIlIIl then if _lIlIlIIlIl.DetectMode == "\078\101\097\114\101\115\116\032\077\111\117\115\101" then local _lIllIllIlI = math.huge for _, _lIllIIIIlI in pairs(_IlIlllllll) do if _lIllIIIIlI.ScreenDist < _lIllIllIlI then _IlIIlIlIIl = _lIllIIIIlI.Part; _lIllIllIlI = _lIllIIIIlI.ScreenDist end
+ end
+ else local _lIllIllIlI = _lIlIlIIlIl.MaxDistance for _, _lIllIIIIlI in pairs(_IlIlllllll) do if _lIllIIIIlI.Dist < _lIllIllIlI then _IlIIlIlIIl = _lIllIIIIlI.Part; _lIllIllIlI = _lIllIIIIlI.Dist end
+ end
+ end
+ end
+ _llIIllIIll = _IlIIlIlIIl if _IlIIlIlIIl and _IlIIlIlIIl.Parent then _IlIlllIIlI = _IlIIlIlIIl.Position _lllIlllIlI = _IlIIlIlIIl.AssemblyLinearVelocity or _IlIIlIlIIl.Velocity or Vector3.new(0x0,0x0,0x0) else _llIIllIIll = nil _IlIlllIIlI = nil _lllIlllIlI = nil end
+ else _llIIllIIll = nil; _IlIlllIIlI = nil; _lllIlllIlI = nil end
+ end
+ end
+ ) local _IlIIIllIlI = getrawmetatable(game) local _IlIIlIlIII = _IlIIIllIlI.__namecall setreadonly(_IlIIIllIlI, false) _IlIIIllIlI.__namecall = newcclosure( function (self, ...) local _lIIllIIIII = getnamecallmethod() local _lIlIllIlIl = {...} local _IIIlIIIIII = tostring(self) if _lIIllIIIII == "\070\105\114\101\083\101\114\118\101\114" and (_IIIlIIIIII == "\075\110\105\102\101\084\104\114\111\119\110" or _IIIlIIIIII == "\083\104\111\111\116") and _lIlIlIIlIl.Enabled and _IlIlllIIlI and _lllIlllIlI then local _IIIIIllIIl = (_IIIlIIIIII == "\075\110\105\102\101\084\104\114\111\119\110") local _IIlIIllllI = _lllIlllIlI or Vector3.new(0x0, 0x0, 0x0) if _lIlIlIIlIl.AimMode == "\083\105\108\101\110\116\032\065\105\109" then local _IIlIIIIIII = _IIIIIllIIl and (_lIlIlIIlIl.KnifePrediction * _lIlIlIIlIl.ThrowMulti) or _lIlIlIIlIl.GunPrediction local _IlIIIIIllI = _IlIlIllIII(_IIlIIllllI) local _IllIlIIIlI = _IlIlllIIlI + _IlIIIIIllI local _lllIIIlIlI = _IllIlIIIlI + (_IIlIIllllI * _IIlIIIIIII) if math.abs(_IIlIIllllI.Y) > 0x1 then _lllIIIlIlI = _lllIIIlIlI + Vector3.new(0x0, 0.5 * _lIlIlIIlIl.GravityAdjustment * (_IIlIIIIIII ^ 0x2), 0x0) end
+ if typeof(_lIlIllIlIl[0x1]) == "\067\070\114\097\109\101" then _lIlIllIlIl[0x1] = CFrame.lookAt(_lIlIllIlIl[0x1].Position, _lllIIIlIlI) _lIlIllIlIl[0x2] = CFrame.new(_lllIIIlIlI) return _IlIIlIlIII(self, unpack(_lIlIllIlIl)) end
+ else local _IIlIIIIIII = _IIIIIllIIl and _lIlIlIIlIl.KnifePrediction or _lIlIlIIlIl.GunPrediction local _lllIIIlIlI = _IlIlllIIlI + (_IIlIIllllI * _IIlIIIIIII) if typeof(_lIlIllIlIl[0x1]) == "\067\070\114\097\109\101" then _lIlIllIlIl[0x1] = CFrame.new(_lllIIIlIlI) * _lIlIllIlIl[0x1].Rotation return _IlIIlIlIII(self, unpack(_lIlIllIlIl)) end
+ end
+ end
+ return _IlIIlIlIII(self, ...) end
+ ) setreadonly(_IlIIIllIlI, true) _IlIlIIlIII.Main:Section({ ["\084\105\116\108\101"] = "\077\117\114\100\101\114\101\114\032\083\112\101\099\105\097\108", ["\073\099\111\110"] = "\115\107\117\108\108" }) _IlIlIIlIII.Main:Toggle({ ["\084\105\116\108\101"] = "\083\105\108\101\110\116\032\065\105\109\032\040\065\105\109\098\111\116\041", ["\068\101\115\099"] = "\082\111\108\101\045\097\119\097\114\101\032\097\105\109\098\111\116\058\032\077\117\114\100\101\114\101\114\032\116\097\114\103\101\116\115\032\083\104\101\114\105\102\102\044\032\083\104\101\114\105\102\102\032\116\097\114\103\101\116\115\032\077\117\114\100\101\114\101\114\046\032\067\111\118\101\114\115\032\107\110\105\102\101\032\116\104\114\111\119\115\032\097\110\100\032\103\117\110\032\115\104\111\116\115\046", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (state) _lIlIlIIlIl.Enabled = state _IIIlIllIll("\083\105\108\101\110\116\032\065\105\109", state and "\065\105\109\098\111\116\032\065\099\116\105\118\097\116\101\100" or "\065\105\109\098\111\116\032\068\101\097\099\116\105\118\097\116\101\100", 0x2, state and "\116\097\114\103\101\116" or "\115\104\105\101\108\100\045\111\102\102") end
+ }) _IlIlIIlIII.Main:Toggle({ ["\084\105\116\108\101"] = "\083\104\111\119\032\065\105\109\032\086\105\115\117\097\108", ["\068\101\115\099"] = "\068\105\115\112\108\097\121\115\032\097\032\108\097\115\101\114\032\043\032\098\114\097\099\107\101\116\032\102\114\111\109\032\121\111\117\114\032\114\105\103\104\116\032\097\114\109\032\116\111\032\116\104\101\032\116\097\114\103\101\116\046\032\079\110\108\121\032\119\111\114\107\115\032\105\110\032\083\105\108\101\110\116\032\065\105\109\032\109\111\100\101\046\032\082\101\100\032\061\032\077\117\114\100\101\114\101\114\044\032\066\108\117\101\032\061\032\083\104\101\114\105\102\102\044\032\071\114\101\101\110\032\061\032\111\116\104\101\114\046", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (state) _lIlIlIIlIl.VisualEnabled = state _IIIlIllIll("\065\105\109\032\086\105\115\117\097\108", state and "\086\105\115\117\097\108\032\069\110\097\098\108\101\100" or "\086\105\115\117\097\108\032\068\105\115\097\098\108\101\100", 0x2, state and "\101\121\101" or "\101\121\101\045\111\102\102") end
+ }) _IlIlIIlIII.Main:Dropdown({ ["\084\105\116\108\101"] = "\065\105\109\032\077\111\100\101", ["\068\101\115\099"] = "\083\105\108\101\110\116\032\065\105\109\058\032\102\117\108\108\032\118\101\108\111\099\105\116\121\032\043\032\103\114\097\118\105\116\121\032\112\114\101\100\105\099\116\105\111\110\032\119\105\116\104\032\118\105\115\117\097\108\032\108\097\115\101\114\032\040\086\051\057\041\046\032\073\110\115\116\097\110\116\032\084\104\114\111\119\058\032\115\105\109\112\108\101\032\115\110\097\112\112\121\032\114\101\100\105\114\101\099\116\044\032\110\111\032\118\105\115\117\097\108\032\040\086\050\050\041\046", ["\086\097\108\117\101\115"] = {"\083\105\108\101\110\116\032\065\105\109", "\073\110\115\116\097\110\116\032\084\104\114\111\119"}, ["\086\097\108\117\101"] = "\083\105\108\101\110\116\032\065\105\109", ["\077\117\108\116\105"] = false, ["\067\097\108\108\098\097\099\107"] = function (selected) _lIlIlIIlIl.AimMode = selected _IIIlIllIll("\065\105\109\032\077\111\100\101", "\083\119\105\116\099\104\101\100\032\116\111\058\032", 0x2, "\115\101\116\116\105\110\103\115") end
+ }) _IlIlIIlIII.Main:Dropdown({ ["\084\105\116\108\101"] = "\068\101\116\101\099\116\105\111\110\032\077\111\100\101", ["\068\101\115\099"] = "\078\101\097\114\101\115\116\058\032\099\108\111\115\101\115\116\032\112\108\097\121\101\114\032\105\110\032\051\068\032\115\112\097\099\101\046\032\078\101\097\114\101\115\116\032\077\111\117\115\101\058\032\099\108\111\115\101\115\116\032\112\108\097\121\101\114\032\116\111\032\121\111\117\114\032\099\117\114\115\111\114\047\116\097\112\046", ["\086\097\108\117\101\115"] = {"\078\101\097\114\101\115\116", "\078\101\097\114\101\115\116\032\077\111\117\115\101"}, ["\086\097\108\117\101"] = "\078\101\097\114\101\115\116", ["\077\117\108\116\105"] = false, ["\067\097\108\108\098\097\099\107"] = function (selected) _lIlIlIIlIl.DetectMode = selected _IIIlIllIll("\068\101\116\101\099\116\105\111\110\032\077\111\100\101", "\083\119\105\116\099\104\101\100\032\116\111\058\032", 0x2, "\099\114\111\115\115\104\097\105\114") end
+ }) local _lIIlIlllII = false local _IIlIIIllIl = nil _IlIlIIlIII.Main:Toggle({ ["\084\105\116\108\101"] = "\083\104\111\119\032\084\111\112\032\084\105\109\101\114", ["\068\101\115\099"] = "\068\105\115\112\108\097\121\115\032\114\111\117\110\100\032\116\105\109\101\114\032\111\110\032\116\111\112\032\115\099\114\101\101\110", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (state) _lIIlIlllII = state if _lIIlIlllII then local _llIIIlIlIl = game.Players.LocalPlayer local _lIlllIllII = _llIIIlIlIl:WaitForChild("\080\108\097\121\101\114\071\117\105") if _lIlllIllII:FindFirstChild("\065\117\116\111\084\105\109\101\114\071\117\105") then _IIlIIIllIl = _lIlllIllII.AutoTimerGui _IIlIIIllIl.Enabled = true return end
+ local _lIIIIIllIl = Instance.new("\083\099\114\101\101\110\071\117\105") _lIIIIIllIl.Name = "\065\117\116\111\084\105\109\101\114\071\117\105" _lIIIIIllIl.ResetOnSpawn = false _lIIIIIllIl.Parent = _lIlllIllII _IIlIIIllIl = _lIIIIIllIl local _IlIllllllI = Instance.new("\084\101\120\116\076\097\098\101\108") _IlIllllllI.Parent = _lIIIIIllIl _IlIllllllI.AnchorPoint = Vector2.new(0.5, 0x0) _IlIllllllI.Position = UDim2.new(0.5, 0x0, 0.08, 0x0) _IlIllllllI.Size = UDim2.new(0x0, 0x8C, 0x0, 0x28) _IlIllllllI.BackgroundTransparency = 0x1 _IlIllllllI.TextScaled = true _IlIllllllI.Font = Enum.Font.GothamBlack _IlIllllllI.Text = "\048\058\048\048" _IlIllllllI.TextColor3 = Color3.fromRGB(0xFF, 0x5A, 0x64) _IlIllllllI.TextStrokeTransparency = 0.4 _IlIllllllI.TextStrokeColor3 = Color3.fromRGB(0x28,0x0,0x46) local function _lIlIIlIlIl() for _, obj in ipairs(workspace:GetDescendants()) do if obj:GetAttribute("\084\105\109\101") ~= nil then return obj end
+ end
+ end
+ local _IlIIlIlIIl = _lIlIIlIlIl() if not _IlIIlIlIIl then workspace.DescendantAdded:Connect( function (obj) if not _IlIIlIlIIl and obj:GetAttribute("\084\105\109\101") ~= nil then _IlIIlIlIIl = obj end
+ end
+ ) repeat task.wait() until _IlIIlIlIIl end
+ local function _lIIlIlIIll() if not _lIIlIlllII then return end
+ if not _IlIIlIlIIl then return end
+ local time = _IlIIlIlIIl:GetAttribute("\084\105\109\101") or -0x1 if time > 0x0 then _IlIllllllI.Visible = true local _IIIlIIlIII = math.floor(time / 0x3C) local _IllIIIIlIl = time % 0x3C _IlIllllllI.Text = string.format("\037\100\058\037\048\050\100", _IIIlIIlIII, _IllIIIIlIl) if time <= 0xA then _IlIllllllI.TextColor3 = Color3.fromRGB(0xFF,0x50,0x50) else _IlIllllllI.TextColor3 = Color3.fromRGB(0xFF, 0x5A, 0x64) end
+ else _IlIllllllI.Visible = false end
+ end
+ _lIIlIlIIll() _IlIIlIlIIl:GetAttributeChangedSignal("\084\105\109\101"):Connect(_lIIlIlIIll) else if _IIlIIIllIl then _IIlIIIllIl:Destroy() _IIlIIIllIl = nil end
+ end
+ end
+ }) local _IIllIIIIII = _IlIlIIlIII.Main:Section({ ["\084\105\116\108\101"] = "\070\105\101\108\100\032\111\102\032\086\105\101\119", }) local _IllllIIlIl = _IlIlIIlIII.Main:Slider({ ["\084\105\116\108\101"] = "\070\079\086", ["\083\116\101\112"] = 0x1, ["\086\097\108\117\101"] = { ["\077\105\110"] = 0x1E, ["\077\097\120"] = 0x78, ["\068\101\102\097\117\108\116"] = 0x46 }, ["\067\097\108\108\098\097\099\107"] = function (Value) game:GetService("\087\111\114\107\115\112\097\099\101").CurrentCamera.FieldOfView = Value end
+ }) _IlIlIIlIII.Main:Button({ ["\084\105\116\108\101"] = "\082\101\115\101\116\032\070\079\086\032\116\111\032\068\101\102\097\117\108\116", ["\073\099\111\110"] = "\114\101\102\114\101\115\104\045\099\119", ["\067\097\108\108\098\097\099\107"] = function () _IllllIIlIl:Set(0x46) game:GetService("\087\111\114\107\115\112\097\099\101").CurrentCamera.FieldOfView = 0x46 _IIIlIllIll("\067\097\109\101\114\097", "\070\079\086\032\082\101\115\101\116\032\116\111\032\055\048", 0x2, nil) end
+ }) _IlIlIIlIII.Murder:Section({ ["\084\105\116\108\101"] = "\077\117\114\100\101\114", ["\073\099\111\110"] = "\115\119\111\114\100" }) _IlIlIIlIII.Murder:Button({ ["\084\105\116\108\101"] = "\075\105\108\108\032\065\108\108\032\040\104\111\108\100\032\107\110\105\102\101\041", ["\076\111\099\107\101\100"] = false, ["\067\097\108\108\098\097\099\107"] = function () loadstring(game:HttpGet("\104\116\116\112\115\058\047\047\112\097\115\116\101\102\121\046\097\112\112\047\050\101\079\112\072\089\114\103\047\114\097\119"))("\116\114\117\101") end
+ }) _IlIlIIlIII.Murder:Button({ ["\084\105\116\108\101"] = "\075\105\108\108\032\083\104\101\114\105\102\102\032\040\104\111\108\100\032\107\110\105\102\101\041", ["\076\111\099\107\101\100"] = false, ["\067\097\108\108\098\097\099\107"] = function () loadstring(game:HttpGet("\104\116\116\112\115\058\047\047\112\097\115\116\101\102\121\046\097\112\112\047\089\066\088\100\115\049\097\115\047\114\097\119"))("\116\114\117\101") end
+ }) _IlIlIIlIII.Murder:Button({ ["\084\105\116\108\101"] = "\075\105\108\108\032\073\110\110\111\099\101\110\116\115\032\040\104\111\108\100\032\107\110\105\102\101\041", ["\076\111\099\107\101\100"] = false, ["\067\097\108\108\098\097\099\107"] = function () loadstring(game:HttpGet("\104\116\116\112\115\058\047\047\112\097\115\116\101\102\121\046\097\112\112\047\118\109\071\053\118\116\067\099\047\114\097\119"))("\116\114\117\101") end
+ }) do local _IlIIlIlIIl = 0xF local _llIllIllIl = 0x1 local _IlIIIIIIlI = 1.0 local _llIlIlIIII = 0x14 local _IlIllIlIII = 0x4 local _IIlllIlllI = 0x8 local _llIlllllII = {} local _lllIlIIllI = false local _lIIIllIllI = nil local function _lllIIIIlIl() local _lIlIlIlIIl = _lllIIllIII:FindFirstChild("\066\097\099\107\112\097\099\107") local _IIIlIlllIl = _lllIIllIII.Character return (_lIlIlIlIIl and _lIlIlIlIIl:FindFirstChild("\075\110\105\102\101") ~= nil) or (_IIIlIlllIl and _IIIlIlllIl:FindFirstChild("\075\110\105\102\101") ~= nil) end
+ local function _lIIIIlllII() local _IIIlIlllll = _lllIIllIII.Character and _lllIIllIII.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if not _IIIlIlllll then return CFrame.new() end
+ local _IlIIlllIIl = _IIIlIlllll.Position local _lIIIllllII = _IIIlIlllll.CFrame.LookVector local _IlIlllllII = _IlIIlllIIl + _lIIIllllII * _IlIllIlIII _IlIlllllII = Vector3.new(_IlIlllllII.X, _IlIIlllIIl.Y, _IlIlllllII.Z) return CFrame.new(_IlIlllllII, _IlIlllllII + _lIIIllllII) end
+ local function _IIIIIIllII(_llIIIlIlIl) local _IIIIlllIII = _llIIIlIlIl.Character if not _IIIIlllIII then return nil end
+ local _IIIlIlllll = _IIIIlllIII:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if not _IIIlIlllll then return nil end
+ local _IIlIIIllIl = _IIIlIlllll:FindFirstChild("\070\114\101\101\122\101\066\097\114\071\117\105") if _IIlIIIllIl then _IIlIIIllIl:Destroy() end
+ local _lIlIlIllll = Instance.new("\066\105\108\108\098\111\097\114\100\071\117\105") _lIlIlIllll.Name = "\070\114\101\101\122\101\066\097\114\071\117\105" _lIlIlIllll.Adornee = _IIIlIlllll _lIlIlIllll.Size = UDim2.new(0x0, 0x5A, 0x0, 0xE) _lIlIlIllll.StudsOffset = Vector3.new(0x0, 3.2, 0x0) _lIlIlIllll.AlwaysOnTop = true _lIlIlIllll.Parent = _IIIlIlllll local _llIllIIIll = Instance.new("\070\114\097\109\101") _llIllIIIll.Name = "\066\071" _llIllIIIll.Size = UDim2.new(0x1, 0x0, 0x1, 0x0) _llIllIIIll.BackgroundColor3 = Color3.fromRGB(0x19, 0x19, 0x19) _llIllIIIll.BorderSizePixel = 0x0 _llIllIIIll.Parent = _lIlIlIllll Instance.new("\085\073\067\111\114\110\101\114", _llIllIIIll).CornerRadius = UDim.new(0x1, 0x0) local _llIIlIIIII = Instance.new("\070\114\097\109\101") _llIIlIIIII.Name = "\070\105\108\108" _llIIlIIIII.Size = UDim2.new(0x0, 0x0, 0x1, 0x0) _llIIlIIIII.BackgroundColor3 = Color3.fromRGB(0xFF, 0x32, 0x32) _llIIlIIIII.BorderSizePixel = 0x0 _llIIlIIIII.Parent = _llIllIIIll Instance.new("\085\073\067\111\114\110\101\114", _llIIlIIIII).CornerRadius = UDim.new(0x1, 0x0) return _lIlIlIllll end
+ local function _IIIIIlIlII(barGui, _lIIIIlllII) if not barGui or not barGui.Parent then return end
+ local _llIIlIIIII = barGui:FindFirstChild("\066\071") and barGui.BG:FindFirstChild("\070\105\108\108") if not _llIIlIIIII then return end
+ _llIIlIIIII.Size = UDim2.new(math.clamp(_lIIIIlllII, 0x0, 0x1), 0x0, 0x1, 0x0) _llIIlIIIII.BackgroundColor3 = Color3.fromRGB(0xFF, math.floor(0xC8 * _lIIIIlllII), 0x0) end
+ local function _IIIIIIIIIl(_llIIIlIlIl) local _IIIIlllIII = _llIIIlIlIl.Character if not _IIIIlllIII then return nil end
+ local _IIlIIIllIl = _IIIIlllIII:FindFirstChildOfClass("\072\105\103\104\108\105\103\104\116") if _IIlIIIllIl then _IIlIIIllIl:Destroy() end
+ local _llIlIIIlll = Instance.new("\072\105\103\104\108\105\103\104\116") _llIlIIIlll.Name = "\070\114\101\101\122\101\072\105\103\104\108\105\103\104\116" _llIlIIIlll.Adornee = _IIIIlllIII _llIlIIIlll.FillTransparency = 0x1 _llIlIIIlll.OutlineColor = Color3.fromRGB(0xFF, 0xFF, 0x0) _llIlIIIlll.OutlineTransparency = 0x0 _llIlIIIlll.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop _llIlIIIlll.Parent = _IIIIlllIII return _llIlIIIlll end
+ local function _IlIIlIIllI(_llIIIlIlIl) local _IIIIlllIII = _llIIIlIlIl.Character if not _IIIIlllIII then return nil end
+ local _IIIlIlllll = _IIIIlllIII:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if not _IIIlIlllll then return nil end
+ local _IIlIIIllIl = _IIIlIlllll:FindFirstChild("\070\114\101\101\122\101\076\097\098\101\108") if _IIlIIIllIl then _IIlIIIllIl:Destroy() end
+ local _lIlIlIllll = Instance.new("\066\105\108\108\098\111\097\114\100\071\117\105") _lIlIlIllll.Name = "\070\114\101\101\122\101\076\097\098\101\108" _lIlIlIllll.Adornee = _IIIlIlllll _lIlIlIllll.Size = UDim2.new(0x0, 0x6E, 0x0, 0x20) _lIlIlIllll.StudsOffset = Vector3.new(0x0, 4.8, 0x0) _lIlIlIllll.AlwaysOnTop = true _lIlIlIllll.Parent = _IIIlIlllll local _IllIIIlIII = Instance.new("\084\101\120\116\076\097\098\101\108") _IllIIIlIII.Size = UDim2.new(0x1, 0x0, 0x1, 0x0) _IllIIIlIII.BackgroundTransparency = 0x1 _IllIIIlIII.Text = "\070\114\101\101\122\101\100" _IllIIIlIII.TextColor3 = Color3.fromRGB(0xFF, 0xFF, 0x0) _IllIIIlIII.TextScaled = true _IllIIIlIII.Font = Enum.Font.GothamBold _IllIIIlIII.TextStrokeTransparency = 0x0 _IllIIIlIII.TextStrokeColor3 = Color3.fromRGB(0x0, 0x0, 0x0) _IllIIIlIII.Parent = _lIlIlIllll return _lIlIlIllll end
+ local function _IlllIIllIl(_llIIIlIlIl) local _IlIlIIllII = _lllIIllIII.Character and _lllIIllIII.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if not _IlIlIIllII then return nil end
+ local _IIIIlllIII = _llIIIlIlIl.Character if not _IIIIlllIII then return nil end
+ local _IIIlIlllll = _IIIIlllIII:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if not _IIIlIlllll then return nil end
+ local _IIIlIIIlIl = Instance.new("\076\105\110\101\072\097\110\100\108\101\065\100\111\114\110\109\101\110\116") _IIIlIIIlIl.Name = "\070\114\101\101\122\101\076\105\110\101" _IIIlIIIlIl.Adornee = _IlIlIIllII _IIIlIIIlIl.Thickness = 0x4 _IIIlIIIlIl.Color3 = Color3.fromRGB(0xFF, 0xFF, 0x0) _IIIlIIIlIl.AlwaysOnTop = true _IIIlIIIlIl.ZIndex = 0x5 _IIIlIIIlIl.Length = 0x0 _IIIlIIIlIl.Parent = _IlIlIIllII return _IIIlIIIlIl end
+ local function _IllllIlIlI(_llIIIlIlIl) local _IIIIlllIII = _llIIIlIlIl.Character if not _IIIIlllIII then return end
+ for _, _lllIlIIlll in ipairs(_IIIIlllIII:GetDescendants()) do if _lllIlIIlll:IsA("\066\097\115\101\080\097\114\116") then _lllIlIIlll.Anchored = true _lllIlIIlll.CanCollide = false end
+ end
+ local _IIlIIlIIIl = _IIIIlllIII:FindFirstChildOfClass("\072\117\109\097\110\111\105\100") if _IIlIIlIIIl then _IIlIIlIIIl.WalkSpeed = 0x0 end
+ end
+ local function _lIlllllIll(_llIIIlIlIl) local _IIIIlllIII = _llIIIlIlIl.Character if not _IIIIlllIII then return end
+ for _, _lllIlIIlll in ipairs(_IIIIlllIII:GetDescendants()) do if _lllIlIIlll:IsA("\066\097\115\101\080\097\114\116") then _lllIlIIlll.Anchored = false _lllIlIIlll.CanCollide = true end
+ end
+ local _IIlIIlIIIl = _IIIIlllIII:FindFirstChildOfClass("\072\117\109\097\110\111\105\100") if _IIlIIlIIIl then _IIlIIlIIIl.WalkSpeed = 0x10 end
+ end
+ local function _llIIlIllIl(_llIIIlIlIl) local _IIlIllIIlI = _llIlllllII[_llIIIlIlIl] if not _IIlIllIIlI then return end
+ if _IIlIllIIlI.highlight and _IIlIllIIlI.highlight.Parent then _IIlIllIIlI.highlight:Destroy() end
+ if _IIlIllIIlI.label and _IIlIllIIlI.label.Parent then _IIlIllIIlI.label:Destroy() end
+ if _IIlIllIIlI.line and _IIlIllIIlI.line.Parent then _IIlIllIIlI.line:Destroy() end
+ if _IIlIllIIlI.barGui and _IIlIllIIlI.barGui.Parent then _IIlIllIIlI.barGui:Destroy() end
+ _lIlllllIll(_llIIIlIlIl) _llIlllllII[_llIIIlIlIl] = { _llIIlIIIII=0x0, inZone=false, frozen=false, barGui=nil, highlight=nil, _IlIllllllI=nil, _IIIlIIIlIl=nil } end
+ local function _IlIIlIlIIl(_llIIIlIlIl) _llIIlIllIl(_llIIIlIlIl) _llIlllllII[_llIIIlIlIl] = nil end
+ local function _lIIIIlIIII(_llIIIlIlIl) local _IIlIllIIlI = _llIlllllII[_llIIIlIlIl] if not _IIlIllIIlI or _IIlIllIIlI.frozen then return end
+ local _IIIIlllIII = _llIIIlIlIl.Character if not _IIIIlllIII then return end
+ local _IIIlIlllll = _IIIIlllIII:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if not _IIIlIlllll then return end
+ if _IIlIllIIlI.barGui and _IIlIllIIlI.barGui.Parent then _IIlIllIIlI.barGui:Destroy() end
+ _IIlIllIIlI.barGui = nil _IIlIllIIlI.fill = 0x0 _IIlIllIIlI.inZone = false _IIlIllIIlI.frozen = true _IllllIlIlI(_llIIIlIlIl) _IIIlIlllll.CFrame = _lIIIIlllII() _IIlIllIIlI.highlight = _IIIIIIIIIl(_llIIIlIlIl) _IIlIllIIlI.label = _IlIIlIIllI(_llIIIlIlIl) _IIlIllIIlI.line = _IlllIIllIl(_llIIIlIlIl) end
+ local function _IIIlIIIlll() _lllIlIIllI = false for pl in pairs(_llIlllllII) do _IlIIlIlIIl(pl) end
+ if _lIIIllIllI then _lIIIllIllI:Disconnect() _lIIIllIllI = nil end
+ end
+ local function _llIIIlIIlI() if not _lllIIIIlIl() then _IIIlIllIll("\070\114\101\101\122\101\032\065\117\114\097", "\082\101\113\117\105\114\101\115\032\075\110\105\102\101\032\105\110\032\105\110\118\101\110\116\111\114\121\033", 0x4, "\120") return false end
+ _lllIlIIllI = true _lIIIllIllI = RunService.Heartbeat:Connect( function (dt) if not _lllIlIIllI then return end
+ local _IlllIlllIl = _lllIIllIII.Character if not _IlllIlllIl then return end
+ local _IlIlIIllII = _IlllIlllIl:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if not _IlIlIIllII then return end
+ if not _lllIIIIlIl() then _IIIlIIIlll() _IIIlIllIll("\070\114\101\101\122\101\032\065\117\114\097", "\075\110\105\102\101\032\114\101\109\111\118\101\100\032\045\032\100\101\097\099\116\105\118\097\116\101\100\046", 0x3, "\120") return end
+ local _IIIllIIllI = _IlIlIIllII.Position for _, _llIIIlIlIl in ipairs(Players:GetPlayers()) do if _llIIIlIlIl == _lllIIllIII then continue end
+ local _IIIIlllIII = _llIIIlIlIl.Character if not _IIIIlllIII then continue end
+ local _IIIlIlllll = _IIIIlllIII:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if not _IIIlIlllll then continue end
+ if not _llIlllllII[_llIIIlIlIl] then _llIlllllII[_llIIIlIlIl] = { _llIIlIIIII=0x0, inZone=false, frozen=false, barGui=nil, highlight=nil, _IlIllllllI=nil, _IIIlIIIlIl=nil } end
+ local _IIlIllIIlI = _llIlllllII[_llIIIlIlIl] local _llIIlllIIl = (_IIIlIlllll.Position - _IIIllIIllI).Magnitude if _IIlIllIIlI.frozen then if _llIIlllIIl > _IIlllIlllI then _llIIlIllIl(_llIIIlIlIl) else _IIIlIlllll.CFrame = _lIIIIlllII() if _IIlIllIIlI.line and _IIlIllIIlI.line.Parent then local _IIIllIlIII = _IIIlIlllll.Position - _IIIllIIllI _IIlIllIIlI.line.Length = _IIIllIlIII.Magnitude _IIlIllIIlI.line.CFrame = CFrame.new(Vector3.zero, _IlIlIIllII.CFrame:VectorToObjectSpace(_IIIllIlIII)) end
+ end
+ continue end
+ _IIlIllIIlI.inZone = _llIIlllIIl <= _IlIIlIlIIl if _llIIlllIIl <= _llIlIlIIII then if not _IIlIllIIlI.barGui or not _IIlIllIIlI.barGui.Parent then _IIlIllIIlI.barGui = _IIIIIIllII(_llIIIlIlIl) end
+ end
+ if _IIlIllIIlI.inZone then _IIlIllIIlI.fill = math.min(0x1, _IIlIllIIlI.fill + dt / _llIllIllIl) else _IIlIllIIlI.fill = math.max(0x0, _IIlIllIIlI.fill - dt / _IlIIIIIIlI) end
+ _IIIIIlIlII(_IIlIllIIlI.barGui, _IIlIllIIlI.fill) if _IIlIllIIlI.fill <= 0x0 and _llIIlllIIl > _llIlIlIIII then if _IIlIllIIlI.barGui and _IIlIllIIlI.barGui.Parent then _IIlIllIIlI.barGui:Destroy() end
+ _IIlIllIIlI.barGui = nil end
+ if _IIlIllIIlI.fill >= 0x1 then _lIIIIlIIII(_llIIIlIlIl) end
+ end
+ for _llIIIlIlIl in pairs(_llIlllllII) do if not _llIIIlIlIl.Parent then _IlIIlIlIIl(_llIIIlIlIl) end
+ end
+ end
+ ) return true end
+ _IlIlIIlIII.Murder:Toggle({ ["\084\105\116\108\101"] = "\070\114\101\101\122\101\032\065\117\114\097", ["\068\101\115\099\114\105\112\116\105\111\110"] = "\070\114\101\101\122\101\032\110\101\097\114\098\121\032\112\108\097\121\101\114\115\032\119\104\101\110\032\104\111\108\100\105\110\103\032\097\032\075\110\105\102\101\046\032\082\101\113\117\105\114\101\115\032\077\117\114\100\101\114\101\114\032\114\111\108\101\046", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (State) if State then local _lIlllIlIlI = _llIIIlIIlI() if _lIlllIlIlI then _IIIlIllIll("\070\114\101\101\122\101\032\065\117\114\097", "\065\099\116\105\118\101\032\045\032\103\101\116\032\099\108\111\115\101\032\116\111\032\102\114\101\101\122\101\032\112\108\097\121\101\114\115\033", 0x4, "\115\110\111\119\102\108\097\107\101") end
+ else _IIIlIIIlll() _IIIlIllIll("\070\114\101\101\122\101\032\065\117\114\097", "\068\101\097\099\116\105\118\097\116\101\100\046", 0x3, "\099\104\101\099\107") end
+ end
+ }) Players.PlayerRemoving:Connect(_IlIIlIlIIl) _lllIIllIII.CharacterAdded:Connect( function () _llIlllllII = {} if _lllIlIIllI then _IIIlIIIlll() end
+ end
+ ) end
+ local _lIIIIIlllI = { ["\072\105\116\098\111\120"] = { ["\069\110\097\098\108\101\100"] = false, ["\083\105\122\101"] = 0x5, ["\067\111\108\111\114"] = Color3.new(0x1, 0x0, 0x0), ["\065\100\111\114\110\109\101\110\116\115"] = {}, ["\067\111\110\110\101\099\116\105\111\110"] = nil } } local function _lIlIIlllIl() if _lIIIIIlllI.Hitbox.Enabled then for _, Player in pairs(Players:GetPlayers()) do if Player ~= _lllIIllIII then local _IllIIlIIIl = Player.Character local _IIIlIllIll = _lIIIIIlllI.Hitbox.Adornments[Player] if _IllIIlIIIl and _lIIIIIlllI.Hitbox.Enabled then local _IIIlIlllll = _IllIIlIIIl:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if _IIIlIlllll then if _IIIlIllIll then _IIIlIllIll.Size = Vector3.new(_lIIIIIlllI.Hitbox.Size, _lIIIIIlllI.Hitbox.Size, _lIIIIIlllI.Hitbox.Size) _IIIlIllIll.Color3 = _lIIIIIlllI.Hitbox.Color else local _IIllIIllIl = Instance.new("\066\111\120\072\097\110\100\108\101\065\100\111\114\110\109\101\110\116") _IIllIIllIl.Adornee = _IIIlIlllll _IIllIIllIl.Size = Vector3.new(_lIIIIIlllI.Hitbox.Size, _lIIIIIlllI.Hitbox.Size, _lIIIIIlllI.Hitbox.Size) _IIllIIllIl.Color3 = _lIIIIIlllI.Hitbox.Color _IIllIIllIl.Transparency = 0.4 _IIllIIllIl.ZIndex = 0xA _IIllIIllIl.Parent = _IIIlIlllll _lIIIIIlllI.Hitbox.Adornments[Player] = _IIllIIllIl end
+ end
+ elseif _IIIlIllIll then _IIIlIllIll:Destroy() _lIIIIIlllI.Hitbox.Adornments[Player] = nil end
+ end
+ end
+ end
+ end
+ _IlIlIIlIII.Murder:Toggle({ ["\084\105\116\108\101"] = "\072\105\116\098\111\120\101\115", ["\067\097\108\108\098\097\099\107"] = function (State) _lIIIIIlllI.Hitbox.Enabled = State if State then if not _lIIIIIlllI.Hitbox.Connection then _lIIIIIlllI.Hitbox.Connection = RunService.Heartbeat:Connect(_lIlIIlllIl) end
+ else if _lIIIIIlllI.Hitbox.Connection then _lIIIIIlllI.Hitbox.Connection:Disconnect() _lIIIIIlllI.Hitbox.Connection = nil end
+ for _, _IIIlIllIll in pairs(_lIIIIIlllI.Hitbox.Adornments) do if _IIIlIllIll then _IIIlIllIll:Destroy() end
+ end
+ _lIIIIIlllI.Hitbox.Adornments = {} end
+ end
+ }) _IlIlIIlIII.Murder:Slider({ ["\084\105\116\108\101"] = "\072\105\116\098\111\120\032\115\105\122\101", ["\086\097\108\117\101"] = { ["\077\105\110"] = 0x1, ["\077\097\120"] = 0x14, ["\068\101\102\097\117\108\116"] = 0x5 }, ["\067\097\108\108\098\097\099\107"] = function (Value) _lIIIIIlllI.Hitbox.Size = Value end
+ }) _IlIlIIlIII.Murder:Colorpicker({ ["\084\105\116\108\101"] = "\072\105\116\098\111\120\032\099\111\108\111\114", ["\068\101\102\097\117\108\116"] = Color3.new(0x1, 0x0, 0x0), ["\067\097\108\108\098\097\099\107"] = function (Color) _lIIIIIlllI.Hitbox.Color = Color end
+ }) _IlIlIIlIII.Sheriff:Section({ ["\084\105\116\108\101"] = "\083\104\101\114\105\102\102", ["\073\099\111\110"] = "\104\101\097\114\116" }) _IlIlIIlIII.Sheriff:Button({ ["\084\105\116\108\101"] = "\083\104\111\111\116\032\077\117\114\100\101\114\101\114", ["\076\111\099\107\101\100"] = false, ["\067\097\108\108\098\097\099\107"] = function () loadstring(game:HttpGet("\104\116\116\112\115\058\047\047\112\097\115\116\101\102\121\046\097\112\112\047\073\101\086\083\074\083\050\101\047\114\097\119"))("\116\114\117\101") end
+ }) local _lIIlIIIIIl = false local _IIllllIlll = false local _lIlIIIIlll = nil local _lIlIlIIlII = nil local _lIIIIIllIl = nil local function _lIlllllIII() local _IllIIIlllI = nil local _llIllIIIlI = math.huge local _llIlllIIII = _IllIIlIllI.ViewportSize / 0x2 for _, Player in ipairs(Players:GetPlayers()) do if Player ~= _lllIIllIII and Player.Character and Player.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") then local _IIIlIlllll = Player.Character.HumanoidRootPart local _IllIIIIIlI, OnScreen = _IllIIlIllI:WorldToViewportPoint(_IIIlIlllll.Position) if OnScreen then local _lIIlIIlIIl = (Vector2.new(_IllIIIIIlI.X, _IllIIIIIlI.Y) - _llIlllIIII).Magnitude if _lIIlIIlIIl < _llIllIIIlI then _IllIIIlllI = Player _llIllIIIlI = _lIIlIIlIIl end
+ end
+ end
+ end
+ return _IllIIIlllI end
+ local function _IlIIIllllI() if _lIlIIIIlll then _lIlIIIIlll:Disconnect() end
+ _lIlIIIIlll = RunService.RenderStepped:Connect( function () if _lIIlIIIIIl and _IIllllIlll and _lIlIlIIlII and _lIlIlIIlII.Character and _lIlIlIIlII.Character:FindFirstChild("\072\101\097\100") then _IllIIlIllI.CFrame = CFrame.new(_IllIIlIllI.CFrame.Position, _lIlIlIIlII.Character.Head.Position) elseif _IIllllIlll and not _lIlIlIIlII then _lIlIlIIlII = _lIlllllIII() end
+ end
+ ) end
+ _IlIlIIlIII.Sheriff:Toggle({ ["\084\105\116\108\101"] = "\067\097\109\101\114\097\032\072\097\114\100\045\076\111\099\107\032\071\085\073", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (State) _lIIlIIIIIl = State if State then local _IlIIIlIllI = _lllIIllIII:WaitForChild("\080\108\097\121\101\114\071\117\105") _lIIIIIllIl = Instance.new("\083\099\114\101\101\110\071\117\105") _lIIIIIllIl.Name = "\067\117\115\116\111\109\074\117\109\112\071\117\105" _lIIIIIllIl.ResetOnSpawn = false _lIIIIIllIl.Parent = _IlIIIlIllI local _IlIIlllIIl = 0.10 local _lllIIllllI = Instance.new("\084\101\120\116\066\117\116\116\111\110") _lllIIllllI.Name = "\074\117\109\112\066\117\116\116\111\110" _lllIIllllI.Size = UDim2.new(0x0, 0x5A, 0x0, 0x5A) _lllIIllllI.AnchorPoint = Vector2.new(0x1, 0.5) _lllIIllllI.Position = UDim2.new(0x1, -0xA, _IlIIlllIIl, 0x0) _lllIIllllI.BackgroundColor3 = Color3.fromRGB(0x14, 0x14, 0x14) _lllIIllllI.BackgroundTransparency = 0.5 _lllIIllllI.Text = "" _lllIIllllI.AutoButtonColor = true _lllIIllllI.Parent = _lIIIIIllIl local _IIIlIIIlIl = Instance.new("\085\073\067\111\114\110\101\114") _IIIlIIIlIl.CornerRadius = UDim.new(0x1, 0x0) _IIIlIIIlIl.Parent = _lllIIllllI local _lIIIIIIIII = Instance.new("\070\114\097\109\101") _lIIIIIIIII.Name = "\073\110\115\101\116\083\116\114\111\107\101" _lIIIIIIIII.Size = UDim2.new(0.9, 0x0, 0.9, 0x0) _lIIIIIIIII.Position = UDim2.new(0.5, 0x0, 0.5, 0x0) _lIIIIIIIII.AnchorPoint = Vector2.new(0.5, 0.5) _lIIIIIIIII.BackgroundTransparency = 0x1 _lIIIIIIIII.Parent = _lllIIllllI local _IlIlIIIlIl = Instance.new("\085\073\067\111\114\110\101\114") _IlIlIIIlIl.CornerRadius = UDim.new(0x1, 0x0) _IlIlIIIlIl.Parent = _lIIIIIIIII local _IlllIllIIl = Instance.new("\085\073\083\116\114\111\107\101") _IlllIllIIl.Thickness = 0x2 _IlllIllIIl.Color = Color3.fromRGB(0xFF, 0xFF, 0xFF) _IlllIllIIl.Transparency = 0.5 _IlllIllIIl.ApplyStrokeMode = Enum.ApplyStrokeMode.Border _IlllIllIIl.Parent = _lIIIIIIIII local _lIllIIIlll = Instance.new("\073\109\097\103\101\076\097\098\101\108") _lIllIIIlll.Name = "\065\114\114\111\119\073\099\111\110" _lIllIIIlll.Size = UDim2.new(0.7, 0x0, 0.7, 0x0) _lIllIIIlll.Position = UDim2.new(0.5, 0x0, 0.5, 0x0) _lIllIIIlll.AnchorPoint = Vector2.new(0.5, 0.5) _lIllIIIlll.BackgroundTransparency = 0x1 _lIllIIIlll.Image = "\114\098\120\097\115\115\101\116\105\100\058\047\047\049\055\053\052\052\053\050\049\049\049\053" _lIllIIIlll.ImageColor3 = Color3.fromRGB(0xFF, 0xFF, 0xFF) _lIllIIIlll.ImageTransparency = 0.5 _lIllIIIlll.Parent = _lllIIllllI _lllIIllllI.MouseButton1Click:Connect( function () _IIllllIlll = not _IIllllIlll if _IIllllIlll then _lIlIlIIlII = _lIlllllIII() _lIllIIIlll.ImageColor3 = Color3.fromRGB(0xFF, 0x0, 0x0) _IIIlIllIll("\065\105\109\098\111\116", "\076\111\099\107\101\100\032\079\110", 0x2) if not _lIlIIIIlll then _IlIIIllllI() end
+ else _lIlIlIIlII = nil _lIllIIIlll.ImageColor3 = Color3.fromRGB(0xFF, 0xFF, 0xFF) end
+ end
+ ) else _IIllllIlll = false _lIlIlIIlII = nil if _lIIIIIllIl then _lIIIIIllIl:Destroy() _lIIIIIllIl = nil end
+ if _lIlIIIIlll then _lIlIIIIlll:Disconnect() _lIlIIIIlll = nil end
+ end
+ end
+ }) local _IIlIIlllll = _IIlIIlllll or {} _IIlIIlllll.GunAimbotArgs = nil local _IIIlIlllIl = false local _lIllIlIlIl = nil local _IIIIIIIllI = nil local _llIllIIllI = nil local function _lIIllIlIlI() if not _IIIlIlllIl or not _IIlIIlllll.GunAimbotArgs then return end
+ local _IllIIlIIIl = _lllIIllIII.Character local _IIlIIlllll = _IllIIlIIIl and _IllIIlIIIl:FindFirstChild("\071\117\110") local _IllllIlIll = _IIlIIlllll and _IIlIIlllll:FindFirstChild("\083\104\111\111\116") if _IllllIlIll then _IllllIlIll:FireServer(unpack(_IIlIIlllll.GunAimbotArgs)) end
+ end
+ _IlIlIIlIII.Sheriff:Toggle({ ["\084\105\116\108\101"] = "\071\117\110\032\065\105\109\098\111\116\032\040\065\117\116\111\045\084\097\114\103\101\116\032\077\117\114\100\101\114\101\114\041", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (State) _IIIlIlllIl = State if _lIllIlIlIl then _lIllIlIlIl:Disconnect() end
+ if _IIIIIIIllI then _IIIIIIIllI:Disconnect() end
+ if _llIllIIllI then _llIllIIllI:Disconnect() end
+ if State then _lIllIlIlIl = RunService.RenderStepped:Connect( function () local _IlllIIIlII = nil for _, Player in ipairs(Players:GetPlayers()) do if Player ~= _lllIIllIII then local _lIllllIIll = Player:FindFirstChild("\066\097\099\107\112\097\099\107") local _IIIllIlIII = Player.Character if (_lIllllIIll and _lIllllIIll:FindFirstChild("\075\110\105\102\101")) or (_IIIllIlIII and _IIIllIlIII:FindFirstChild("\075\110\105\102\101")) then _IlllIIIlII = Player break end
+ end
+ end
+ if _IlllIIIlII and _IlllIIIlII.Character and _IlllIIIlII.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") then local _IIIlIIIlII = _lllIIllIII.Character and _lllIIllIII.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") local _lIIllIIlll = _IlllIIIlII.Character.HumanoidRootPart if _IIIlIIIlII then local _lllllllIIl = _lIIllIIlll.CFrame + (_lIIllIIlll.Velocity * 0.125) _IIlIIlllll.GunAimbotArgs = { _IIIlIIIlII.CFrame, _lllllllIIl } end
+ else _IIlIIlllll.GunAimbotArgs = nil end
+ end
+ ) _IIIIIIIllI = UserInputService.InputBegan:Connect( function (Input, Processed) if not Processed and Input.UserInputType == Enum.UserInputType.MouseButton1 then _lIIllIlIlI() end
+ end
+ ) _llIllIIllI = UserInputService.TouchTap:Connect( function () _lIIllIlIlI() end
+ ) else _IIlIIlllll.GunAimbotArgs = nil end
+ end
+ }) local _IIIIIlIlII = false local _IlIIllIIlI = nil local _llIllIIllI = nil local _IlIlIlIlll = false local _lIllIIlIlI = false local function _IlIIIlIllI(_llIIlIIlII, _llllIIlIIl) _IIIlIllIll(_llIIlIIlII, _llllIIlIIl, 0x3) end
+ local function _lIlIlIIIlI() for _, Player in ipairs(Players:GetPlayers()) do if Player ~= _lllIIllIII and Player.Character then local _llIlIIIlll = Player.Backpack:FindFirstChild("\075\110\105\102\101") or Player.Character:FindFirstChild("\075\110\105\102\101") if _llIlIIIlll then return Player end
+ end
+ end
+ return nil end
+ local function _IIllIIIIll() local _IllIIlIIIl = _lllIIllIII.Character local _lIllllIIll = _lllIIllIII:FindFirstChild("\066\097\099\107\112\097\099\107") if not _IllIIlIIIl or not _lIllllIIll then return end
+ local _IIlIIlllll = _lIllllIIll:FindFirstChild("\071\117\110") or _IllIIlIIIl:FindFirstChild("\071\117\110") if _IIlIIlllll then _IIlIIlllll.Parent = _IllIIlIIIl task.wait() local _IllllIlIll = _IIlIIlllll:FindFirstChild("\083\104\111\111\116") local _IllIIllIll = _lIlIlIIIlI() if _IllllIlIll and _IllIIllIll and _IllIIllIll.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") then local _lIIllIIlll = _IllIIllIll.Character.HumanoidRootPart local _IIIlIIIlII = _IllIIlIIIl:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if _IIIlIIIlII then local _lllllllIIl = _lIIllIIlll.CFrame + (_lIIllIIlll.Velocity * 0.125) local _lIlIllIlIl = { _IIIlIIIlII.CFrame, _lllllllIIl } _IllllIlIll:FireServer(unpack(_lIlIllIlIl)) end
+ end
+ task.wait() _IIlIIlllll.Parent = _lIllllIIll end
+ end
+ local function _IlIIlllIlI() if _IlIIllIIlI then return end
+ _IlIIllIIlI = Instance.new("\083\099\114\101\101\110\071\117\105") _IlIIllIIlI.Name = "\067\117\115\116\111\109\074\117\109\112\071\117\105" _IlIIllIIlI.ResetOnSpawn = false _IlIIllIIlI.Parent = _lllIIllIII:WaitForChild("\080\108\097\121\101\114\071\117\105") local _lllIIllllI = Instance.new("\084\101\120\116\066\117\116\116\111\110") _lllIIllllI.Name = "\074\117\109\112\066\117\116\116\111\110" _lllIIllllI.Size = UDim2.new(0x0, 0x5A, 0x0, 0x5A) _lllIIllllI.BackgroundColor3 = Color3.fromRGB(0x14, 0x14, 0x14) _lllIIllllI.BackgroundTransparency = 0.5 _lllIIllllI.Text = "" _lllIIllllI.AutoButtonColor = true _lllIIllllI.Parent = _IlIIllIIlI local function _IIlIlIIIII() local _lIlIllllll = _lllIIllIII.PlayerGui:FindFirstChild("\084\111\117\099\104\071\117\105") if _lIlIllllll then local _lIIlIIllll = _lIlIllllll:FindFirstChild("\084\111\117\099\104\067\111\110\116\114\111\108\070\114\097\109\101") local _lIlIIIIllI = _lIIlIIllll and _lIIlIIllll:FindFirstChild("\074\117\109\112\066\117\116\116\111\110") if _lIlIIIIllI then _lllIIllllI.Position = UDim2.new( _lIlIIIIllI.Position.X.Scale, _lIlIIIIllI.Position.X.Offset - 0x6E, _lIlIIIIllI.Position.Y.Scale, _lIlIIIIllI.Position.Y.Offset - 0x6E ) end
+ else _lllIIllllI.Position = UDim2.new(0.85, 0x0, 0.7, 0x0) end
+ end
+ _IIlIlIIIII() local _IIIlIIIlIl = Instance.new("\085\073\067\111\114\110\101\114") _IIIlIIIlIl.CornerRadius = UDim.new(0x1, 0x0) _IIIlIIIlIl.Parent = _lllIIllllI local _lIIIIIIIII = Instance.new("\070\114\097\109\101") _lIIIIIIIII.Name = "\073\110\115\101\116\083\116\114\111\107\101" _lIIIIIIIII.Size = UDim2.new(0.9, 0x0, 0.9, 0x0) _lIIIIIIIII.Position = UDim2.new(0.5, 0x0, 0.5, 0x0) _lIIIIIIIII.AnchorPoint = Vector2.new(0.5, 0.5) _lIIIIIIIII.BackgroundTransparency = 0x1 _lIIIIIIIII.Parent = _lllIIllllI local _IlIlIIIlIl = Instance.new("\085\073\067\111\114\110\101\114") _IlIlIIIlIl.CornerRadius = UDim.new(0x1, 0x0) _IlIlIIIlIl.Parent = _lIIIIIIIII local _IlllIllIIl = Instance.new("\085\073\083\116\114\111\107\101") _IlllIllIIl.Thickness = 0x2 _IlllIllIIl.Color = Color3.fromRGB(0xFF, 0xFF, 0xFF) _IlllIllIIl.Transparency = 0.5 _IlllIllIIl.ApplyStrokeMode = Enum.ApplyStrokeMode.Border _IlllIllIIl.Parent = _lIIIIIIIII local _lIllIIIlll = Instance.new("\073\109\097\103\101\076\097\098\101\108") _lIllIIIlll.Name = "\065\114\114\111\119\073\099\111\110" _lIllIIIlll.Size = UDim2.new(0.7, 0x0, 0.7, 0x0) _lIllIIIlll.Position = UDim2.new(0.5, 0x0, 0.5, 0x0) _lIllIIIlll.AnchorPoint = Vector2.new(0.5, 0.5) _lIllIIIlll.BackgroundTransparency = 0x1 _lIllIIIlll.Image = "\114\098\120\097\115\115\101\116\105\100\058\047\047\049\051\057\054\053\048\049\048\052\056\051\052\048\055\049" _lIllIIIlll.ImageColor3 = Color3.fromRGB(0xFF, 0xFF, 0xFF) _lIllIIIlll.ImageTransparency = 0.5 _lIllIIIlll.Parent = _lllIIllllI _lllIIllllI.MouseButton1Click:Connect( function () _IIllIIIIll() end
+ ) end
+ _IlIlIIlIII.Sheriff:Toggle({ ["\084\105\116\108\101"] = "\070\108\105\099\107\032\083\104\111\116\032\071\117\105", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (State) _IIIIIlIlII = State _IlIlIlIlll = false _lIllIIlIlI = false if State then _llIllIIllI = RunService.Heartbeat:Connect( function () if not _IIIIIlIlII then return end
+ local _lIllllIIll = _lllIIllIII:FindFirstChild("\066\097\099\107\112\097\099\107") local _IllIIlIIIl = _lllIIllIII.Character local _IIlIIlllll = (_lIllllIIll and _lIllllIIll:FindFirstChild("\071\117\110")) or (_IllIIlIIIl and _IllIIlIIIl:FindFirstChild("\071\117\110")) if _IIlIIlllll then if not _IlIIllIIlI then _IlIIlllIlI() if not _IlIlIlIlll then _IlIIIlIllI("\078\069\088\086\079\082\065", "\071\117\110\032\068\101\116\101\099\116\101\100\058\032\067\111\109\098\097\116\032\066\117\116\116\111\110\032\105\115\032\110\111\119\032\118\105\115\105\098\108\101\046") _IlIlIlIlll = true _lIllIIlIlI = false end
+ end
+ else if _IlIIllIIlI then _IlIIllIIlI:Destroy() _IlIIllIIlI = nil end
+ if not _lIllIIlIlI then _IlIIIlIllI("\078\069\088\086\079\082\065", "\071\117\110\032\078\101\101\100\101\100\058\032\089\111\117\032\110\101\101\100\032\097\032\071\117\110\032\116\111\032\117\115\101\032\116\104\105\115\032\102\101\097\116\117\114\101\046") _lIllIIlIlI = true _IlIlIlIlll = false end
+ end
+ end
+ ) else if _llIllIIllI then _llIllIIllI:Disconnect() end
+ if _IlIIllIIlI then _IlIIllIIlI:Destroy() _IlIIllIIlI = nil end
+ end
+ end
+ }) _IlIlIIlIII.Sheriff:Toggle({ ["\084\105\116\108\101"] = "\077\111\098\105\108\101\032\077\117\114\100\101\114\101\114\032\066\117\116\116\111\110", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (State) _IIIIIlIlII = State if State then _IlIIllIIlI = Instance.new("\083\099\114\101\101\110\071\117\105") _IlIIllIIlI.Name = "\067\117\115\116\111\109\074\117\109\112\071\117\105" _IlIIllIIlI.ResetOnSpawn = false _IlIIllIIlI.Parent = _lllIIllIII:WaitForChild("\080\108\097\121\101\114\071\117\105") local _lllIIllllI = Instance.new("\084\101\120\116\066\117\116\116\111\110") _lllIIllllI.Name = "\074\117\109\112\066\117\116\116\111\110" _lllIIllllI.Size = UDim2.new(0x0, 0x5A, 0x0, 0x5A) _lllIIllllI.BackgroundColor3 = Color3.fromRGB(0x14, 0x14, 0x14) _lllIIllllI.BackgroundTransparency = 0.5 _lllIIllllI.Text = "" _lllIIllllI.AutoButtonColor = true _lllIIllllI.Parent = _IlIIllIIlI local function _IIlIlIIIII() local _lIlIllllll = _lllIIllIII.PlayerGui:FindFirstChild("\084\111\117\099\104\071\117\105") if _lIlIllllll then local _lIIlIIllll = _lIlIllllll:FindFirstChild("\084\111\117\099\104\067\111\110\116\114\111\108\070\114\097\109\101") local _lIlIIIIllI = _lIIlIIllll and _lIIlIIllll:FindFirstChild("\074\117\109\112\066\117\116\116\111\110") if _lIlIIIIllI then _lllIIllllI.Position = UDim2.new( _lIlIIIIllI.Position.X.Scale, _lIlIIIIllI.Position.X.Offset - 0x6E, _lIlIIIIllI.Position.Y.Scale, _lIlIIIIllI.Position.Y.Offset - 0x6E ) end
+ else _lllIIllllI.Position = UDim2.new(0.85, 0x0, 0.7, 0x0) end
+ end
+ _IIlIlIIIII() local _IIIlIIIlIl = Instance.new("\085\073\067\111\114\110\101\114") _IIIlIIIlIl.CornerRadius = UDim.new(0x1, 0x0) _IIIlIIIlIl.Parent = _lllIIllllI local _lIIIIIIIII = Instance.new("\070\114\097\109\101") _lIIIIIIIII.Name = "\073\110\115\101\116\083\116\114\111\107\101" _lIIIIIIIII.Size = UDim2.new(0.9, 0x0, 0.9, 0x0) _lIIIIIIIII.Position = UDim2.new(0.5, 0x0, 0.5, 0x0) _lIIIIIIIII.AnchorPoint = Vector2.new(0.5, 0.5) _lIIIIIIIII.BackgroundTransparency = 0x1 _lIIIIIIIII.Parent = _lllIIllllI local _IlIlIIIlIl = Instance.new("\085\073\067\111\114\110\101\114") _IlIlIIIlIl.CornerRadius = UDim.new(0x1, 0x0) _IlIlIIIlIl.Parent = _lIIIIIIIII local _IlllIllIIl = Instance.new("\085\073\083\116\114\111\107\101") _IlllIllIIl.Thickness = 0x2 _IlllIllIIl.Color = Color3.fromRGB(0xFF, 0xFF, 0xFF) _IlllIllIIl.Transparency = 0.5 _IlllIllIIl.ApplyStrokeMode = Enum.ApplyStrokeMode.Border _IlllIllIIl.Parent = _lIIIIIIIII local _lIllIIIlll = Instance.new("\073\109\097\103\101\076\097\098\101\108") _lIllIIIlll.Name = "\065\114\114\111\119\073\099\111\110" _lIllIIIlll.Size = UDim2.new(0.7, 0x0, 0.7, 0x0) _lIllIIIlll.Position = UDim2.new(0.5, 0x0, 0.5, 0x0) _lIllIIIlll.AnchorPoint = Vector2.new(0.5, 0.5) _lIllIIIlll.BackgroundTransparency = 0x1 _lIllIIIlll.Image = "\114\098\120\097\115\115\101\116\105\100\058\047\047\049\051\057\054\053\048\049\048\052\056\051\052\048\055\049" _lIllIIIlll.ImageColor3 = Color3.fromRGB(0xFF, 0xFF, 0xFF) _lIllIIIlll.ImageTransparency = 0.5 _lIllIIIlll.Parent = _lllIIllllI _lllIIllllI.MouseButton1Click:Connect( function () _IIllIIIIll() end
+ ) else if _IlIIllIIlI then _IlIIllIIlI:Destroy() _IlIIllIIlI = nil end
+ end
+ end
+ }) _IlIlIIlIII.Main:Section({ ["\084\105\116\108\101"] = "\073\110\110\111\099\101\110\116", ["\073\099\111\110"] = "\101\121\101" }) local _lIIIlIIllI = "\057\048\056\055\056\052\053\052\054\054\054\049\048\056" local _lIlIIIIlll = 0.2 local _lllllIllll = 0x0 local _IIlIIIlllI = false local _lllIIIIlIl = nil local _IIlllIllIl = nil local _llIIIllIIl = nil local _llIIIllllI = nil local function _llIlIIIIll(_IllIIlIIIl, Transparency) if _IllIIlIIIl then local _IIIIlllIII = { "\072\101\097\100", "\085\112\112\101\114\084\111\114\115\111", "\076\111\119\101\114\084\111\114\115\111", "\076\101\102\116\085\112\112\101\114\065\114\109", "\076\101\102\116\076\111\119\101\114\065\114\109", "\076\101\102\116\072\097\110\100", "\082\105\103\104\116\085\112\112\101\114\065\114\109", "\082\105\103\104\116\076\111\119\101\114\065\114\109", "\082\105\103\104\116\072\097\110\100", "\076\101\102\116\085\112\112\101\114\076\101\103", "\076\101\102\116\076\111\119\101\114\076\101\103", "\076\101\102\116\070\111\111\116", "\082\105\103\104\116\085\112\112\101\114\076\101\103", "\082\105\103\104\116\076\111\119\101\114\076\101\103", "\082\105\103\104\116\070\111\111\116" } for _, PartName in ipairs(_IIIIlllIII) do local _IIllIllIIl = _IllIIlIIIl:FindFirstChild(PartName) if _IIllIllIIl and _IIllIllIIl:IsA("\066\097\115\101\080\097\114\116") then _IIllIllIIl.Transparency = Transparency end
+ end
+ end
+ end
+ local function _llIIIIIIll(_llllIlIIIl) if _llllIlIIIl then if not (_lllIIIIlIl and _lllIIIIlIl.IsPlaying) then local _IlIIIIlllI = Instance.new("\065\110\105\109\097\116\105\111\110") _IlIIIIlllI.AnimationId = "\114\098\120\097\115\115\101\116\105\100\058\047\047" .. _lIIIlIIllI _lllIIIIlIl = _llllIlIIIl:LoadAnimation(_IlIIIIlllI) _lllIIIIlIl:Play() _lllIIIIlIl.TimePosition = _lIlIIIIlll _lllIIIIlIl:AdjustSpeed(_lllllIllll) end
+ end
+ end
+ local function _lIIIlIllII() if _lllIIIIlIl then _lllIIIIlIl:Stop() _lllIIIIlIl = nil end
+ end
+ local function _IlIllIllIl(_lllIIllllI) if _lllIIllllI then if _IIlllIllIl then _IIlllIllIl:Disconnect() end
+ _IIlllIllIl = _lllIIllllI.AnimationPlayed:Connect( function (_IIIIlllIIl) if _IIIIlllIIl.Animation.AnimationId:match("\037\100\043") ~= _lIIIlIIllI then _IIIIlllIIl:Stop() end
+ end
+ ) end
+ end
+ local function _lIIlIllIIl() if _IIlllIllIl then _IIlllIllIl:Disconnect() _IIlllIllIl = nil end
+ end
+ local function _llIIIIllII(_IllIIlIIIl) if _IllIIlIIIl then local _lllIIllllI = _IllIIlIIIl:WaitForChild("\072\117\109\097\110\111\105\100") local _llllIlIIIl if _lllIIllllI then _llllIlIIIl = _lllIIllllI:FindFirstChildOfClass("\065\110\105\109\097\116\111\114") else _llllIlIIIl = _lllIIllllI end
+ if _lllIIllllI and _llllIlIIIl then _llIlIIIIll(_IllIIlIIIl, 0.5) _IlIllIllIl(_lllIIllllI) if _llIIIllIIl then _llIIIllIIl:Disconnect() end
+ _llIIIllIIl = RunService.Heartbeat:Connect( function () if _IIlIIIlllI then _llIIIIIIll(_llllIlIIIl) end
+ end
+ ) end
+ else return end
+ end
+ local function _llIIIlIlll(_IllIIlIIIl) _lIIIlIllII() _lIIlIllIIl() _llIlIIIIll(_IllIIlIIIl, 0x0) if _llIIIllIIl then _llIIIllIIl:Disconnect() _llIIIllIIl = nil end
+ end
+ local function _llllIlIIIl(_IllIIlIIIl) if _IllIIlIIIl then if _llIIIllllI then _llIIIllllI:Disconnect() end
+ _llIIIllllI = RunService.Stepped:Connect( function () if _IllIIlIIIl then for _, Descendant in ipairs(_IllIIlIIIl:GetDescendants()) do if Descendant:IsA("\066\097\115\101\080\097\114\116") and Descendant.Name ~= "\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116" then Descendant.CanCollide = false end
+ end
+ end
+ end
+ ) end
+ end
+ local function _IllIlllIll(_IllIIlIIIl) if _llIIIllllI then _llIIIllllI:Disconnect() _llIIIllllI = nil end
+ if _IllIIlIIIl then for _, Descendant in ipairs(_IllIIlIIIl:GetDescendants()) do if Descendant:IsA("\066\097\115\101\080\097\114\116") then Descendant.CanCollide = true end
+ end
+ end
+ end
+ local function _IIIlIIIIlI(_IllIIlIIIl) _llIIIIllII(_IllIIlIIIl) _llllIlIIIl(_IllIIlIIIl) end
+ local function _IlIlIIllll(_IllIIlIIIl) _llIIIlIlll(_IllIIlIIIl) _IllIlllIll(_IllIIlIIIl) end
+ local function _IIIlllIlIl(NewCharacter) _IlIlIIllll(_lllIIllIII.Character) if _IIlIIIlllI then task.wait(0.5) _IIIlIIIIlI(NewCharacter) end
+ NewCharacter:WaitForChild("\072\117\109\097\110\111\105\100").Died:Connect( function () _IlIlIIllll(NewCharacter) end
+ ) end
+ _IlIlIIlIII.Main:Toggle({ ["\084\105\116\108\101"] = "\105\110\118\105\115\105\098\105\108\105\116\121", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (State) _IIlIIIlllI = State local _IllIIlIIIl = _lllIIllIII.Character if _IIlIIIlllI then _IIIlIIIIlI(_IllIIlIIIl) else _IlIlIIllll(_IllIIlIIIl) end
+ end
+ }) _lllIIllIII.CharacterAdded:Connect(_IIIlllIlIl) if _lllIIllIII.Character then _IIIlllIlIl(_lllIIllIII.Character) end
+ local _llIlllIIII = false _IlIlIIlIII.Main:Toggle({ ["\084\105\116\108\101"] = "\065\117\116\111\032\071\101\116\032\071\117\110", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (State) _llIlllIIII = State if State then task.spawn( function () while _llIlllIIII do local _IllIIlIIIl = Players.LocalPlayer.Character if _IllIIlIIIl and _IllIIlIIIl:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") then local _llIlllIIIl = _IllIIlIIIl.HumanoidRootPart.Position local _IllIIlIlII = nil local _IlllIlllIl = math.huge for _, Descendant in pairs(_IllIlIllll:GetDescendants()) do if Descendant.Name == "\071\117\110\068\114\111\112" and Descendant:IsA("\066\097\115\101\080\097\114\116") then local _lIIlIIlIIl = (_IllIIlIIIl.HumanoidRootPart.Position - Descendant.Position).Magnitude if _lIIlIIlIIl < _IlllIlllIl then _IllIIlIlII = Descendant _IlllIlllIl = _lIIlIIlIIl end
+ end
+ end
+ if _IllIIlIlII then _IllIIlIIIl.HumanoidRootPart.CFrame = _IllIIlIlII.CFrame task.wait(0.1) _IllIIlIIIl.HumanoidRootPart.CFrame = CFrame.new(_llIlllIIIl) end
+ end
+ task.wait(0x1) end
+ end
+ ) end
+ end
+ }) _IlIlIIlIII.Main:Button({ ["\084\105\116\108\101"] = "\071\101\116\032\083\101\099\111\110\100\032\076\105\102\101\032\040\117\110\115\116\097\098\108\101\041", ["\076\111\099\107\101\100"] = false, ["\067\097\108\108\098\097\099\107"] = function () loadstring(game:HttpGet("\104\116\116\112\115\058\047\047\112\097\115\116\101\102\121\046\097\112\112\047\070\072\108\051\054\090\103\049\047\114\097\119"))("\116\114\117\101") end
+ }) _IlIlIIlIII.Main:Section({ ["\084\105\116\108\101"] = "\070\108\121", ["\073\099\111\110"] = "\117\116\101\110\115\105\108\115" }) local _IIllIIIIIl = 0x32 local _llIIIIlIll = false local _lIlIlIllII = false local _lIIIlIlllI = nil local _IllIllllll = nil local _IllIIlIllI = nil local _IIlIIIIlII = { ["\102"] = 0x0, ["\098"] = 0x0, ["\108"] = 0x0, ["\114"] = 0x0 } local function _lIlIlIIIll(AnimationId, TimePosition, Speed) pcall( function () if _lllIIllIII.Character then _lllIIllIII.Character.Animate.Disabled = true local _lllIIllllI = _lllIIllIII.Character:FindFirstChildOfClass("\072\117\109\097\110\111\105\100") if _lllIIllllI then for _, Track in ipairs(_lllIIllllI:GetPlayingAnimationTracks()) do Track:Stop(0x0) end
+ local _IlIIIIlllI = Instance.new("\065\110\105\109\097\116\105\111\110") _IlIIIIlllI.AnimationId = "\114\098\120\097\115\115\101\116\105\100\058\047\047" .. AnimationId local _IIIIlllIIl = _lllIIllllI:LoadAnimation(_IlIIIIlllI) _IIIIlllIIl:Play(0.1) _IIIIlllIIl.TimePosition = TimePosition _IIIIlllIIl:AdjustSpeed(Speed) end
+ else return end
+ end
+ ) end
+ local function _llllIlIlII() pcall( function () if _lllIIllIII.Character then local _lllIIllllI = _lllIIllIII.Character:FindFirstChildOfClass("\072\117\109\097\110\111\105\100") if _lllIIllllI then for _, Track in ipairs(_lllIIllllI:GetPlayingAnimationTracks()) do Track:Stop(0.1) end
+ _lllIIllIII.Character.Animate.Disabled = false end
+ else return end
+ end
+ ) end
+ local _llIIIIIlII = Instance.new("\083\099\114\101\101\110\071\117\105") _llIIIIIlII.Name = "\070\108\121\080\097\100\071\117\105\095\071\101\109\105\110\105" _llIIIIIlII.Parent = game.CoreGui _llIIIIIlII.ZIndexBehavior = Enum.ZIndexBehavior.Sibling _llIIIIIlII.Enabled = false local _IIIIllIlll = Instance.new("\073\109\097\103\101\066\117\116\116\111\110") _IIIIllIlll.Name = "\070\108\121\095\080\097\100" _IIIIllIlll.Parent = _llIIIIIlII _IIIIllIlll.BackgroundTransparency = 0x1 _IIIIllIlll.Position = UDim2.new(0.1, 0x0, 0.6, 0x0) _IIIIllIlll.Size = UDim2.new(0x0, 0x64, 0x0, 0x64) _IIIIllIlll.ZIndex = 0x2 _IIIIllIlll.Image = "\114\098\120\097\115\115\101\116\105\100\058\047\047\054\055\054\052\052\051\050\050\057\051" _IIIIllIlll.ImageRectOffset = Vector2.new(0x2C9, 0x13B) _IIIIllIlll.ImageRectSize = Vector2.new(0x4B, 0x4B) local _lIlIlIIIll = Instance.new("\084\101\120\116\066\117\116\116\111\110") _lIlIlIIIll.Parent = _IIIIllIlll _lIlIlIIIll.BackgroundTransparency = 0x1 _lIlIlIIIll.Size = UDim2.new(0x0, 0x1E, 0x0, 0x28) _lIlIlIIIll.Position = UDim2.new(0x0, 0x0, 0x0, 0x1E) _lIlIlIIIll.Text = "" local _lIIlllIIIl = Instance.new("\084\101\120\116\066\117\116\116\111\110") _lIIlllIIIl.Parent = _IIIIllIlll _lIIlllIIIl.BackgroundTransparency = 0x1 _lIIlllIIIl.Size = UDim2.new(0x0, 0x1E, 0x0, 0x28) _lIIlllIIIl.Position = UDim2.new(0x0, 0x46, 0x0, 0x1E) _lIIlllIIIl.Text = "" local _llllIIllII = Instance.new("\084\101\120\116\066\117\116\116\111\110") _llllIIllII.Parent = _IIIIllIlll _llllIIllII.BackgroundTransparency = 0x1 _llllIIllII.Size = UDim2.new(0x0, 0x28, 0x0, 0x1E) _llllIIllII.Position = UDim2.new(0x0, 0x1E, 0x0, 0x0) _llllIIllII.Text = "" local _lIIllIlIll = Instance.new("\084\101\120\116\066\117\116\116\111\110") _lIIllIlIll.Parent = _IIIIllIlll _lIIllIlIll.BackgroundTransparency = 0x1 _lIIllIlIll.Size = UDim2.new(0x0, 0x28, 0x0, 0x1E) _lIIllIlIll.Position = UDim2.new(0x0, 0x1E, 0x0, 0x46) _lIIllIlIll.Text = "" _llllIIllII.MouseButton1Down:Connect( function () if typeof(keypress) == "\102\117\110\099\116\105\111\110" then keypress("\048\120\053\055") end
+ end
+ ) _llllIIllII.MouseButton1Up:Connect( function () if typeof(keyrelease) == "\102\117\110\099\116\105\111\110" then keyrelease("\048\120\053\055") end
+ end
+ ) _lIIllIlIll.MouseButton1Down:Connect( function () if typeof(keypress) == "\102\117\110\099\116\105\111\110" then keypress("\048\120\053\051") end
+ end
+ ) _lIIllIlIll.MouseButton1Up:Connect( function () if typeof(keyrelease) == "\102\117\110\099\116\105\111\110" then keyrelease("\048\120\053\051") end
+ end
+ ) _lIlIlIIIll.MouseButton1Down:Connect( function () if typeof(keypress) == "\102\117\110\099\116\105\111\110" then keypress("\048\120\052\049") end
+ end
+ ) _lIlIlIIIll.MouseButton1Up:Connect( function () if typeof(keyrelease) == "\102\117\110\099\116\105\111\110" then keyrelease("\048\120\052\049") end
+ end
+ ) _lIIlllIIIl.MouseButton1Down:Connect( function () if typeof(keypress) == "\102\117\110\099\116\105\111\110" then keypress("\048\120\052\052") end
+ end
+ ) _lIIlllIIIl.MouseButton1Up:Connect( function () if typeof(keyrelease) == "\102\117\110\099\116\105\111\110" then keyrelease("\048\120\052\052") end
+ end
+ ) local function _lIIIlIIlll(_IllIIlIIIl) if _IllIIlIIIl and _IllIIlIIIl:FindFirstChild("\085\112\112\101\114\084\111\114\115\111") then local _lIlIlIlIll = _IllIIlIIIl.UpperTorso local _lllIIllllI = _IllIIlIIIl:FindFirstChildOfClass("\072\117\109\097\110\111\105\100") if _lllIIllllI then for _, Child in pairs(_lIlIlIlIll:GetChildren()) do if Child.Name == "\071\101\109\105\110\105\070\108\121\077\111\118\101\114" then Child:Destroy() end
+ end
+ local _llIIIIllII = Instance.new("\066\111\100\121\071\121\114\111", _lIlIlIlIll) _llIIIIllII.Name = "\071\101\109\105\110\105\070\108\121\077\111\118\101\114" _llIIIIllII.P = 0x4E20 _llIIIIllII.maxTorque = Vector3.new(math.huge, math.huge, math.huge) _llIIIIllII.cframe = _lIlIlIlIll.CFrame local _IIllIIlIII = Instance.new("\066\111\100\121\086\101\108\111\099\105\116\121", _lIlIlIlIll) _IIllIIlIII.Name = "\071\101\109\105\110\105\070\108\121\077\111\118\101\114" _IIllIIlIII.velocity = Vector3.new(0x0, 0.1, 0x0) _IIllIIlIII.maxForce = Vector3.new(math.huge, math.huge, math.huge) _lIlIlIIIll(0x27E9FF6F8, 0x4, 0x0) while true do task.wait() pcall( function () if _IllIIlIIIl.Parent and _lllIIllllI:GetState() ~= Enum.HumanoidStateType.Dead then _lllIIllllI.PlatformStand = true local _lIlIlIlIlI = _IllIlIllll.CurrentCamera local _IIIlIllIII = Vector3.new(_IIlIIIIlII.l + _IIlIIIIlII.r, 0x0, _IIlIIIIlII.f + _IIlIIIIlII.b) local _IlIllllIIl = _lIlIlIlIlI.CFrame:VectorToWorldSpace(_IIIlIllIII).Unit if _IIIlIllIII.Magnitude <= 0x0 then _IIllIIlIII.Velocity = Vector3.new(0x0, 0.1, 0x0) else _IIllIIlIII.Velocity = _IlIllllIIl * _IIllIIIIIl end
+ local _lIIllIIIIl = math.rad(-0x4B) * -(_IIlIIIIlII.f + _IIlIIIIlII.b) local _IlIlllIIII = math.rad(0x1E) * -(_IIlIIIIlII.l + _IIlIIIIlII.r) _llIIIIllII.CFrame = _lIlIlIlIlI.CFrame * CFrame.Angles(_lIIllIIIIl, 0x0, _IlIlllIIII) else _llIIIIlIll = false end
+ end
+ ) if not (_llIIIIlIll and _lllIIllllI) then break end
+ if _lllIIllllI:GetState() == Enum.HumanoidStateType.Dead then break end
+ end
+ pcall( function () _llIIIIllII:Destroy() _IIllIIlIII:Destroy() _lllIIllllI.PlatformStand = false _llllIlIlII() end
+ ) end
+ else return end
+ end
+ function updateMobilePadVisibility() local _IllllIIIll = _llIIIIlIll and _lIlIlIllII if _IllllIIIll then _IllllIIIll = UserInputService.TouchEnabled end
+ _llIIIIIlII.Enabled = _IllllIIIll end
+ _IlIlIIlIII.Main:Input({ ["\084\105\116\108\101"] = "\070\108\121\032\083\112\101\101\100", ["\080\108\097\099\101\104\111\108\100\101\114"] = tostring(_IIllIIIIIl), ["\067\097\108\108\098\097\099\107"] = function (Text) local _lllIllIlII = tonumber(Text) if _lllIllIlII and 0x0 < _lllIllIlII then _IIllIIIIIl = _lllIllIlII _IIIlIllIll("\078\069\088\086\079\082\065\032\070\108\121", "\083\112\101\101\100\032\115\101\116\032\116\111\058\032" .. _IIllIIIIIl, 0x2, "\114\098\120\097\115\115\101\116\105\100\058\047\047\049\051\050\049\053\049\051\054\049\055\056\054\056\048\051") else _IIIlIllIll("\078\069\088\086\079\082\065\032\070\108\121", "\073\110\118\097\108\105\100\032\115\112\101\101\100\046\032\080\108\101\097\115\101\032\101\110\116\101\114\032\097\032\110\117\109\098\101\114\032\103\114\101\097\116\101\114\032\116\104\097\110\032\048\046", 0x3, "\114\098\120\097\115\115\101\116\105\100\058\047\047\049\051\050\049\053\049\051\054\049\055\056\054\056\048\051") end
+ end
+ }) _IlIlIIlIII.Main:Toggle({ ["\084\105\116\108\101"] = "\077\111\098\105\108\101\032\070\108\121\032\080\097\110\101\108", ["\086\097\108\117\101"] = _lIlIlIllII, ["\067\097\108\108\098\097\099\107"] = function (State) _lIlIlIllII = State updateMobilePadVisibility() end
+ }) _IlIlIIlIII.Main:Toggle({ ["\084\105\116\108\101"] = "\070\108\121", ["\086\097\108\117\101"] = _llIIIIlIll, ["\067\097\108\108\098\097\099\107"] = function (State) _llIIIIlIll = State if _llIIIIlIll then _lIIIlIlllI = UserInputService.InputBegan:Connect( function (Input, GameProcessed) if not GameProcessed then if Input.UserInputType == Enum.UserInputType.Keyboard then local _lIlllllIlI = Input.KeyCode.Name:lower() if _lIlllllIlI == "\119" then _IIlIIIIlII.f = -0x1 _lIlIlIIIll(0x27E9D6136, 4.65, 0x0) elseif _lIlllllIlI == "\115" then _IIlIIIIlII.b = 0x1 _lIlIlIIIll(0x25CDB7ED6, 4.11, 0x0) elseif _lIlllllIlI == "\097" then _IIlIIIIlII.l = -0x1 _lIlIlIIIll(0x25CDB7ED6, 3.55, 0x0) elseif _lIlllllIlI == "\100" then _IIlIIIIlII.r = 0x1 _lIlIlIIIll(0x25CDB7ED6, 4.81, 0x0) end
+ end
+ end
+ end
+ ) _IllIllllll = UserInputService.InputEnded:Connect( function (Input) if Input.UserInputType == Enum.UserInputType.Keyboard then local _lIlllllIlI = Input.KeyCode.Name:lower() if _lIlllllIlI == "\119" then _IIlIIIIlII.f = 0x0 _lIlIlIIIll(0x27E9FF6F8, 0x4, 0x0) elseif _lIlllllIlI == "\115" then _IIlIIIIlII.b = 0x0 _lIlIlIIIll(0x27E9FF6F8, 0x4, 0x0) elseif _lIlllllIlI == "\097" then _IIlIIIIlII.l = 0x0 _lIlIlIIIll(0x27E9FF6F8, 0x4, 0x0) elseif _lIlllllIlI == "\100" then _IIlIIIIlII.r = 0x0 _lIlIlIIIll(0x27E9FF6F8, 0x4, 0x0) end
+ end
+ end
+ ) _IllIIlIllI = _lllIIllIII.CharacterAdded:Connect( function (NewCharacter) task.wait(0.5) if _llIIIIlIll then task.spawn(_lIIIlIIlll, NewCharacter) end
+ end
+ ) if _lllIIllIII.Character then task.spawn(_lIIIlIIlll, _lllIIllIII.Character) end
+ else if _lIIIlIlllI then _lIIIlIlllI:Disconnect() _lIIIlIlllI = nil end
+ if _IllIllllll then _IllIllllll:Disconnect() _IllIllllll = nil end
+ if _IllIIlIllI then _IllIIlIllI:Disconnect() _IllIIlIllI = nil end
+ _IIlIIIIlII = { ["\102"] = 0x0, ["\098"] = 0x0, ["\108"] = 0x0, ["\114"] = 0x0 } if _lllIIllIII.Character then for _, Child in pairs(_lllIIllIII.Character.UpperTorso:GetChildren()) do if Child.Name == "\071\101\109\105\110\105\070\108\121\077\111\118\101\114" then Child:Destroy() end
+ end
+ _llllIlIlII() end
+ end
+ updateMobilePadVisibility() end
+ }) _IlIlIIlIII.Main:Section({ ["\084\105\116\108\101"] = "\077\111\118\101\109\101\110\116", ["\073\099\111\110"] = "\115\101\116\116\105\110\103\115" }) local _IllIlIIIll = false local _IlIIIlIlll = 0x9 local _lIlIllIlII = nil local _IIIlIlllII = nil _lllIIllIII.CharacterAdded:Connect( function (newCharacter) _IIIlIlllII = newCharacter _lIlIllIlII = _IIIlIlllII:WaitForChild("\072\117\109\097\110\111\105\100") end
+ ) if _lllIIllIII.Character then _IIIlIlllII = _lllIIllIII.Character _lIlIllIlII = _IIIlIlllII:FindFirstChild("\072\117\109\097\110\111\105\100") end
+ local function _llIIIlIlll(State) _IllIlIIIll = State getgenv().WalkspeedBypass = _IllIlIIIll if State then task.spawn( function () while getgenv().WalkspeedBypass and (_IIIlIlllII and _IIIlIlllII.Parent) do local _lllIIllllI = _IIIlIlllII:FindFirstChildOfClass("\072\117\109\097\110\111\105\100") if _lllIIllllI and _lllIIllllI.MoveDirection.Magnitude > 0x0 then _IIIlIlllII:TranslateBy(_lllIIllllI.MoveDirection * _IlIIIlIlll * RunService.Heartbeat:Wait() * 0x7) else task.wait() end
+ end
+ end
+ ) end
+ end
+ _IlIlIIlIII.Main:Toggle({ ["\084\105\116\108\101"] = "\074\117\109\112", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (State) getgenv().JumpPowerBypass = State if State then task.spawn( function () while getgenv().JumpPowerBypass do if _lIlIllIlII and _lIlIllIlII:GetState() == Enum.HumanoidStateType.Jumping then _IIIlIlllII.HumanoidRootPart.CFrame = _IIIlIlllII.HumanoidRootPart.CFrame * CFrame.new(0x0, jumpValue, 0x0) end
+ task.wait() end
+ end
+ ) end
+ end
+ }) _IlIlIIlIII.Main:Slider({ ["\084\105\116\108\101"] = "\074\117\109\112\032\066\111\111\115\116\032\086\097\108\117\101", ["\115\116\101\112"] = 0x1, ["\086\097\108\117\101"] = { ["\077\105\110"] = 0x1, ["\077\097\120"] = 0x3E8, ["\068\101\102\097\117\108\116"] = 0xC8 }, ["\067\097\108\108\098\097\099\107"] = function (Value) jumpValue = Value end
+ }) end
+ do _IlIlIIlIII.Misc:Section({ ["\084\105\116\108\101"] = "\080\108\097\121\101\114", ["\073\099\111\110"] = "\115\116\097\114" }) _IlIlIIlIII.Misc:Button({ ["\084\105\116\108\101"] = "\083\101\114\118\101\114\072\111\112", ["\076\111\099\107\101\100"] = false, ["\067\097\108\108\098\097\099\107"] = function () _IIIlIllIll("\083\101\114\118\101\114\072\111\112", "\066\117\115\099\097\110\100\111\032\115\101\114\118\105\100\111\114\046\046\046", 0x3, nil) task.spawn( function () local TeleportService = game:GetService("\084\101\108\101\112\111\114\116\083\101\114\118\105\099\101") local _lIIIllllll for _, host in ipairs({ "\104\116\116\112\115\058\047\047\103\097\109\101\115\046\114\111\098\108\111\120\046\099\111\109", "\104\116\116\112\115\058\047\047\103\097\109\101\115\046\114\111\112\114\111\120\121\046\099\111\109" }) do local _lIlllIlIlI, res = pcall( function () return HttpService:JSONDecode(game:HttpGet(host .. "\047\118\049\047\103\097\109\101\115\047" .. game.PlaceId .. "\047\115\101\114\118\101\114\115\047\080\117\098\108\105\099\063\115\111\114\116\079\114\100\101\114\061\068\101\115\099\038\108\105\109\105\116\061\049\048\048\038\101\120\099\108\117\100\101\070\117\108\108\071\097\109\101\115\061\116\114\117\101")) end
+ ) if _lIlllIlIlI and type(res) == "\116\097\098\108\101" and type(res.data) == "\116\097\098\108\101" then _lIIIllllll = res.data break end
+ end
+ local _lIlIIIlllI = {} for _, _IllIIIIlIl in ipairs(_lIIIllllll or {}) do if _IllIIIIlIl.id ~= game.JobId and _IllIIIIlIl.playing and _IllIIIIlIl.maxPlayers and _IllIIIIlIl.playing < _IllIIIIlIl.maxPlayers then table.insert(_lIlIIIlllI, _IllIIIIlIl) end
+ end
+ if #_lIlIIIlllI > 0x0 then local _llIllIIIII = _lIlIIIlllI[math.random(0x1, #_lIlIIIlllI)] _IIIlIllIll("\083\101\114\118\101\114\072\111\112", "\069\110\116\114\097\110\100\111\032\097\032\111\116\114\111\032\115\101\114\118\105\100\111\114\032\040" .. _llIllIIIII.playing .. "\047" .. _llIllIIIII.maxPlayers .. "\041", 0x3, nil) local _lIlllIlIlI = pcall( function () TeleportService:TeleportToPlaceInstance(game.PlaceId, _llIllIIIII.id, _lllIIllIII) end
+ ) if _lIlllIlIlI then return end
+ end
+ _IIIlIllIll("\083\101\114\118\101\114\072\111\112", "\078\111\032\101\110\099\111\110\116\114\233\032\108\105\115\116\097\032\100\101\032\115\101\114\118\105\100\111\114\101\115\044\032\101\110\116\114\097\110\100\111\032\097\032\117\110\111\032\097\108\101\097\116\111\114\105\111\046\046\046", 0x3, nil) pcall( function () TeleportService:Teleport(game.PlaceId, _lllIIllIII) end
+ ) end
+ ) end
+ }) _IlIlIIlIII.Misc:Button({ ["\084\105\116\108\101"] = "\082\101\106\111\105\110", ["\076\111\099\107\101\100"] = false, ["\067\097\108\108\098\097\099\107"] = function () game:GetService("\084\101\108\101\112\111\114\116\083\101\114\118\105\099\101"):Teleport(game.PlaceId) end
+ }) _IlIlIIlIII.Misc:Button({ ["\084\105\116\108\101"] = "\082\101\115\101\116", ["\076\111\099\107\101\100"] = false, ["\067\097\108\108\098\097\099\107"] = function () loadstring(game:HttpGet("\104\116\116\112\115\058\047\047\112\097\115\116\101\102\121\046\097\112\112\047\089\080\118\056\120\114\089\078\047\114\097\119"))() end
+ }) _IlIlIIlIII.Misc:Button({ ["\084\105\116\108\101"] = "\070\105\120\099\097\109", ["\076\111\099\107\101\100"] = false, ["\067\097\108\108\098\097\099\107"] = function () loadstring(game:HttpGet("\104\116\116\112\115\058\047\047\112\097\115\116\101\102\121\046\097\112\112\047\073\114\118\110\067\097\070\050\047\114\097\119"))() end
+ }) _IlIlIIlIII.Misc:Section({ ["\084\105\116\108\101"] = "\084\111\111\108\115", ["\073\099\111\110"] = "\115\119\111\114\100" }) _IlIlIIlIII.Misc:Button({ ["\084\105\116\108\101"] = "\084\101\108\101\112\111\114\116\032\084\111\111\108", ["\076\111\099\107\101\100"] = false, ["\067\097\108\108\098\097\099\107"] = function () loadstring(game:HttpGet("\104\116\116\112\115\058\047\047\112\097\115\116\101\102\121\046\097\112\112\047\090\076\112\088\076\065\101\070\047\114\097\119"))() end
+ }) _IlIlIIlIII.Misc:Button({ ["\084\105\116\108\101"] = "\074\101\114\107\032\079\102\102\032\084\111\111\108", ["\076\111\099\107\101\100"] = false, ["\067\097\108\108\098\097\099\107"] = function () loadstring(game:HttpGet("\104\116\116\112\115\058\047\047\112\097\115\116\101\102\121\046\097\112\112\047\076\099\067\054\090\114\104\078\047\114\097\119"))() end
+ }) end
+ do _IlIlIIlIII.ESP:Section({ ["\084\105\116\108\101"] = "\069\083\080", ["\073\099\111\110"] = "\112\097\099\107\097\103\101" }) do local _IllIllIlll = { MasterEnabled = false, ChamsTransparency = 0.5, ShowLines = false, ShowTexts = true, ShowHighlight = true, ShowMurderer = true, ShowSheriff = true, ShowInnocent = true, ShowGun = true, } local _llIllIIIll = { Murder = Color3.fromRGB(0xFF, 0x0, 0x0), Sheriff = Color3.fromRGB(0x0, 0x96, 0xFF), Innocent = Color3.fromRGB(0x0, 0xFF, 0x64), DroppedGun = Color3.fromRGB(0xFF, 0xFF, 0x0), } local _lIIllllllI = {} local _lIIlIlIlIl = {} local _lIlIIlIlII = {} local _IlllllIlIl = {} local _IIIIlIlIII = {Box = {}, Text = {}, Line = {}} local function _IIIIIIIllI(kind) local _lIIIllIIIl = _IIIIlIlIII[kind] if #_lIIIllIIIl > 0x0 then local _lIllIIIIlI = table.remove(_lIIIllIIIl) _lIllIIIIlI.Visible = false return _lIllIIIIlI end
+ local _IIlIIIIIII = {Box = "\083\113\117\097\114\101", Text = "\084\101\120\116", Line = "\076\105\110\101"} return Drawing.new(_IIlIIIIIII[kind]) end
+ local function _IlllIlIIlI(kind, _lIllIIIIlI) if not _lIllIIIIlI then return end
+ _lIllIIIIlI.Visible = false table.insert(_IIIIlIlIII[kind], _lIllIIIIlI) end
+ local function _llllIIlllI(_lIIllllllI) if _lIIllllllI and _lIIllllllI.Highlight then pcall( function () _lIIllllllI.Highlight:Destroy() end
+ ) _lIIllllllI.Highlight = nil end
+ end
+ local function _IIIlIllllI(_lIIllllllI) if not _lIIllllllI then return end
+ _IlllIlIIlI("\066\111\120", _lIIllllllI.Box) _IlllIlIIlI("\084\101\120\116", _lIIllllllI.Text) _IlllIlIIlI("\076\105\110\101", _lIIllllllI.Tracer) _lIIllllllI.Box = nil _lIIllllllI.Text = nil _lIIllllllI.Tracer = nil _llllIIlllI(_lIIllllllI) end
+ local function _IllllIIIll() local _IllIIllIII = _IIIIIIIllI("\066\111\120") _IllIIllIII.Thickness = 1.8; _IllIIllIII.Filled = false; _IllIIllIII.Transparency = 0x1 local _llllIIlIIl = _IIIIIIIllI("\084\101\120\116") _llllIIlIIl.Size = 0x12; _llllIIlIIl.Center = true; _llllIIlIIl.Outline = true; _llllIIlIIl.Font = 0x2 local _llllIllIIl = _IIIIIIIllI("\076\105\110\101") _llllIllIIl.Thickness = 4.5; _llllIllIIl.Transparency = 0.85 return {Box = _IllIIllIII, Text = _llllIIlIIl, Tracer = _llllIllIIl, Highlight = nil} end
+ local function _IlIIllIIIl(_llIIIlIlIl) local _IIIllIlIII = _llIIIlIlIl.Character local _IlIIIlIIII = _llIIIlIlIl:FindFirstChild("\066\097\099\107\112\097\099\107") local function _llllIlIllI(loc) if not loc then return nil end
+ for _, item in ipairs(loc:GetChildren()) do if item:IsA("\084\111\111\108") then local _IlIIIIllIl = item.Name:lower() if _IlIIIIllIl:find("\107\110\105\102\101") or _IlIIIIllIl:find("\115\119\111\114\100") or _IlIIIIllIl:find("\109\117\114\100\101\114") or item:FindFirstChild("\075\110\105\102\101") then return "\077\117\114\100\101\114" end
+ if _IlIIIIllIl:find("\103\117\110") or _IlIIIIllIl:find("\114\101\118\111\108\118\101\114") or _IlIIIIllIl:find("\115\104\101\114\105\102\102") or item:FindFirstChild("\071\117\110") then return "\083\104\101\114\105\102\102" end
+ end
+ end
+ end
+ return _llllIlIllI(_IIIllIlIII) or _llllIlIllI(_IlIIIlIIII) or "\073\110\110\111\099\101\110\116" end
+ local function _IlllIIIlll(_llIIIlIlIl) local _IIIIlllIII = _llIIIlIlIl.Character if not _IIIIlllIII then return false end
+ local _IIlIIlIIIl = _IIIIlllIII:FindFirstChildOfClass("\072\117\109\097\110\111\105\100") if not _IIlIIlIIIl then return false end
+ return _IIlIIlIIIl.NameDisplayDistance == 0x0 end
+ local function _IIlIIlIlIl(_llIIIlIlIl, _lIIllllllI, _lIIlllIIII, color) if _lIlIIlIlII[_llIIIlIlIl] == _lIIlllIIII and _lIIllllllI.Highlight then _lIIllllllI.Highlight.FillTransparency = _IllIllIlll.ChamsTransparency return end
+ _lIlIIlIlII[_llIIIlIlIl] = _lIIlllIIII _llllIIlllI(_lIIllllllI) local _IIIIlllIII = _llIIIlIlIl.Character if not _IIIIlllIII then return end
+ local _llIlIIIlll = Instance.new("\072\105\103\104\108\105\103\104\116") _llIlIIIlll.FillColor = color; _llIlIIIlll.OutlineColor = color _llIlIIIlll.FillTransparency = _IllIllIlll.ChamsTransparency _llIlIIIlll.OutlineTransparency = 0.2 _llIlIIIlll.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop _llIlIIIlll.Adornee = _IIIIlllIII; _llIlIIIlll.Parent = _IIIIlllIII _lIIllllllI.Highlight = _llIlIIIlll end
+ local function _llIlIIllII(gun, _lIIllllllI) if _lIIllllllI.Highlight then _lIIllllllI.Highlight.FillTransparency = _IllIllIlll.ChamsTransparency return end
+ local _llIlIIIlll = Instance.new("\072\105\103\104\108\105\103\104\116") _llIlIIIlll.FillColor = _llIllIIIll.DroppedGun; _llIlIIIlll.OutlineColor = _llIllIIIll.DroppedGun _llIlIIIlll.FillTransparency = _IllIllIlll.ChamsTransparency _llIlIIIlll.OutlineTransparency = 0.2 _llIlIIIlll.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop _llIlIIIlll.Adornee = gun; _llIlIIIlll.Parent = gun _lIIllllllI.Highlight = _llIlIIIlll end
+ local function _IIlllllIll(_IIIllllIlI) _IlllllIlIl[_IIIllllIlI] = nil if _lIIlIlIlIl[_IIIllllIlI] then _IIIlIllllI(_lIIlIlIlIl[_IIIllllIlI]) _lIIlIlIlIl[_IIIllllIlI] = nil end
+ end
+ local function _llIIllllll() for _, e in pairs(_lIIllllllI) do _IIIlIllllI(e) end
+ for _, e in pairs(_lIIlIlIlIl) do _IIIlIllllI(e) end
+ table.clear(_lIIllllllI) table.clear(_lIIlIlIlIl) table.clear(_lIlIIlIlII) end
+ for _, _lIllllIIIl in ipairs(_IllIlIllll:GetDescendants()) do if _lIllllIIIl.Name == "\071\117\110\068\114\111\112" and _lIllllIIIl:IsA("\066\097\115\101\080\097\114\116") then _IlllllIlIl[_lIllllIIIl] = true end
+ end
+ _IllIlIllll.DescendantAdded:Connect( function (_lIllIIIIlI) if _lIllIIIIlI.Name == "\071\117\110\068\114\111\112" and _lIllIIIIlI:IsA("\066\097\115\101\080\097\114\116") then _IlllllIlIl[_lIllIIIIlI] = true end
+ end
+ ) _IllIlIllll.DescendantRemoving:Connect( function (_lIllIIIIlI) if _lIllIIIIlI.Name == "\071\117\110\068\114\111\112" and _lIllIIIIlI:IsA("\066\097\115\101\080\097\114\116") then _IIlllllIll(_lIllIIIIlI) end
+ end
+ ) Players.PlayerRemoving:Connect( function (P) if _lIIllllllI[P] then _IIIlIllllI(_lIIllllllI[P]) _lIIllllllI[P] = nil end
+ _lIlIIlIlII[P] = nil end
+ ) for _, P in ipairs(Players:GetPlayers()) do P.CharacterRemoving:Connect( function () if _lIIllllllI[P] then _llllIIlllI(_lIIllllllI[P]) end
+ _lIlIIlIlII[P] = nil end
+ ) end
+ Players.PlayerAdded:Connect( function (P) P.CharacterRemoving:Connect( function () if _lIIllllllI[P] then _llllIIlllI(_lIIllllllI[P]) end
+ _lIlIIlIlII[P] = nil end
+ ) end
+ ) local function _IllIlIIIII() if not _IllIllIlll.MasterEnabled then return end
+ local _IlllIIIIlI = Vector2.new(_IllIIlIllI.ViewportSize.X / 0x2, _IllIIlIllI.ViewportSize.Y / 0x2) for _, P in ipairs(Players:GetPlayers()) do if P == _lllIIllIII then continue end
+ local _IIIllIlIII = P.Character local _lIllIIIIlI = _IIIllIlIII and _IIIllIlIII:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") local _IIllIIlIII = _IIIllIlIII and _IIIllIlIII:FindFirstChildOfClass("\072\117\109\097\110\111\105\100") local _lIIIIllIII = _IIllIIlIII and _IIllIIlIII.Health > 0x0 if not _IIIllIlIII or not _lIllIIIIlI or not _lIIIIllIII or not _IlllIIIlll(P) then if _lIIllllllI[P] then _IIIlIllllI(_lIIllllllI[P]) _lIIllllllI[P] = nil _lIlIIlIlII[P] = nil end
+ continue end
+ local _lIIllIIIII = _IlIIllIIIl(P) local _lIlIIlIIII = (_lIIllIIIII == "\077\117\114\100\101\114" and _IllIllIlll.ShowMurderer) or (_lIIllIIIII == "\083\104\101\114\105\102\102" and _IllIllIlll.ShowSheriff) or (_lIIllIIIII == "\073\110\110\111\099\101\110\116" and _IllIllIlll.ShowInnocent) if not _lIlIIlIIII then if _lIIllllllI[P] then _IIIlIllllI(_lIIllllllI[P]) _lIIllllllI[P] = nil _lIlIIlIlII[P] = nil end
+ continue end
+ if not _lIIllllllI[P] then _lIIllllllI[P] = _IllllIIIll() end
+ local _lIIllllllI = _lIIllllllI[P] local _IIIlIIIIII, OnScreen = _IllIIlIllI:WorldToViewportPoint(_lIllIIIIlI.Position) if OnScreen then local _lIIIllllIl = _llIllIIIll[_lIIllIIIII] if _IllIllIlll.ShowHighlight then _IIlIIlIlIl(P, _lIIllllllI, _lIIllIIIII, _lIIIllllIl) else _llllIIlllI(_lIIllllllI) _lIlIIlIlII[P] = nil end
+ _lIIllllllI.Box.Visible = true _lIIllllllI.Box.Color = _lIIIllllIl _lIIllllllI.Box.Position = Vector2.new(_IIIlIIIIII.X - 0x14, _IIIlIIIIII.Y - 0x1E) _lIIllllllI.Box.Size = Vector2.new(0x28, 0x3C) if _IllIllIlll.ShowTexts then _lIIllllllI.Text.Visible = true _lIIllllllI.Text.Text = "\091"..Role:upper().."\093\032"..P.Name _lIIllllllI.Text.Color = _lIIIllllIl _lIIllllllI.Text.Position = Vector2.new(_IIIlIIIIII.X, _IIIlIIIIII.Y - 0x32) else _lIIllllllI.Text.Visible = false end
+ if _IllIllIlll.ShowLines then _lIIllllllI.Tracer.Visible = true _lIIllllllI.Tracer.From = _IlllIIIIlI _lIIllllllI.Tracer.To = Vector2.new(_IIIlIIIIII.X, _IIIlIIIIII.Y) _lIIllllllI.Tracer.Color = _lIIIllllIl else _lIIllllllI.Tracer.Visible = false end
+ else _lIIllllllI.Box.Visible = false _lIIllllllI.Text.Visible = false _lIIllllllI.Tracer.Visible = false end
+ end
+ for P in pairs(_lIIllllllI) do if not P.Parent then _IIIlIllllI(_lIIllllllI[P]) _lIIllllllI[P] = nil _lIlIIlIlII[P] = nil end
+ end
+ if _IllIllIlll.ShowGun then for gun in pairs(_IlllllIlIl) do if not gun.Parent or not gun:IsDescendantOf(_IllIlIllll) then _IIlllllIll(gun) continue end
+ if not _lIIlIlIlIl[gun] then _lIIlIlIlIl[gun] = _IllllIIIll() end
+ local _lIIllllllI = _lIIlIlIlIl[gun] local _IllIIIIIlI, OnScreen = _IllIIlIllI:WorldToViewportPoint(gun.Position) local _lIIIllllIl = _llIllIIIll.DroppedGun local _lIllIIIIlI = not _IllIllIlll.ShowLines and not _IllIllIlll.ShowTexts if _IllIllIlll.ShowHighlight or _lIllIIIIlI then _llIlIIllII(gun, _lIIllllllI) else _llllIIlllI(_lIIllllllI) end
+ if OnScreen then _lIIllllllI.Box.Visible = true _lIIllllllI.Box.Color = _lIIIllllIl _lIIllllllI.Box.Position = Vector2.new(_IllIIIIIlI.X - 0xA, _IllIIIIIlI.Y - 0xA) _lIIllllllI.Box.Size = Vector2.new(0x14, 0x14) if _IllIllIlll.ShowTexts then _lIIllllllI.Text.Visible = true _lIIllllllI.Text.Text = "\091\032\071\085\078\032\093" _lIIllllllI.Text.Color = _lIIIllllIl _lIIllllllI.Text.Position = Vector2.new(_IllIIIIIlI.X, _IllIIIIIlI.Y - 0x1C) else _lIIllllllI.Text.Visible = false end
+ if _IllIllIlll.ShowLines then _lIIllllllI.Tracer.Visible = true _lIIllllllI.Tracer.From = _IlllIIIIlI _lIIllllllI.Tracer.To = Vector2.new(_IllIIIIIlI.X, _IllIIIIIlI.Y) _lIIllllllI.Tracer.Color = _lIIIllllIl else _lIIllllllI.Tracer.Visible = false end
+ else _lIIllllllI.Box.Visible = false _lIIllllllI.Text.Visible = false _lIIllllllI.Tracer.Visible = false end
+ end
+ else for gun, _lIIllllllI in pairs(_lIIlIlIlIl) do _IIIlIllllI(_lIIllllllI) _lIIlIlIlIl[gun] = nil end
+ end
+ end
+ _IlIlIIlIII.ESP:Toggle({ ["\084\105\116\108\101"] = "\077\097\115\116\101\114\032\069\083\080\032\083\119\105\116\099\104", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (S) _IllIllIlll.MasterEnabled = S if not S then _llIIllllll() end
+ end
+ , }) _IlIlIIlIII.ESP:Dropdown({ ["\084\105\116\108\101"] = "\069\083\080\032\077\111\100\101", ["\068\101\115\099"] = "\067\104\111\111\115\101\032\119\104\105\099\104\032\118\105\115\117\097\108\032\101\108\101\109\101\110\116\115\032\116\111\032\100\105\115\112\108\097\121", ["\086\097\108\117\101\115"] = {"\076\105\110\101\115", "\084\101\120\116\115", "\072\105\103\104\108\105\103\104\116"}, ["\086\097\108\117\101"] = {"\076\105\110\101\115", "\084\101\120\116\115", "\072\105\103\104\108\105\103\104\116"}, ["\077\117\108\116\105"] = true, ["\065\108\108\111\119\078\111\110\101"] = true, ["\067\097\108\108\098\097\099\107"] = function (Selected) _IllIllIlll.ShowLines = false _IllIllIlll.ShowTexts = false _IllIllIlll.ShowHighlight = false for _, _lIllllIIIl in pairs(Selected) do if _lIllllIIIl == "\076\105\110\101\115" then _IllIllIlll.ShowLines = false end
+ if _lIllllIIIl == "\084\101\120\116\115" then _IllIllIlll.ShowTexts = true end
+ if _lIllllIIIl == "\072\105\103\104\108\105\103\104\116" then _IllIllIlll.ShowHighlight = true end
+ end
+ if not _IllIllIlll.ShowHighlight then for _, e in pairs(_lIIllllllI) do _llllIIlllI(e) end
+ for _, e in pairs(_lIIlIlIlIl) do _llllIIlllI(e) end
+ table.clear(_lIlIIlIlII) end
+ end
+ , }) _IlIlIIlIII.ESP:Dropdown({ ["\084\105\116\108\101"] = "\069\083\080\032\084\097\114\103\101\116", ["\068\101\115\099"] = "\067\104\111\111\115\101\032\119\104\105\099\104\032\114\111\108\101\115\032\097\110\100\032\111\098\106\101\099\116\115\032\116\111\032\115\104\111\119", ["\086\097\108\117\101\115"] = {"\077\117\114\100\101\114\101\114", "\083\104\101\114\105\102\102", "\073\110\110\111\099\101\110\116", "\071\117\110\032\068\114\111\112\112\101\100"}, ["\086\097\108\117\101"] = {"\077\117\114\100\101\114\101\114", "\083\104\101\114\105\102\102", "\073\110\110\111\099\101\110\116", "\071\117\110\032\068\114\111\112\112\101\100"}, ["\077\117\108\116\105"] = true, ["\065\108\108\111\119\078\111\110\101"] = true, ["\067\097\108\108\098\097\099\107"] = function (Selected) _IllIllIlll.ShowMurderer = false _IllIllIlll.ShowSheriff = false _IllIllIlll.ShowInnocent = false _IllIllIlll.ShowGun = false for _, _lIllllIIIl in pairs(Selected) do if _lIllllIIIl == "\077\117\114\100\101\114\101\114" then _IllIllIlll.ShowMurderer = true end
+ if _lIllllIIIl == "\083\104\101\114\105\102\102" then _IllIllIlll.ShowSheriff = true end
+ if _lIllllIIIl == "\073\110\110\111\099\101\110\116" then _IllIllIlll.ShowInnocent = true end
+ if _lIllllIIIl == "\071\117\110\032\068\114\111\112\112\101\100" then _IllIllIlll.ShowGun = true end
+ end
+ if not _IllIllIlll.ShowGun then for gun, _lIIllllllI in pairs(_lIIlIlIlIl) do _IIIlIllllI(_lIIllllllI) _lIIlIlIlIl[gun] = nil end
+ end
+ end
+ , }) _IlIlIIlIII.ESP:Slider({ ["\084\105\116\108\101"] = "\067\104\097\109\115\032\079\112\097\099\105\116\121", ["\068\101\115\099"] = "\070\105\108\108\032\116\114\097\110\115\112\097\114\101\110\099\121\032\111\102\032\097\108\108\032\104\105\103\104\108\105\103\104\116\115", ["\086\097\108\117\101"] = {["\077\105\110"] = 0x0, ["\077\097\120"] = 0x1, ["\068\101\102\097\117\108\116"] = 0.5}, ["\067\097\108\108\098\097\099\107"] = function (V) _IllIllIlll.ChamsTransparency = V for _, e in pairs(_lIIllllllI) do if e.Highlight then e.Highlight.FillTransparency = V end
+ end
+ for _, e in pairs(_lIIlIlIlIl) do if e.Highlight then e.Highlight.FillTransparency = V end
+ end
+ end
+ , }) RunService.Heartbeat:Connect( function () if _IllIllIlll.MasterEnabled then pcall(_IllIlIIIII) end
+ end
+ ) end
+ _IlIlIIlIII.ESP:Section({ ["\084\105\116\108\101"] = "\069\120\112\111\115\101\032\082\111\108\101\115", ["\073\099\111\110"] = "\105\110\102\111" }) local function _llIllIllll(Message) if _lIlIIlIIlI and _lIlIIlIIlI:FindFirstChild("\067\104\097\116\073\110\112\117\116\066\097\114\067\111\110\102\105\103\117\114\097\116\105\111\110") then local _llIIllIlIl = _lIlIIlIIlI:FindFirstChild("\084\101\120\116\067\104\097\110\110\101\108\115") if _llIIllIlIl and _llIIllIlIl:FindFirstChild("\082\066\088\071\101\110\101\114\097\108") then _llIIllIlIl.RBXGeneral:SendAsync(Message) end
+ else local _lIlllIIIlI = ReplicatedStorage:FindFirstChild("\068\101\102\097\117\108\116\067\104\097\116\083\121\115\116\101\109\067\104\097\116\069\118\101\110\116\115") if _lIlllIIIlI then _lIlllIIIlI.SayMessageRequest:FireServer(Message, "\065\108\108") end
+ end
+ end
+ local function _llIIllIIll(WeaponName, RoleName) for _, Player in pairs(Players:GetPlayers()) do local _IllIIlIIIl = Player.Character local _lIllllIIll = Player.Backpack if _IllIIlIIIl and _IllIIlIIIl:FindFirstChild(WeaponName) or _lIllllIIll and _lIllllIIll:FindFirstChild(WeaponName) then _llIllIllll(RoleName .. "\058\032" .. Player.Name) return true end
+ end
+ return false end
+ local function _lllIIIlIII(Title, WeaponName, RoleName) local _lIlIllIIIl = nil _IlIlIIlIII.ESP:Toggle({ ["\084\105\116\108\101"] = Title, ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (State) if State then _lIlIllIIIl = RunService.Heartbeat:Connect( function () if _llIIllIIll(WeaponName, RoleName) and _lIlIllIIIl then _lIlIllIIIl:Disconnect() _lIlIllIIIl = nil end
+ end
+ ) elseif _lIlIllIIIl then _lIlIllIIIl:Disconnect() _lIlIllIIIl = nil end
+ end
+ }) end
+ _IlIlIIlIII.ESP:Button({ ["\084\105\116\108\101"] = "\069\120\112\111\115\101\032\077\117\114\100\101\114\101\114", ["\067\097\108\108\098\097\099\107"] = function () _llIIllIIll("\075\110\105\102\101", "\077\117\114\100\101\114\101\114") end
+ }) _IlIlIIlIII.ESP:Button({ ["\084\105\116\108\101"] = "\069\120\112\111\115\101\032\083\104\101\114\105\102\102", ["\067\097\108\108\098\097\099\107"] = function () _llIIllIIll("\071\117\110", "\083\104\101\114\105\102\102") end
+ }) _lllIIIlIII("\065\117\116\111\032\069\120\112\111\115\101\032\077\117\114\100\101\114\101\114", "\075\110\105\102\101", "\077\117\114\100\101\114\101\114") _lllIIIlIII("\065\117\116\111\032\069\120\112\111\115\101\032\083\104\101\114\105\102\102", "\071\117\110", "\083\104\101\114\105\102\102") _IlIlIIlIII.ESP:Section({ ["\084\105\116\108\101"] = "\078\111\116\105\102\121", ["\073\099\111\110"] = "\097\108\101\114\116\045\099\105\114\099\108\101" }) local function _lIIlllIIlI(Message) _IIIlIllIll("\078\069\088\086\079\082\065", Message, 0x5, "\114\098\120\097\115\115\101\116\105\100\058\047\047\049\051\050\049\053\049\051\054\049\055\056\054\056\048\051") end
+ local function _lllIllllll(WeaponName, RoleName) for _, Player in pairs(Players:GetPlayers()) do if Player.Character and Player.Character:FindFirstChild(WeaponName) or Player.Backpack and Player.Backpack:FindFirstChild(WeaponName) then _lIIlllIIlI(RoleName .. "\058\032" .. Player.Name) return true end
+ end
+ return false end
+ local function _IIIllIlIlI(Title, WeaponName, RoleName) local _IllIlllIll = nil _IlIlIIlIII.ESP:Toggle({ ["\084\105\116\108\101"] = Title, ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (State) if State then _IllIlllIll = RunService.Heartbeat:Connect( function () if _lllIllllll(WeaponName, RoleName) and _IllIlllIll then _IllIlllIll:Disconnect() _IllIlllIll = nil end
+ end
+ ) elseif _IllIlllIll then _IllIlllIll:Disconnect() _IllIlllIll = nil end
+ end
+ }) end
+ _IlIlIIlIII.ESP:Button({ ["\084\105\116\108\101"] = "\078\111\116\105\102\121\032\077\117\114\100\101\114\101\114", ["\067\097\108\108\098\097\099\107"] = function () _lllIllllll("\075\110\105\102\101", "\077\117\114\100\101\114\101\114") end
+ }) _IlIlIIlIII.ESP:Button({ ["\084\105\116\108\101"] = "\078\111\116\105\102\121\032\083\104\101\114\105\102\102", ["\067\097\108\108\098\097\099\107"] = function () _lllIllllll("\071\117\110", "\083\104\101\114\105\102\102") end
+ }) _IIIllIlIlI("\065\117\116\111\032\078\111\116\105\102\121\032\077\117\114\100\101\114\101\114", "\075\110\105\102\101", "\077\117\114\100\101\114\101\114") _IIIllIlIlI("\065\117\116\111\032\078\111\116\105\102\121\032\083\104\101\114\105\102\102", "\071\117\110", "\083\104\101\114\105\102\102") _IlIlIIlIII.ESP:Section({ ["\084\105\116\108\101"] = "\065\117\116\111\032\071\117\110", ["\073\099\111\110"] = "\099\114\111\115\115\104\097\105\114" }) local function _IIllllIlII() local _IIIIlllIII = _lllIIllIII.Character local _lIlIlIlIIl = _lllIIllIII:FindFirstChild("\066\097\099\107\112\097\099\107") if not _IIIIlllIII or not _lIlIlIlIIl then return false end
+ return (_IIIIlllIII:FindFirstChild("\071\117\110") ~= nil) or (_lIlIlIlIIl:FindFirstChild("\071\117\110") ~= nil) end
+ local function _IIllIlllll() local _IIIlIlllII = _lllIIllIII.Character if not _IIIlIlllII then return false end
+ if _IIllllIlII() then return false end
+ local _lllIIllIll = _IIIlIlllII:FindFirstChild("\076\101\102\116\070\111\111\116") or _IIIlIlllII:FindFirstChild("\076\101\102\116\032\076\101\103") or _IIIlIlllII:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if not _lllIIllIll then return false end
+ for _, _lIllllIIIl in ipairs(workspace:GetDescendants()) do if _lIllllIIIl.Name == "\071\117\110\068\114\111\112" and _lIllllIIIl:IsA("\066\097\115\101\080\097\114\116") then firetouchinterest(_lllIIllIll, _lIllllIIIl, 0x0) task.wait() firetouchinterest(_lllIIllIll, _lIllllIIIl, 0x1) return true end
+ end
+ return false end
+ local _lllllIIIlI = false local _IIIIIlllIl = false local _IlIllIllII = nil local _IIIIIlIlll = 0x0 local function _lllIlIllII() if _IIllIlllll() then _IIIlIllIll("\065\117\116\111\032\071\117\110", "\071\117\110\032\097\099\113\117\105\114\101\100\032\097\117\116\111\109\097\116\105\099\097\108\108\121\033", 0x4, "\114\098\120\097\115\115\101\116\105\100\058\047\047\049\051\050\049\053\049\051\054\049\055\056\054\056\048\051") return end
+ _IlIllIllII = _IllIlIllll.DescendantAdded:Connect( function (_lIllIIIIlI) if not _lllllIIIlI then return end
+ if _lIllIIIIlI.Name ~= "\071\117\110\068\114\111\112" or not _lIllIIIIlI:IsA("\066\097\115\101\080\097\114\116") then return end
+ if _IIllllIlII() then return end
+ task.wait(0.05) local _IIIlIlllII = _lllIIllIII.Character if not _IIIlIlllII then return end
+ local _lllIIllIll = _IIIlIlllII:FindFirstChild("\076\101\102\116\070\111\111\116") or _IIIlIlllII:FindFirstChild("\076\101\102\116\032\076\101\103") or _IIIlIlllII:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if not _lllIIllIll then return end
+ firetouchinterest(_lllIIllIll, _lIllIIIIlI, 0x0) task.wait() firetouchinterest(_lllIIllIll, _lIllIIIIlI, 0x1) _IIIlIllIll("\065\117\116\111\032\071\117\110", "\071\117\110\032\097\099\113\117\105\114\101\100\032\097\117\116\111\109\097\116\105\099\097\108\108\121\033", 0x4, "\114\098\120\097\115\115\101\116\105\100\058\047\047\049\051\050\049\053\049\051\054\049\055\056\054\056\048\051") end
+ ) end
+ local function _IlIlIllIIl() if _IlIllIllII then _IlIllIllII:Disconnect() _IlIllIllII = nil end
+ end
+ _IlIlIIlIII.ESP:Toggle({ ["\084\105\116\108\101"] = "\065\117\116\111\032\071\101\116\032\071\117\110\032\040\103\114\097\098\115\032\119\104\101\110\032\115\112\097\119\110\101\100\041", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (State) _lllllIIIlI = State if State then _lllIlIllII() _IIIlIllIll("\065\117\116\111\032\071\117\110", "\069\110\097\098\108\101\100\032\045\032\119\105\108\108\032\103\114\097\098\032\103\117\110\032\119\104\101\110\032\105\116\032\100\114\111\112\115", 0x3, "\099\104\101\099\107") else _IlIlIllIIl() _IIIlIllIll("\065\117\116\111\032\071\117\110", "\068\105\115\097\098\108\101\100", 0x3, "\120") end
+ end
+ }) _lllIIllIII.CharacterAdded:Connect( function () if _lllllIIIlI then _IlIlIllIIl() task.wait(0.5) _lllIlIllII() end
+ end
+ ) local _IlllllllIl = nil local function _IIllIIllIl() for _, _lIllllIIIl in ipairs(workspace:GetDescendants()) do if _lIllllIIIl.Name == "\071\117\110\068\114\111\112" and _lIllllIIIl:IsA("\066\097\115\101\080\097\114\116") then local _IlllllIIlI = os.clock() if _IlllllIIlI - _IIIIIlIlll > 0xA then _IIIIIlIlll = _IlllllIIlI _IIIlIllIll("\071\117\110\032\065\118\097\105\108\097\098\108\101\033", "\065\032\103\117\110\032\104\097\115\032\100\114\111\112\112\101\100\032\045\032\103\111\032\103\101\116\032\105\116\033", 0x5, "\114\098\120\097\115\115\101\116\105\100\058\047\047\049\051\050\049\053\049\051\054\049\055\056\054\056\048\051") end
+ break end
+ end
+ _IlllllllIl = _IllIlIllll.DescendantAdded:Connect( function (_lIllIIIIlI) if not _IIIIIlllIl then return end
+ if _lIllIIIIlI.Name ~= "\071\117\110\068\114\111\112" or not _lIllIIIIlI:IsA("\066\097\115\101\080\097\114\116") then return end
+ local _IlllllIIlI = os.clock() if _IlllllIIlI - _IIIIIlIlll > 0xA then _IIIIIlIlll = _IlllllIIlI _IIIlIllIll("\071\117\110\032\065\118\097\105\108\097\098\108\101\033", "\065\032\103\117\110\032\104\097\115\032\100\114\111\112\112\101\100\032\045\032\103\111\032\103\101\116\032\105\116\033", 0x5, "\114\098\120\097\115\115\101\116\105\100\058\047\047\049\051\050\049\053\049\051\054\049\055\056\054\056\048\051") end
+ end
+ ) end
+ local function _lIllIlIIII() if _IlllllllIl then _IlllllllIl:Disconnect() _IlllllllIl = nil end
+ end
+ _IlIlIIlIII.ESP:Toggle({ ["\084\105\116\108\101"] = "\078\111\116\105\102\121\032\087\104\101\110\032\071\117\110\032\065\118\097\105\108\097\098\108\101", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (State) _IIIIIlllIl = State if State then _IIllIIllIl() _IIIlIllIll("\071\117\110\032\078\111\116\105\102\105\101\114", "\089\111\117\039\108\108\032\098\101\032\110\111\116\105\102\105\101\100\032\119\104\101\110\032\097\032\103\117\110\032\100\114\111\112\115", 0x3, "\098\101\108\108") else _lIllIlIIII() _IIIlIllIll("\071\117\110\032\078\111\116\105\102\105\101\114", "\068\105\115\097\098\108\101\100", 0x3, "\098\101\108\108\045\111\102\102") end
+ end
+ }) _IlIlIIlIII.ESP:Section({ ["\084\105\116\108\101"] = "\083\112\101\099\116\097\116\101", ["\073\099\111\110"] = "\101\121\101" }) local function _IllIllIIII() for _, Player in pairs(Players:GetPlayers()) do if Player ~= _lllIIllIII and Player.Character and (Player.Backpack:FindFirstChild("\075\110\105\102\101") or Player.Character:FindFirstChild("\075\110\105\102\101")) then return Player.Character end
+ end
+ return nil end
+ _IlIlIIlIII.ESP:Button({ ["\084\105\116\108\101"] = "\083\112\101\099\116\097\116\101\032\077\117\114\100\101\114\101\114", ["\076\111\099\107\101\100"] = false, ["\067\097\108\108\098\097\099\107"] = function () local _IIlIlIlIlI = _IllIllIIII() if _IIlIlIlIlI and _IIlIlIlIlI:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") then _IllIIlIllI.CameraSubject = _IIlIlIlIlI:FindFirstChild("\072\117\109\097\110\111\105\100") else _IIIlIllIll("\078\069\088\086\079\082\065", "\077\117\114\100\101\114\032\078\111\116\032\070\111\117\110\100\033", 0x1) end
+ end
+ }) local function _lIllIllIlI() for _, Player in pairs(Players:GetPlayers()) do if Player ~= _lllIIllIII and Player.Character and (Player.Backpack:FindFirstChild("\071\117\110") or Player.Character:FindFirstChild("\071\117\110")) then return Player.Character end
+ end
+ return nil end
+ _IlIlIIlIII.ESP:Button({ ["\084\105\116\108\101"] = "\083\112\101\099\116\097\116\101\032\083\104\101\114\105\102\102", ["\076\111\099\107\101\100"] = false, ["\067\097\108\108\098\097\099\107"] = function () local _llIllIlIll = _lIllIllIlI() if _llIllIlIll and _llIllIlIll:FindFirstChild("\072\117\109\097\110\111\105\100") then _IllIIlIllI.CameraSubject = _llIllIlIll:FindFirstChild("\072\117\109\097\110\111\105\100") else _IIIlIllIll("\078\069\088\086\079\082\065", "\083\104\101\114\105\102\102\032\078\111\116\032\070\111\117\110\100", 0xA) end
+ end
+ }) _IlIlIIlIII.ESP:Button({ ["\084\105\116\108\101"] = "\083\112\101\099\116\097\116\101\032\082\097\110\100\111\109", ["\076\111\099\107\101\100"] = false, ["\067\097\108\108\098\097\099\107"] = function () local _lIIlllIIII = Players:GetPlayers() if #_lIIlllIIII <= 0x1 then _IIIlIllIll("\078\069\088\086\079\082\065", "\084\104\101\114\101\032\109\117\115\116\032\098\101\032\097\116\032\108\101\097\115\116\032\050\032\112\101\111\112\108\101\032\111\110\032\116\104\101\032\115\101\114\118\101\114", 0x1) else local _llIlIIIlIl repeat _llIlIIIlIl = _lIIlllIIII[math.random(0x1, #_lIIlllIIII)] until _llIlIIIlIl ~= _lllIIllIII and _llIlIIIlIl.Character and _llIlIIIlIl.Character:FindFirstChild("\072\117\109\097\110\111\105\100") _IllIIlIllI.CameraSubject = _llIlIIIlIl.Character:FindFirstChild("\072\117\109\097\110\111\105\100") end
+ end
+ }) _IlIlIIlIII.ESP:Button({ ["\084\105\116\108\101"] = "\083\116\111\112\032\083\112\101\099\116\097\116\105\110\103", ["\076\111\099\107\101\100"] = false, ["\067\097\108\108\098\097\099\107"] = function () if _lllIIllIII.Character and _lllIIllIII.Character:FindFirstChild("\072\117\109\097\110\111\105\100") then _IllIIlIllI.CameraSubject = _lllIIllIII.Character:FindFirstChild("\072\117\109\097\110\111\105\100") end
+ end
+ }) end
+ do end
+ do _IlIlIIlIII.Place:Button({ ["\084\105\116\108\101"] = "\084\101\108\101\112\111\114\116\032\084\111\032\083\104\101\114\105\102\102", ["\067\097\108\108\098\097\099\107"] = function () loadstring(game:HttpGet("\104\116\116\112\115\058\047\047\112\097\115\116\101\102\121\046\097\112\112\047\054\050\090\057\086\082\086\114\047\114\097\119"))("\116\114\117\101") end
+ }) _IlIlIIlIII.Place:Button({ ["\084\105\116\108\101"] = "\084\101\108\101\112\111\114\116\032\084\111\032\077\117\114\100\101\114\101\114", ["\067\097\108\108\098\097\099\107"] = function () loadstring(game:HttpGet("\104\116\116\112\115\058\047\047\112\097\115\116\101\102\121\046\097\112\112\047\073\114\082\104\111\105\100\100\047\114\097\119"))("\116\114\117\101") end
+ }) local _llIlIIllII = false local _IllIIlIIll = nil _IlIlIIlIII.Place:Toggle({ ["\084\105\116\108\101"] = "\076\111\111\112\032\084\101\108\101\112\111\114\116\032\069\118\101\114\121\111\110\101", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (State) _llIlIIllII = State if State then if _lllIIllIII.Character and _lllIIllIII.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") then _IllIIlIIll = _lllIIllIII.Character.HumanoidRootPart.CFrame end
+ startTeleporting() elseif _IllIIlIIll and _lllIIllIII.Character and _lllIIllIII.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") then _lllIIllIII.Character.HumanoidRootPart.CFrame = _IllIIlIIll end
+ end
+ }) function startTeleporting() task.spawn( function () while _llIlIIllII do for _, Player in ipairs(Players:GetPlayers()) do if Player ~= _lllIIllIII and Player.Character and (Player.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") and _lllIIllIII.Character and _lllIIllIII.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116")) then _lllIIllIII.Character.HumanoidRootPart.CFrame = Player.Character.HumanoidRootPart.CFrame task.wait(0.1) end
+ end
+ task.wait(0.1) end
+ end
+ ) end
+ _lllIIllIII.CharacterAdded:Connect( function () if _llIlIIllII then startTeleporting() end
+ end
+ ) _IlIlIIlIII.Place:Button({ ["\084\105\116\108\101"] = "\084\101\108\101\112\111\114\116\032\084\111\032\076\111\098\098\121", ["\067\097\108\108\098\097\099\107"] = function () _lllIIllIII.Character.HumanoidRootPart.CFrame = CFrame.new(-108.5, 0x8E, 0.6) end
+ }) _IlIlIIlIII.Place:Button({ ["\084\105\116\108\101"] = "\084\101\108\101\112\111\114\116\032\084\111\032\077\097\112", ["\067\097\108\108\098\097\099\107"] = function () loadstring(game:HttpGet("\104\116\116\112\115\058\047\047\112\097\115\116\101\102\121\046\097\112\112\047\108\118\090\115\055\117\103\118\047\114\097\119"))("\116\114\117\101") end
+ }) end
+ do local function _lIIlIIllII(targetPlayer) if not targetPlayer or not targetPlayer.Character then return end
+ local _IlllllIIIl = targetPlayer.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") local _IIIlIIlIll = _lllIIllIII.Character and _lllIIllIII.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if _IlllllIIIl and _IIIlIIlIll then getgenv().OldPos = _IIIlIIlIll.CFrame local _lIllllllll = CFrame.new(_IlllllIIIl.Position, _IIIlIIlIll.Position).LookVector * 0x64 _IlllllIIIl.Velocity = _lIllllllll end
+ end
+ _IlIlIIlIII.Fling:Button({ ["\084\105\116\108\101"] = "\070\108\105\110\103\032\083\104\101\114\105\102\102", ["\067\097\108\108\098\097\099\107"] = function () local _IlllIIIlII = nil for _, Player in pairs(Players:GetPlayers()) do if Player ~= _lllIIllIII and Player.Character then local _lIllllIIll = Player:FindFirstChild("\066\097\099\107\112\097\099\107") if _lIllllIIll and _lIllllIIll:FindFirstChild("\071\117\110") then _IlllIIIlII = Player break end
+ end
+ end
+ if _IlllIIIlII then _lIIlIIllII(_IlllIIIlII) else _IIIlIllIll("\078\069\088\086\079\082\065", "\083\104\101\114\105\102\102\032\078\111\116\032\102\111\117\110\100\033", 0x1) end
+ end
+ }) _IlIlIIlIII.Fling:Button({ ["\084\105\116\108\101"] = "\070\108\105\110\103\032\077\117\114\100\101\114\101\114", ["\067\097\108\108\098\097\099\107"] = function () local _IlllIIIlII = nil for _, Player in pairs(Players:GetPlayers()) do if Player ~= _lllIIllIII and Player.Character then local _lIllllIIll = Player:FindFirstChild("\066\097\099\107\112\097\099\107") if _lIllllIIll and _lIllllIIll:FindFirstChild("\075\110\105\102\101") then _IlllIIIlII = Player break end
+ end
+ end
+ if _IlllIIIlII then _lIIlIIllII(_IlllIIIlII) else _IIIlIllIll("\078\069\088\086\079\082\065", "\077\117\114\100\101\114\101\114\032\078\111\116\032\070\111\117\110\100", 0x1) end
+ end
+ }) _IlIlIIlIII.Fling:Button({ ["\084\105\116\108\101"] = "\070\105\120\032\102\108\105\110\103\032\116\101\108\101\112\111\114\116\032\098\117\103", ["\067\097\108\108\098\097\099\107"] = function () local _IIIlIlllll = _lllIIllIII.Character if _IIIlIlllll then _IIIlIlllll = _IIIlIlllll:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") end
+ if _IIIlIlllll then if getgenv().OldPos then _IIIlIlllll.CFrame = getgenv().OldPos _IIIlIllIll("\078\069\088\086\079\082\065", "\084\101\108\101\112\111\114\116\032\098\117\103\032\102\105\120\101\100\033", 0x5) else _IIIlIllIll("\078\069\088\086\079\082\065", "\068\105\100\110\039\116\032\102\105\110\100\032\097\110\121\032\116\101\108\101\112\111\114\116\032\098\117\103\063", 0x5) end
+ end
+ end
+ }) local _IIlIlllIlI = nil local _IIIIlIIlll = nil local _IIIlIllIIl = nil local _IIlIlllllI = nil local _lllIlIIIII = nil local _IlIIlIIIIl = {} local _lIllIIllll = false local _llIlIIIIII = _IllIIlIllI.CameraSubject local _lIlIIlIllI = { ["\116\101\108\101\112\111\114\116"] = false, ["\102\108\105\110\103"] = false, ["\118\105\101\119"] = false, ["\097\105\109\076\111\099\107\067\097\109"] = false, ["\097\105\109\076\111\099\107\067\104\097\114"] = false, ["\111\114\098\105\116"] = false, ["\110\111\116\105\102\121\079\110\068\101\097\116\104"] = false } local function _lllIIlIlll(Title, Text, Icon, Duration) _IIIlIllIll(Title or "\078\069\088\086\079\082\065", Text or "", Duration or 0x5, Icon or "\114\098\120\097\115\115\101\116\105\100\058\047\047\049\051\050\049\053\049\051\054\049\055\056\054\056\048\051") end
+ local function _lIlllIlllI(Player) if Player then Player = Player.Character end
+ if Player then Player = Player:FindFirstChild("\072\101\097\100") end
+ if Player then _IllIIlIllI.CFrame = CFrame.new(_IllIIlIllI.CFrame.Position, Player.Position) end
+ end
+ local function _lIIlIlIllI(Player) local _IIlIIIlIII = _lllIIllIII.Character if _IIlIIIlIII then _IIlIIIlIII = _IIlIIIlIII:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") end
+ if Player then Player = Player.Character end
+ if Player then Player = Player:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") end
+ if _IIlIIIlIII and Player then _IIlIIIlIII.CFrame = CFrame.new(_IIlIIIlIII.Position, Player.Position) end
+ end
+ local function _lIllllIIII() if _IIIIlIIlll then _IIIIlIIlll:Disconnect() _IIIIlIIlll = nil end
+ if _lIlIIlIllI.notifyOnDeath and _IIlIlllIlI then local _IllIIlIIIl = _IIlIlllIlI.Character or _IIlIlllIlI.CharacterAdded:Wait() if _IllIIlIIIl then _IllIIlIIIl = _IllIIlIIIl:FindFirstChildOfClass("\072\117\109\097\110\111\105\100") end
+ if _IllIIlIIIl then _IIIIlIIlll = _IllIIlIIIl.Died:Connect( function () _lllIIlIlll("\078\069\088\086\079\082\065", _IIlIlllIlI.DisplayName .. "\032\068\105\101\100") end
+ ) end
+ end
+ end
+ local function _IIlllIIIIl(PlayerName) if _IIIIlIIlll then _IIIIlIIlll:Disconnect() _IIIIlIIlll = nil end
+ _IIlIlllIlI = nil if not PlayerName or PlayerName == "" then _lllIIlIlll("\078\069\088\086\079\082\065", "\078\111\032\079\110\101\032\083\101\108\101\099\116\101\100") return end
+ local _IIlllIIIlI = string.lower(PlayerName) local _IIIIlIIlIl = nil for _, Player in ipairs(Players:GetPlayers()) do if string.find(string.lower(Player.Name), _IIlllIIIlI, 0x1, true) or string.find(string.lower(Player.DisplayName), _IIlllIIIlI, 0x1, true) then _IIIIlIIlIl = Player break end
+ end
+ if _IIIIlIIlIl then _IIlIlllIlI = _IIIIlIIlIl _lllIIlIlll("\078\069\088\086\079\082\065", "\083\101\108\101\099\116\101\100\058\032" .. _IIIIlIIlIl.DisplayName, "\104\116\116\112\115\058\047\047\119\119\119\046\114\111\098\108\111\120\046\099\111\109\047\104\101\097\100\115\104\111\116\045\116\104\117\109\098\110\097\105\108\047\105\109\097\103\101\063\117\115\101\114\073\100\061" .. _IIIIlIIlIl.UserId .. "\038\119\105\100\116\104\061\052\050\048\038\104\101\105\103\104\116\061\052\050\048\038\102\111\114\109\097\116\061\112\110\103", 0x5) _lIllllIIII() else _lllIIlIlll("\078\069\088\086\079\082\065", "\080\108\097\121\101\114\032\078\111\116\032\070\111\117\110\100\046\046\046") end
+ end
+ function createEspForPlayer(Player) local _lIIlIIlllI = Player.Character if _lIIlIIlllI then _lIIlIIlllI = Player.Character:FindFirstChild("\072\101\097\100") end
+ if _lIIlIIlllI then local _IIIIIIlIII = Instance.new("\066\105\108\108\098\111\097\114\100\071\117\105") _IIIIIIlIII.Name = "\069\083\080\095\066\105\108\108\098\111\097\114\100" _IIIIIIlIII.Size = UDim2.new(0x0, 0xC8, 0x0, 0x32) _IIIIIIlIII.Adornee = _lIIlIIlllI _IIIIIIlIII.AlwaysOnTop = true local _IllIlIIllI = Instance.new("\070\114\097\109\101") _IllIlIIllI.Size = UDim2.new(0x1, 0x0, 0x1, 0x0) _IllIlIIllI.BackgroundColor3 = Color3.new(0.8, 0x0, 0x0) _IllIlIIllI.BackgroundTransparency = 0.6 _IllIlIIllI.Parent = _IIIIIIlIII local _IIlllIlIll = Instance.new("\085\073\067\111\114\110\101\114") _IIlllIlIll.CornerRadius = UDim.new(0x0, 0x8) _IIlllIlIll.Parent = _IllIlIIllI local _IllllIIIlI = Instance.new("\084\101\120\116\076\097\098\101\108") _IllllIIIlI.Size = UDim2.new(0x1, 0x0, 0x1, 0x0) _IllllIIIlI.BackgroundTransparency = 0x1 _IllllIIIlI.TextColor3 = Color3.new(0x1, 0x1, 0x1) _IllllIIIlI.Text = Player.DisplayName _IllllIIIlI.Font = Enum.Font.SourceSansBold _IllllIIIlI.TextSize = 0x10 _IllllIIIlI.Parent = _IllIlIIllI _IlIIlIIIIl[Player] = { ["\098\105\108\108\098\111\097\114\100"] = _IIIIIIlIII } _IIIIIIlIII.Parent = _lllIIllIII.PlayerGui end
+ end
+ function updateEspForPlayer(Player) local _IIlIlllllI = _IlIIlIIIIl[Player] if _IIlIlllllI and _IIlIlllllI.billboard then local _lIIlIIlllI = Player.Character if _lIIlIIlllI then _lIIlIIlllI = _lIIlIIlllI:FindFirstChild("\072\101\097\100") end
+ if _lIIlIIlllI and _IIlIlllllI.billboard.Adornee ~= _lIIlIIlllI then _IIlIlllllI.billboard.Adornee = _lIIlIIlllI end
+ end
+ end
+ function removeEspForPlayer(Player) if _IlIIlIIIIl[Player] then if _IlIIlIIIIl[Player].billboard then _IlIIlIIIIl[Player].billboard:Destroy() end
+ _IlIIlIIIIl[Player] = nil end
+ end
+ function runEspLoop() for _, Player in ipairs(Players:GetPlayers()) do if Player == _lllIIllIII or not Player.Character or not Player.Character:FindFirstChild("\072\101\097\100") then if _IlIIlIIIIl[Player] then removeEspForPlayer(Player) end
+ elseif _IlIIlIIIIl[Player] then updateEspForPlayer(Player) else createEspForPlayer(Player) end
+ end
+ end
+ _IlIlIIlIII.Fling:Section({ ["\084\105\116\108\101"] = "\080\108\097\121\101\114\032\083\101\108\101\099\116\105\111\110", ["\073\099\111\110"] = "\101\121\101" }) _IlIlIIlIII.Fling:Input({ ["\084\105\116\108\101"] = "\083\101\108\101\099\116\032\080\108\097\121\101\114", ["\068\101\115\099"] = "\069\110\116\101\114\032\080\108\097\121\101\114\032\078\097\109\101\032\084\111\032\083\101\108\101\099\116\032\084\097\114\103\101\116", ["\080\108\097\099\101\104\111\108\100\101\114"] = "\080\108\097\121\101\114\078\097\109\101", ["\067\097\108\108\098\097\099\107"] = function (Text) _IIlllIIIIl(Text) end
+ }) _IlIlIIlIII.Fling:Section({ ["\084\105\116\108\101"] = "\080\108\097\121\101\114\032\065\099\116\105\111\110\115" }) _IlIlIIlIII.Fling:Button({ ["\084\105\116\108\101"] = "\084\101\108\101\112\111\114\116\032\116\111\032\080\108\097\121\101\114", ["\067\097\108\108\098\097\099\107"] = function () if _IIlIlllIlI then local _IIlIIIlIII = _lllIIllIII.Character if _IIlIIIlIII then _IIlIIIlIII = _IIlIIIlIII:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") end
+ local _IlIIIllIlI = _IIlIlllIlI.Character if _IlIIIllIlI then _IlIIIllIlI = _IlIIIllIlI:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") end
+ if _IIlIIIlIII and _IlIIIllIlI then _IIlIIIlIII.CFrame = _IlIIIllIlI.CFrame else _lllIIlIlll("\078\069\088\086\079\082\065", "\067\111\117\108\100\032\110\111\116\032\102\105\110\100\032\099\104\097\114\097\099\116\101\114\032\116\111\032\116\101\108\101\112\111\114\116\046") end
+ else _lllIIlIlll("\078\069\088\086\079\082\065", "\078\111\032\079\110\101\032\083\101\108\101\099\116\101\100") end
+ end
+ }) _IlIlIIlIII.Fling:Toggle({ ["\084\105\116\108\101"] = "\076\111\111\112\032\084\101\108\101\112\111\114\116", ["\086\097\108\117\101"] = _lIlIIlIllI.teleport, ["\067\097\108\108\098\097\099\107"] = function (State) _lIlIIlIllI.teleport = State if State then if _IIlIlllIlI then task.spawn( function () while _lIlIIlIllI.teleport and (_IIlIlllIlI and _IIlIlllIlI.Parent) do local _IIlIIIlIII = _lllIIllIII.Character if _IIlIIIlIII then _IIlIIIlIII = _IIlIIIlIII:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") end
+ local _IlIIIllIlI = _IIlIlllIlI.Character if _IlIIIllIlI then _IlIIIllIlI = _IlIIIllIlI:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") end
+ if not (_IIlIIIlIII and _IlIIIllIlI) then _lIlIIlIllI.teleport = false break end
+ _IIlIIIlIII.CFrame = _IlIIIllIlI.CFrame task.wait() end
+ end
+ ) else _lllIIlIlll("\078\069\088\086\079\082\065", "\078\111\032\079\110\101\032\083\101\108\101\099\116\101\100") _lIlIIlIllI.teleport = false end
+ else return end
+ end
+ }) _IlIlIIlIII.Fling:Button({ ["\084\105\116\108\101"] = "\070\108\105\110\103\032\080\108\097\121\101\114", ["\067\097\108\108\098\097\099\107"] = function () if _IIlIlllIlI then _lIIlIIllII(_IIlIlllIlI) else _lllIIlIlll("\078\069\088\086\079\082\065", "\078\111\032\079\110\101\032\083\101\108\101\099\116\101\100") end
+ end
+ }) _IlIlIIlIII.Fling:Toggle({ ["\084\105\116\108\101"] = "\076\111\111\112\032\070\108\105\110\103", ["\086\097\108\117\101"] = _lIlIIlIllI.fling, ["\067\097\108\108\098\097\099\107"] = function (State) _lIlIIlIllI.fling = State if State then if _IIlIlllIlI then task.spawn( function () while _lIlIIlIllI.fling and (_IIlIlllIlI and _IIlIlllIlI.Parent) do _lIIlIIllII(_IIlIlllIlI) task.wait(0.5) end
+ end
+ ) else _lllIIlIlll("\078\069\088\086\079\082\065", "\078\111\032\079\110\101\032\083\101\108\101\099\116\101\100") _lIlIIlIllI.fling = false end
+ else return end
+ end
+ }) _IlIlIIlIII.Fling:Button({ ["\084\105\116\108\101"] = "\086\105\101\119\032\080\108\097\121\101\114\032\040\051\032\115\101\099\041", ["\067\097\108\108\098\097\099\107"] = function () if _IIlIlllIlI then local _llIIIlllII = _IIlIlllIlI.Character if _llIIIlllII then _llIIIlllII = _llIIIlllII:FindFirstChildOfClass("\072\117\109\097\110\111\105\100") end
+ if _llIIIlllII then _IllIIlIllI.CameraSubject = _llIIIlllII task.delay(0x3, function () if _IllIIlIllI.CameraSubject == _llIIIlllII then _IllIIlIllI.CameraSubject = _llIlIIIIII end
+ end
+ ) else _lllIIlIlll("\078\069\088\086\079\082\065", "\067\111\117\108\100\032\110\111\116\032\102\105\110\100\032\116\104\101\032\112\108\097\121\101\114\039\115\032\099\104\097\114\097\099\116\101\114\032\116\111\032\118\105\101\119\046") end
+ else _lllIIlIlll("\078\069\088\086\079\082\065", "\078\111\032\079\110\101\032\083\101\108\101\099\116\101\100") end
+ end
+ }) _IlIlIIlIII.Fling:Toggle({ ["\084\105\116\108\101"] = "\076\111\111\112\032\086\105\101\119", ["\086\097\108\117\101"] = _lIlIIlIllI.view, ["\067\097\108\108\098\097\099\107"] = function (State) _lIlIIlIllI.view = State if State then if _IIlIlllIlI then task.spawn( function () while _lIlIIlIllI.view and (_IIlIlllIlI and _IIlIlllIlI.Parent) do local _llIIIlllII = _IIlIlllIlI.Character if _llIIIlllII then _llIIIlllII = _llIIIlllII:FindFirstChildOfClass("\072\117\109\097\110\111\105\100") end
+ if _llIIIlllII then _IllIIlIllI.CameraSubject = _llIIIlllII end
+ task.wait(0.1) end
+ _IllIIlIllI.CameraSubject = _llIlIIIIII end
+ ) else _lllIIlIlll("\078\069\088\086\079\082\065", "\078\111\032\079\110\101\032\083\101\108\101\099\116\101\100") _lIlIIlIllI.view = false end
+ else _IllIIlIllI.CameraSubject = _llIlIIIIII return end
+ end
+ }) _IlIlIIlIII.Fling:Toggle({ ["\084\105\116\108\101"] = "\065\105\109\076\111\099\107\032\040\067\097\109\101\114\097\041", ["\086\097\108\117\101"] = _lIlIIlIllI.aimLockCam, ["\067\097\108\108\098\097\099\107"] = function (State) _lIlIIlIllI.aimLockCam = State if State then if _IIlIlllIlI then task.spawn( function () while _lIlIIlIllI.aimLockCam and (_IIlIlllIlI and _IIlIlllIlI.Parent) do _lIlllIlllI(_IIlIlllIlI) RunService.RenderStepped:Wait() end
+ end
+ ) else _lllIIlIlll("\078\069\088\086\079\082\065", "\078\111\032\079\110\101\032\083\101\108\101\099\116\101\100") _lIlIIlIllI.aimLockCam = false end
+ else return end
+ end
+ }) _IlIlIIlIII.Fling:Toggle({ ["\084\105\116\108\101"] = "\065\105\109\076\111\099\107\032\040\067\104\097\114\097\099\116\101\114\041", ["\086\097\108\117\101"] = _lIlIIlIllI.aimLockChar, ["\067\097\108\108\098\097\099\107"] = function (State) _lIlIIlIllI.aimLockChar = State if State then if _IIlIlllIlI then task.spawn( function () while _lIlIIlIllI.aimLockChar and (_IIlIlllIlI and _IIlIlllIlI.Parent) do _lIIlIlIllI(_IIlIlllIlI) RunService.Heartbeat:Wait() end
+ end
+ ) else _lllIIlIlll("\078\069\088\086\079\082\065", "\078\111\032\079\110\101\032\083\101\108\101\099\116\101\100") _lIlIIlIllI.aimLockChar = false end
+ else return end
+ end
+ }) _IlIlIIlIII.Fling:Toggle({ ["\084\105\116\108\101"] = "\069\083\080", ["\086\097\108\117\101"] = _lIllIIllll, ["\067\097\108\108\098\097\099\107"] = function (State) _lIllIIllll = State if _lIllIIllll then if not _lllIlIIIII then _lllIlIIIII = RunService.RenderStepped:Connect(runEspLoop) end
+ else if _lllIlIIIII then _lllIlIIIII:Disconnect() _lllIlIIIII = nil end
+ for Player, _ in pairs(_IlIIlIIIIl) do removeEspForPlayer(Player) end
+ table.clear(_IlIIlIIIIl) end
+ end
+ }) _IlIlIIlIII.Fling:Toggle({ ["\084\105\116\108\101"] = "\079\114\098\105\116\032\080\108\097\121\101\114", ["\086\097\108\117\101"] = _lIlIIlIllI.orbit, ["\067\097\108\108\098\097\099\107"] = function (State) _lIlIIlIllI.orbit = State if _IIIlIllIIl then _IIIlIllIIl:Disconnect() _IIIlIllIIl = nil end
+ if _IIlIlllllI then _IIlIlllllI:Disconnect() _IIlIlllllI = nil end
+ if State then if _IIlIlllIlI then task.spawn( function () local _llllllllII = 0x0 local _lIllIlllll = 0x8 local _IIllIIllll = 0xA _IIIlIllIIl = RunService.Heartbeat:Connect( function () if _lIlIIlIllI.orbit and (_IIlIlllIlI and _IIlIlllIlI.Parent) then local _IIlIIIlIII = _lllIIllIII.Character if _IIlIIIlIII then _IIlIIIlIII = _IIlIIIlIII:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") end
+ local _IlIIIllIlI = _IIlIlllIlI.Character if _IlIIIllIlI then _IlIIIllIlI = _IlIIIllIlI:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") end
+ if _IIlIIIlIII and _IlIIIllIlI then _llllllllII = _llllllllII + _lIllIlllll _IIlIIIlIII.CFrame = CFrame.new(_IlIIIllIlI.Position) * CFrame.Angles(0x0, math.rad(_llllllllII), 0x0) * CFrame.new(_IIllIIllll, 0x0, 0x0) else _lIlIIlIllI.orbit = false end
+ else if _IIIlIllIIl then _IIIlIllIIl:Disconnect() _IIIlIllIIl = nil end
+ if _IIlIlllllI then _IIlIlllllI:Disconnect() _IIlIlllllI = nil end
+ return end
+ end
+ ) _IIlIlllllI = RunService.RenderStepped:Connect( function () if _lIlIIlIllI.orbit and (_IIlIlllIlI and _IIlIlllIlI.Parent) then local _IIlIIIlIII = _lllIIllIII.Character if _IIlIIIlIII then _IIlIIIlIII = _IIlIIIlIII:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") end
+ local _IlIIIllIlI = _IIlIlllIlI.Character if _IlIIIllIlI then _IlIIIllIlI = _IlIIIllIlI:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") end
+ if _IIlIIIlIII and _IlIIIllIlI then _IIlIIIlIII.CFrame = CFrame.new(_IIlIIIlIII.Position, _IlIIIllIlI.Position) else _lIlIIlIllI.orbit = false end
+ else if _IIIlIllIIl then _IIIlIllIIl:Disconnect() _IIIlIllIIl = nil end
+ if _IIlIlllllI then _IIlIlllllI:Disconnect() _IIlIlllllI = nil end
+ return end
+ end
+ ) end
+ ) else _lllIIlIlll("\078\069\088\086\079\082\065", "\078\111\032\079\110\101\032\083\101\108\101\099\116\101\100") _lIlIIlIllI.orbit = false end
+ else return end
+ end
+ }) _IlIlIIlIII.Fling:Toggle({ ["\084\105\116\108\101"] = "\078\111\116\105\102\121\032\079\110\032\068\101\097\116\104", ["\086\097\108\117\101"] = _lIlIIlIllI.notifyOnDeath, ["\067\097\108\108\098\097\099\107"] = function (State) _lIlIIlIllI.notifyOnDeath = State _lIllllIIII() end
+ }) Players.PlayerRemoving:Connect( function (Player) if _IIlIlllIlI and Player == _IIlIlllIlI then _lllIIlIlll("\078\069\088\086\079\082\065", Player.DisplayName .. "\032\108\101\102\116\032\116\104\101\032\103\097\109\101") _IIlIlllIlI = nil for _lIlllllIlI, _ in pairs(_lIlIIlIllI) do _lIlIIlIllI[_lIlllllIlI] = false end
+ end
+ removeEspForPlayer(Player) end
+ ) _IlIlIIlIII.Fling:Section({ ["\084\105\116\108\101"] = "\070\108\105\110\103", ["\073\099\111\110"] = "\117\116\101\110\115\105\108\115" }) local _lIlIIllIlI = false _IlIlIIlIII.Fling:Toggle({ ["\084\105\116\108\101"] = "\070\108\105\110\103\032\065\117\114\097", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (State) _lIlIIllIlI = State if State then task.spawn( function () while _lIlIIllIlI do if _lllIIllIII.Character and _lllIIllIII.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") then for _, Player in pairs(Players:GetPlayers()) do if Player ~= _lllIIllIII and Player.Character and Player.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") then local _IlIIIllIlI = Player.Character.HumanoidRootPart if (_lllIIllIII.Character.HumanoidRootPart.Position - _IlIIIllIlI.Position).Magnitude <= 0xA then _lIIlIIllII(Player) end
+ end
+ end
+ end
+ task.wait(0.5) end
+ end
+ ) end
+ end
+ }) _lllIIllIII.CharacterAdded:Connect( function () _lIlIIllIlI = false end
+ ) local _lIIlIIIlIl = _lllIIllIII:GetMouse() local _lIllIIllII = false _IlIlIIlIII.Fling:Toggle({ ["\084\105\116\108\101"] = "\067\108\105\099\107\032\070\108\105\110\103", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (State) _lIllIIllII = State end
+ }) local function _IlIllIlIII(_IIllIllIIl) if _IIllIllIIl and _IIllIllIIl.Parent and _IIllIllIIl.Parent:IsA("\077\111\100\101\108") then return Players:FindFirstChild(_IIllIllIIl.Parent.Name) end
+ return nil end
+ _lIIlIIIlIl.Button1Down:Connect( function () if _lIllIIllII then local _IlllIIIlII = _IlIllIlIII(_lIIlIIIlIl.Target) if _IlllIIIlII and _IlllIIIlII ~= _lllIIllIII then _lIIlIIllII(_IlllIIIlII) end
+ end
+ end
+ ) UserInputService.TouchTap:Connect( function (TouchPositions, GameProcessed) if _lIllIIllII and not GameProcessed then local _lllllIlIll = TouchPositions[0x1] local _IIIIlIlIll = _IllIIlIllI.CFrame.Position local _IIIllIIllI = _IllIIlIllI:ViewportPointToRay(_lllllIlIll.X, _lllllIlIll.Y).Direction * 0x1F4 local _lIIlllIIlI = RaycastParams.new() _lIIlllIIlI.FilterDescendantsInstances = { _lllIIllIII.Character } _lIIlllIIlI.FilterType = Enum.RaycastFilterType.Blacklist local _IIlIllIIll = _IllIlIllll:Raycast(_IIIIlIlIll, _IIIllIIllI, _lIIlllIIlI) local _IlIIlllIIl if _IIlIllIIll then _IlIIlllIIl = _IIlIllIIll.Instance end
+ local _IlllIIIlII = _IlIllIlIII(_IlIIlllIIl) if _IlllIIIlII and _IlllIIIlII ~= _lllIIllIII then _lIIlIIllII(_IlllIIIlII) end
+ end
+ end
+ ) local _llIllIlIlI = false local _IIIllllIIl = (_lllIIllIII.Character or _lllIIllIII.CharacterAdded:Wait()):FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") local _llllIIlIIl if _IIIllllIIl then _llllIIlIIl = _IIIllllIIl.CFrame else _llllIIlIIl = _IIIllllIIl end
+ _IlIlIIlIII.Fling:Toggle({ ["\084\105\116\108\101"] = "\070\108\105\110\103\032\065\108\108\032\040\066\117\103\103\121\063\041", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (State) _llIllIlIlI = State if State then task.spawn( function () while _llIllIlIlI do for _, Player in pairs(Players:GetPlayers()) do if Player ~= _lllIIllIII then _lIIlIIllII(Player) end
+ end
+ task.wait(0.5) end
+ end
+ ) elseif _llllIIlIIl and _IIIllllIIl then _IIIllllIIl.CFrame = _llllIIlIIl end
+ end
+ }) local _lIlIlIlIIl = false local function _IlIlIlIIIl() local _IllIIlIIIl = nil local _IIIlIlllll = nil local _IIlIllIlII = 0.1 while _lIlIlIlIIl do RunService.Heartbeat:Wait() while _lIlIlIlIIl and not (_IllIIlIIIl and (_IllIIlIIIl.Parent and (_IIIlIlllll and _IIIlIlllll.Parent))) do RunService.Heartbeat:Wait() _IllIIlIIIl = _lllIIllIII.Character _IIIlIlllll = _IllIIlIIIl:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") or (_IllIIlIIIl:FindFirstChild("\084\111\114\115\111") or _IllIIlIIIl:FindFirstChild("\085\112\112\101\114\084\111\114\115\111")) end
+ if _lIlIlIlIIl then local _IIlIlIIlII = _IIIlIlllll.Velocity _IIIlIlllll.Velocity = _IIlIlIIlII * 0x2710 + Vector3.new(0x0, 0x2710, 0x0) RunService.RenderStepped:Wait() if _IllIIlIIIl and (_IllIIlIIIl.Parent and (_IIIlIlllll and _IIIlIlllll.Parent)) then _IIIlIlllll.Velocity = _IIlIlIIlII end
+ RunService.Stepped:Wait() if _IllIIlIIIl and (_IllIIlIIIl.Parent and (_IIIlIlllll and _IIIlIlllll.Parent)) then _IIIlIlllll.Velocity = _IIlIlIIlII + Vector3.new(0x0, _IIlIllIlII, 0x0) _IIlIllIlII = _IIlIllIlII * -0x1 end
+ end
+ end
+ end
+ _IlIlIIlIII.Fling:Toggle({ ["\084\105\116\108\101"] = "\084\111\117\099\104\032\070\108\105\110\103", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (State) if State then _lIlIlIlIIl = true coroutine.wrap(_IlIlIlIIIl)() else _lIlIlIlIIl = false end
+ end
+ }) local _IIIIllllll = false local _lIlIlIIIlI = {} local function _lllllIllII(Player) if _IIIIllllll and Player.Character then for _, Descendant in pairs(Player.Character:GetDescendants()) do if Descendant:IsA("\066\097\115\101\080\097\114\116") and Descendant.CanCollide then Descendant.CanCollide = false end
+ end
+ end
+ end
+ local function _IlIIllIIlI() for _, Player in pairs(Players:GetPlayers()) do if Player ~= _lllIIllIII and Player.Character then for _, Descendant in pairs(Player.Character:GetDescendants()) do if Descendant:IsA("\066\097\115\101\080\097\114\116") then Descendant.CanCollide = true end
+ end
+ end
+ end
+ end
+ local function _IlllIIIlIl() for _, Player in pairs(Players:GetPlayers()) do if Player ~= _lllIIllIII then local _lllIIlllIl = RunService.Stepped:Connect( function () _lllllIllII(Player) end
+ ) table.insert(_lIlIlIIIlI, _lllIIlllIl) end
+ end
+ Players.PlayerAdded:Connect( function (Player) if Player ~= _lllIIllIII then local _lllIIlllIl = RunService.Stepped:Connect( function () _lllllIllII(Player) end
+ ) table.insert(_lIlIlIIIlI, _lllIIlllIl) end
+ end
+ ) end
+ local function _IIIIIlIIlI() for _, _lllIIlllIl in pairs(_lIlIlIIIlI) do _lllIIlllIl:Disconnect() end
+ table.clear(_lIlIlIIIlI) _IlIIllIIlI() end
+ _IlIlIIlIII.Fling:Toggle({ ["\084\105\116\108\101"] = "\065\110\116\105\032\070\108\105\110\103", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (State) _IIIIllllll = State if State then _IlllIIIlIl() else _IIIIIlIIlI() end
+ end
+ }) local _lIlIlIllll = 0x3E8 local _lllllIIIll = false local function _IIIIIllIIl() local _IllIIlIIIl = nil local _IIIlIlllll = nil local _IIlIllIlII = 0.1 while _lllllIIIll do RunService.Heartbeat:Wait() while _lllllIIIll and not (_IllIIlIIIl and (_IllIIlIIIl.Parent and (_IIIlIlllll and _IIIlIlllll.Parent))) do RunService.Heartbeat:Wait() _IllIIlIIIl = _lllIIllIII.Character _IIIlIlllll = _IllIIlIIIl:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") or (_IllIIlIIIl:FindFirstChild("\084\111\114\115\111") or _IllIIlIIIl:FindFirstChild("\085\112\112\101\114\084\111\114\115\111")) end
+ if _lllllIIIll then local _IIlIlIIlII = _IIIlIlllll.Velocity _IIIlIlllll.Velocity = _IIlIlIIlII * _lIlIlIllll + Vector3.new(0x0, 0x64, 0x0) RunService.RenderStepped:Wait() if _IllIIlIIIl and (_IllIIlIIIl.Parent and (_IIIlIlllll and _IIIlIlllll.Parent)) then _IIIlIlllll.Velocity = _IIlIlIIlII end
+ RunService.Stepped:Wait() if _IllIIlIIIl and (_IllIIlIIIl.Parent and (_IIIlIlllll and _IIIlIlllll.Parent)) then _IIIlIlllll.Velocity = _IIlIlIIlII + Vector3.new(0x0, _IIlIllIlII, 0x0) _IIlIllIlII = _IIlIllIlII * -0x1 end
+ end
+ end
+ end
+ _IlIlIIlIII.Fling:Toggle({ ["\084\105\116\108\101"] = "\067\117\115\116\111\109\032\084\111\117\099\104\032\070\108\105\110\103\032\080\111\119\101\114", ["\086\097\108\117\101"] = false, ["\067\097\108\108\098\097\099\107"] = function (State) if State then _lllllIIIll = true coroutine.wrap(_IIIIIllIIl)() else _lllllIIIll = false end
+ end
+ }) _IlIlIIlIII.Fling:Slider({ ["\084\105\116\108\101"] = "\070\108\105\110\103\032\080\111\119\101\114\032\086\097\108\117\101", ["\086\097\108\117\101"] = { ["\077\105\110"] = 0x1, ["\077\097\120"] = 0x2710, ["\068\101\102\097\117\108\116"] = 0x64 }, ["\067\097\108\108\098\097\099\107"] = function (Value) _lIlIlIllll = Value end
+ }) end
+ do local _IIIIllIIll = _IlIlIIlIII.Info if type(_IIIIllIIll.Image) == "\102\117\110\099\116\105\111\110" then pcall( function () _IIIIllIIll:Image({ ["\073\109\097\103\101"] = "\114\098\120\097\115\115\101\116\105\100\058\047\047\056\052\051\048\051\049\053\050\052\048\053\048\051\048", ["\065\115\112\101\099\116\082\097\116\105\111"] = "\049\054\058\057", ["\082\097\100\105\117\115"] = 0xC, }) end
+ ) else _IIIIllIIll:Paragraph({ ["\084\105\116\108\101"] = "\032", ["\084\104\117\109\098\110\097\105\108"] = "\114\098\120\097\115\115\101\116\105\100\058\047\047\056\052\051\048\051\049\053\050\052\048\053\048\051\048", ["\084\104\117\109\098\110\097\105\108\083\105\122\101"] = 0xAA, }) end
+ _IIIIllIIll:Paragraph({ ["\084\105\116\108\101"] = "\067\114\101\097\116\111\114\032\102\111\114\032\115\099\114\105\112\116", ["\068\101\115\099"] = "\066\121\032\078\097\118\105" }) _IIIIllIIll:Paragraph({ ["\084\105\116\108\101"] = "\084\105\107\084\111\107\032\8226\032\078\097\118\105", ["\068\101\115\099"] = "\064\120\121\114\101\110\120\100\100", ["\066\117\116\116\111\110\115"] = { { ["\084\105\116\108\101"] = "\067\111\112\121\032\076\105\110\107", ["\073\099\111\110"] = "\108\105\110\107", ["\086\097\114\105\097\110\116"] = "\080\114\105\109\097\114\121", ["\067\097\108\108\098\097\099\107"] = function () setclipboard("\104\116\116\112\115\058\047\047\116\105\107\116\111\107\046\099\111\109\047\064\120\121\114\101\110\120\100\100") _IIIlIllIll("\084\105\107\084\111\107", "\076\105\110\107\032\099\111\112\105\101\100\058\032\064\120\121\114\101\110\120\100\100", 0x3, nil) end
+ } } }) _IIIIllIIll:Paragraph({ ["\084\105\116\108\101"] = "\084\105\107\084\111\107\032\8226\032\078\097\118\105\039\115\032\103\105\114\108\102\114\105\101\110\100", ["\068\101\115\099"] = "\064\115\111\102\102\095\109\099\110", ["\066\117\116\116\111\110\115"] = { { ["\084\105\116\108\101"] = "\067\111\112\121\032\076\105\110\107", ["\073\099\111\110"] = "\108\105\110\107", ["\086\097\114\105\097\110\116"] = "\080\114\105\109\097\114\121", ["\067\097\108\108\098\097\099\107"] = function () setclipboard("\104\116\116\112\115\058\047\047\116\105\107\116\111\107\046\099\111\109\047\064\115\111\102\102\095\109\099\110") _IIIlIllIll("\084\105\107\084\111\107", "\076\105\110\107\032\099\111\112\105\101\100\058\032\064\115\111\102\102\095\109\099\110", 0x3, nil) end
+ } } }) _IIIIllIIll:Divider() _IIIIllIIll:Dropdown({ ["\084\105\116\108\101"] = "\076\097\110\103\117\097\103\101\032\047\032\073\100\105\111\109\097", ["\068\101\115\099"] = "\068\101\115\099\114\105\112\116\105\111\110\032\108\097\110\103\117\097\103\101", ["\086\097\108\117\101\115"] = { "\069\115\112\097\241\111\108", "\069\110\103\108\105\115\104", "\1056\1091\1089\1089\1082\1080\1081", "\1575\1604\1593\1585\1576\1610\1577" }, ["\086\097\108\117\101"] = "\069\110\103\108\105\115\104", ["\067\097\108\108\098\097\099\107"] = function (option) _IlIIlllIIl.Apply(option) end
+ }) _IIIIllIIll:Divider() _IIIIllIIll:Section({ ["\084\105\116\108\101"] = "\078\069\088\086\079\082\065\032\070\101\097\116\117\114\101\115", ["\084\101\120\116\088\065\108\105\103\110\109\101\110\116"] = "\067\101\110\116\101\114" }) _IIIIllIIll:Paragraph({ ["\084\105\116\108\101"] = "\065\100\100\101\100\032\070\101\097\116\117\114\101\115", ["\068\101\115\099"] = "\045\032\081\117\105\099\107\032\066\117\116\116\111\110\115\032\070\111\114\032\080\067\092\110\045\032\065\117\116\111\032\071\101\116\032\071\117\110\092\110\045\032\082\101\109\111\118\101\032\117\110\110\101\099\101\115\115\097\114\121\032\098\117\116\116\111\110\115\044\032\117\110\104\105\100\101\092\110\045\032\068\105\115\097\098\108\101\032\097\117\116\111\032\117\110\101\113\117\105\112\032\097\102\116\101\114\032\115\104\111\111\116\092\110\045\032\082\111\117\110\100\032\084\105\109\101\114\092\110\045\032\083\105\108\101\110\116\032\084\104\114\111\119\032\040\109\097\105\110\041", ["\073\109\097\103\101"] = "\114\098\120\097\115\115\101\116\105\100\058\047\047\049\051\050\049\053\049\051\054\049\055\056\054\056\048\051", ["\073\109\097\103\101\083\105\122\101"] = 0x1E }) end
+ end
+ )(...)
