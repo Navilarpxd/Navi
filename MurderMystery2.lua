@@ -40,13 +40,6 @@ local Config = {
 	EspDroppedGun = false,
 	SilentThrow = false,
 	AutoShootMurderer = false,
-	SilentAim = false,
-	Aimlock = false,
-	Wallcheck = true,
-	LeadShot = true,
-	Triggerbot = false,
-	AimFOV = 180,
-	LeadMultiplier = 1.35,
 	NotifyMurderer = false,
 	NotifySheriff = false,
 	NotifyGunDropped = false,
@@ -1037,7 +1030,41 @@ MachoHub.KillAura = function(enabled)
 	end))
 end
 
-MachoHub.getPredictedPosition = function(player, leadMul)
+-- ============ SHERIFF MODULE MEJORADO (by Navi) ============
+Sheriff = {
+	Aimlock = false,
+	WallCheck = true,
+	LeadShot = true,
+	Triggerbot = false,
+	SilentAim = false,
+	AutoShoot = false,
+	TriggerFOV = 3,
+	TriggerCooldown = 0.25,
+	_lastTrigger = 0,
+	_lastAuto = 0,
+}
+MachoHub.Sheriff = Sheriff
+Config.AutoShootMurderer = false
+
+local function getGunRemote()
+	local char = WM.LocalCharacter
+	if not char then
+		return nil
+	end
+	local gun = char:FindFirstChild("Gun") or (MachoHub.Backpack and MachoHub.Backpack:FindFirstChild("Gun"))
+	if not gun then
+		return nil
+	end
+	local kl = gun:FindFirstChild("KnifeLocal")
+	local cb = kl and kl:FindFirstChild("CreateBeam")
+	local remote = cb and cb:FindFirstChild("RemoteFunction")
+	if remote and typeof(remote.InvokeServer) == "function" then
+		return remote
+	end
+	return nil
+end
+
+MachoHub.getPredictedPosition = function(player, extra)
 	if not player or not player.Character then
 		return Vector3.zero
 	end
@@ -1055,123 +1082,218 @@ MachoHub.getPredictedPosition = function(player, leadMul)
 	if ping > 1 then
 		ping = ping / 1000
 	end
-	local mul = leadMul or (Config.LeadShot and (Config.LeadMultiplier or 1.35) or 1)
-	local distFactor = 0
-	if WM.LocalRootPart then
-		distFactor = (hrp.Position - WM.LocalRootPart.Position).Magnitude * 0.00035
+	local travel = 0
+	if Sheriff.LeadShot and WM.LocalRootPart then
+		travel = (hrp.Position - WM.LocalRootPart.Position).Magnitude / 120
 	end
-	return hrp.Position + velocity * ((0.03 + ping + distFactor) * mul)
+	return hrp.Position + velocity * (0.02 + ping + travel + (extra or 0))
 end
 
-local function hasLineOfSight(fromPos, targetChar, targetHRP)
-	if not Config.Wallcheck then
+MachoHub.isTargetVisible = function(targetCharacter)
+	if not Sheriff.WallCheck then
 		return true
 	end
-	if not fromPos or not targetChar or not targetHRP then
+	if not targetCharacter or not WM.LocalRootPart then
+		return false
+	end
+	local hrp = targetCharacter:FindFirstChild("HumanoidRootPart") or targetCharacter.PrimaryPart
+	local head = targetCharacter:FindFirstChild("Head")
+	if not hrp then
 		return false
 	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { WM.LocalCharacter }
-	params.IgnoreWater = true
-	local dir = targetHRP.Position - fromPos
-	local ok, result = pcall(function()
-		return workspace:Raycast(fromPos, dir, params)
-	end)
-	if not ok or not result then
-		return true
-	end
-	return result.Instance and result.Instance:IsDescendantOf(targetChar)
-end
-
-local function getGunRemote()
-	if not WM.LocalCharacter then
-		return nil
-	end
-	if not WM.LocalCharacter:FindFirstChild("Gun") then
-		local gun = MachoHub.Backpack and MachoHub.Backpack:FindFirstChild("Gun")
-		if gun and WM.LocalHumanoid then
-			pcall(function()
-				WM.LocalHumanoid:EquipTool(gun)
+	params.FilterDescendantsInstances = { WM.LocalCharacter, workspace.CurrentCamera }
+	for _, part in ipairs({ head, hrp }) do
+		if part and part:IsA("BasePart") then
+			local ok, result = pcall(function()
+				return workspace:Raycast(WM.LocalRootPart.Position, part.Position - WM.LocalRootPart.Position, params)
 			end)
-			task.wait(0.05)
+			if ok and (not result or (result.Instance and result.Instance:IsDescendantOf(targetCharacter))) then
+				return true
+			end
 		end
 	end
-	local gun = WM.LocalCharacter:FindFirstChild("Gun")
-	if not gun then
-		return nil
-	end
-	local knifeLocal = gun:FindFirstChild("KnifeLocal")
-	knifeLocal = knifeLocal and knifeLocal:FindFirstChild("CreateBeam")
-	local remote = knifeLocal and knifeLocal:FindFirstChild("RemoteFunction")
-	if remote and typeof(remote.InvokeServer) == "function" then
-		return remote
-	end
-	return nil
-end
-
-local function isValidCombatTarget(player)
-	if not player or player == localPlayer then
-		return false
-	end
-	local char = player.Character
-	if not char then
-		return false
-	end
-	local hum = char:FindFirstChildOfClass("Humanoid")
-	local hrp = char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart
-	if not hum or not hrp or hum.Health <= 0 then
-		return false
-	end
-	return true
+	return false
 end
 
 MachoHub.getSheriffTarget = function()
 	local murderer = WM.findMurderer()
-	if isValidCombatTarget(murderer) then
+	if murderer and murderer ~= localPlayer then
 		return murderer
 	end
-	local other = WM.findSheriffExceptMe()
-	if isValidCombatTarget(other) then
-		return other
-	end
-	return nil
+	return WM.findSheriffExceptMe()
 end
 
-MachoHub.ShootAtTarget = function(target)
-	if not WM.LocalCharacter or not target or not isValidCombatTarget(target) then
+MachoHub.equipGun = function()
+	local char = WM.LocalCharacter
+	if not char then
 		return false
 	end
-	local targetHRP = target.Character:FindFirstChild("HumanoidRootPart") or target.Character.PrimaryPart
-	local localHRP = WM.LocalCharacter:FindFirstChild("HumanoidRootPart") or WM.LocalCharacter.PrimaryPart
-	if not targetHRP or not localHRP then
-		return false
+	if char:FindFirstChild("Gun") then
+		return true
 	end
-	if not hasLineOfSight(localHRP.Position, target.Character, targetHRP) then
+	local gun = MachoHub.Backpack and MachoHub.Backpack:FindFirstChild("Gun")
+	if gun and WM.LocalHumanoid then
+		pcall(function()
+			WM.LocalHumanoid:EquipTool(gun)
+		end)
+		task.wait(0.05)
+	end
+	return char:FindFirstChild("Gun") ~= nil
+end
+
+MachoHub.fireGunAt = function(targetPlayer, aimPos)
+	if not MachoHub.equipGun() then
 		return false
 	end
 	local remote = getGunRemote()
 	if not remote then
 		return false
 	end
-	local aimPos = MachoHub.getPredictedPosition(target)
-	local ok = pcall(function()
-		remote:InvokeServer(1, aimPos, "AH2")
+	local pos = aimPos or MachoHub.getPredictedPosition(targetPlayer)
+	if pos == Vector3.zero then
+		return false
+	end
+	return pcall(function()
+		remote:InvokeServer(1, pos, "AH2")
 	end)
-	return ok == true
 end
 
 MachoHub.ShootMurdererOnce = function()
 	local target = MachoHub.getSheriffTarget()
-	if not target then
+	if not target or not target.Character then
+		return false
+	end
+	if not MachoHub.isTargetVisible(target.Character) then
+		pushNotify({ Title = "Sheriff", Content = "WallCheck: objetivo bloqueado, no disparo.", Duration = 2 })
+		return false
+	end
+	return MachoHub.fireGunAt(target)
+end
+
+local aimlockConn = nil
+MachoHub.ToggleAimlock = function(enabled)
+	Sheriff.Aimlock = enabled
+	if aimlockConn then
+		aimlockConn:Disconnect()
+		aimlockConn = nil
+	end
+	if not enabled then
 		return
 	end
-	MachoHub.ShootAtTarget(target)
+	aimlockConn = trackConnection(RunService.RenderStepped:Connect(function()
+		local target = MachoHub.getSheriffTarget()
+		local cam = workspace.CurrentCamera
+		if not target or not target.Character or not cam or not WM.LocalRootPart then
+			return
+		end
+		local head = target.Character:FindFirstChild("Head") or target.Character:FindFirstChild("HumanoidRootPart")
+		if not head or not MachoHub.isTargetVisible(target.Character) then
+			return
+		end
+		local aimPos = Sheriff.LeadShot and MachoHub.getPredictedPosition(target) or head.Position
+		local desired = (aimPos - cam.CFrame.Position)
+		if desired.Magnitude < 0.001 then
+			return
+		end
+		local newLook = cam.CFrame.LookVector:Lerp(desired.Unit, 0.35)
+		if newLook.Magnitude > 0 then
+			cam.CFrame = CFrame.lookAt(cam.CFrame.Position, cam.CFrame.Position + newLook)
+		end
+	end))
+end
+
+local triggerConn = nil
+MachoHub.ToggleTriggerbot = function(enabled)
+	Sheriff.Triggerbot = enabled
+	if triggerConn then
+		triggerConn:Disconnect()
+		triggerConn = nil
+	end
+	if not enabled then
+		return
+	end
+	triggerConn = trackConnection(RunService.RenderStepped:Connect(function()
+		if not Sheriff.Triggerbot then
+			return
+		end
+		if WM.findSheriff() ~= localPlayer then
+			return
+		end
+		if tick() - Sheriff._lastTrigger < Sheriff.TriggerCooldown then
+			return
+		end
+		local target = MachoHub.getSheriffTarget()
+		if not target or not target.Character then
+			return
+		end
+		if not MachoHub.isTargetVisible(target.Character) then
+			return
+		end
+		local cam = workspace.CurrentCamera
+		if not cam then
+			return
+		end
+		local mousePos = UserInputService:GetMouseLocation()
+		local ray = cam:ViewportPointToRay(mousePos.X, mousePos.Y)
+		local head = target.Character:FindFirstChild("Head")
+		local hrp = target.Character:FindFirstChild("HumanoidRootPart") or target.Character.PrimaryPart
+		for _, part in ipairs({ head, hrp }) do
+			if part and part:IsA("BasePart") then
+				local toPart = part.Position - ray.Origin
+				local proj = toPart:Dot(ray.Unit)
+				if proj > 0 then
+					local closest = ray.Origin + ray.Unit * proj
+					if (closest - part.Position).Magnitude <= Sheriff.TriggerFOV then
+						Sheriff._lastTrigger = tick()
+						MachoHub.fireGunAt(target)
+						break
+					end
+				end
+			end
+		end
+	end))
+end
+
+local silentAimHooked = false
+local function setupSilentAim()
+	if silentAimHooked or not Sheriff.SilentAim then
+		return
+	end
+	if not (getrawmetatable and hookmetamethod and getnamecallmethod) then
+		pushNotify({ Title = "Silent Aim", Content = "Tu executor no soporta hooks. Silent Aim solo aplica a Triggerbot/Auto Shoot.", Duration = 5 })
+		return
+	end
+	silentAimHooked = true
+	local mt = getrawmetatable(game)
+	local oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+		local method = getnamecallmethod()
+		if method == "InvokeServer" and Sheriff.SilentAim and self == getGunRemote() then
+			local args = { ... }
+			local target = MachoHub.getSheriffTarget()
+			if target and target.Character and MachoHub.isTargetVisible(target.Character) then
+				args[2] = MachoHub.getPredictedPosition(target)
+				if args[1] == nil then
+					args[1] = 1
+				end
+			end
+			return oldNamecall(self, table.unpack(args))
+		end
+		return oldNamecall(self, ...)
+	end)
+end
+
+MachoHub.ToggleSilentAim = function(enabled)
+	Sheriff.SilentAim = enabled
+	if enabled then
+		setupSilentAim()
+	end
 end
 
 local autoShootConn = nil
-local lastAutoShot = 0
 MachoHub.ToggleAutoShootMurderer = function(enabled)
+	Sheriff.AutoShoot = enabled
 	Config.AutoShootMurderer = enabled
 	if autoShootConn then
 		autoShootConn:Disconnect()
@@ -1181,143 +1303,24 @@ MachoHub.ToggleAutoShootMurderer = function(enabled)
 		return
 	end
 	autoShootConn = trackConnection(RunService.Heartbeat:Connect(function()
-		pcall(function()
-			if not Config.AutoShootMurderer then
-				return
-			end
-			if WM.findSheriff() ~= localPlayer then
-				return
-			end
-			local now = tick()
-			if now - lastAutoShot < 0.12 then
-				return
-			end
-			local target = MachoHub.getSheriffTarget()
-			if not target then
-				return
-			end
-			if MachoHub.ShootAtTarget(target) then
-				lastAutoShot = now
-			end
-		end)
-	end))
-end
-
--- Silent Aim: redirige el disparo del remote al target sin mover cámara
-local silentAimConn = nil
-MachoHub.ToggleSilentAim = function(enabled)
-	Config.SilentAim = enabled
-	if silentAimConn then
-		pcall(function()
-			silentAimConn:Disconnect()
-		end)
-		silentAimConn = nil
-	end
-	if not enabled then
-		return
-	end
-	-- Hook vía meta si está disponible; fallback: auto-shot silencioso
-	silentAimConn = trackConnection(RunService.RenderStepped:Connect(function()
-		if not Config.SilentAim then
+		if not Sheriff.AutoShoot then
 			return
 		end
 		if WM.findSheriff() ~= localPlayer then
 			return
 		end
-		-- Solo prepara target; el disparo real lo hace AutoShoot / Triggerbot / tecla
-	end))
-end
-
--- Aimlock: cámara mira al target
-local aimlockConn = nil
-MachoHub.ToggleAimlock = function(enabled)
-	Config.Aimlock = enabled
-	if aimlockConn then
-		aimlockConn:Disconnect()
-		aimlockConn = nil
-	end
-	if not enabled then
-		return
-	end
-	aimlockConn = trackConnection(RunService.RenderStepped:Connect(function()
-		pcall(function()
-			if not Config.Aimlock then
-				return
-			end
-			if WM.findSheriff() ~= localPlayer and not Config.SilentAim then
-				-- permitir aimlock también si tienes gun
-			end
-			local target = MachoHub.getSheriffTarget()
-			if not target or not target.Character then
-				return
-			end
-			local hrp = target.Character:FindFirstChild("HumanoidRootPart")
-			local cam = workspace.CurrentCamera
-			if not hrp or not cam then
-				return
-			end
-			local aimPos = MachoHub.getPredictedPosition(target)
-			cam.CFrame = CFrame.new(cam.CFrame.Position, aimPos)
-		end)
-	end))
-end
-
-MachoHub.ToggleWallcheck = function(enabled)
-	Config.Wallcheck = enabled
-end
-
-MachoHub.ToggleLeadShot = function(enabled)
-	Config.LeadShot = enabled
-end
-
--- Triggerbot: dispara solo cuando el target está en el FOV / cerca del centro
-local triggerbotConn = nil
-local lastTriggerShot = 0
-MachoHub.ToggleTriggerbot = function(enabled)
-	Config.Triggerbot = enabled
-	if triggerbotConn then
-		triggerbotConn:Disconnect()
-		triggerbotConn = nil
-	end
-	if not enabled then
-		return
-	end
-	triggerbotConn = trackConnection(RunService.Heartbeat:Connect(function()
-		pcall(function()
-			if not Config.Triggerbot then
-				return
-			end
-			if WM.findSheriff() ~= localPlayer then
-				return
-			end
-			local now = tick()
-			if now - lastTriggerShot < 0.1 then
-				return
-			end
-			local target = MachoHub.getSheriffTarget()
-			if not target or not target.Character then
-				return
-			end
-			local hrp = target.Character:FindFirstChild("HumanoidRootPart")
-			local cam = workspace.CurrentCamera
-			if not hrp or not cam then
-				return
-			end
-			local screenPos, onScreen = cam:WorldToViewportPoint(hrp.Position)
-			if not onScreen then
-				return
-			end
-			local vp = cam.ViewportSize
-			local cx, cy = vp.X / 2, vp.Y / 2
-			local dist2d = math.sqrt((screenPos.X - cx) ^ 2 + (screenPos.Y - cy) ^ 2)
-			local fov = Config.AimFOV or 180
-			if dist2d > fov then
-				return
-			end
-			if MachoHub.ShootAtTarget(target) then
-				lastTriggerShot = now
-			end
-		end)
+		if tick() - Sheriff._lastAuto < 0.35 then
+			return
+		end
+		local target = MachoHub.getSheriffTarget()
+		if not target or not target.Character then
+			return
+		end
+		if not MachoHub.isTargetVisible(target.Character) then
+			return
+		end
+		Sheriff._lastAuto = tick()
+		MachoHub.fireGunAt(target)
 	end))
 end
 
@@ -1387,7 +1390,7 @@ end
 MachoHub.ChatRoles = function()
 	local murderer = WM.findMurderer()
 	local sheriff = WM.findSheriff()
-	local msg = "Navi HUB >> Murderer: " .. (murderer and murderer.Name or "?") .. " | Sheriff: " .. (sheriff and sheriff.Name or "?")
+	local msg = "Macho HUB >> Murderer: " .. (murderer and murderer.Name or "?") .. " | Sheriff: " .. (sheriff and sheriff.Name or "?")
 	if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
 		local channels = TextChatService:FindFirstChild("TextChannels")
 		if channels and channels:FindFirstChild("RBXGeneral") then
@@ -1489,7 +1492,7 @@ FX.dark = function(c, factor)
 	return Color3.new(c.R * factor, c.G * factor, c.B * factor)
 end
 FX.accent = function()
-	return getgenv().MachoAccent or Color3.fromRGB(0, 255, 120)
+	return getgenv().MachoAccent or Color3.fromRGB(0, 0, 0)
 end
 FX.glow = function(parent, opts)
 	opts = opts or {}
@@ -1587,15 +1590,7 @@ local Backgrounds = {
 
 local BackgroundCache = {}
 local Themes = {
-	{ name = "GREEN", color = Color3.fromRGB(0, 255, 120) },
-	{ name = "WHITE", color = Color3.fromRGB(255, 255, 255) },
-	{ name = "PURPLE", color = Color3.fromRGB(207, 159, 255) },
-	{ name = "BLUE", color = Color3.fromRGB(58, 128, 245) },
-	{ name = "RED", color = Color3.fromRGB(232, 52, 68) },
-	{ name = "PINK", color = Color3.fromRGB(255, 105, 180) },
-	{ name = "YELLOW", color = Color3.fromRGB(255, 214, 0) },
-	{ name = "GREY", color = Color3.fromRGB(90, 90, 90) },
-	{ name = "RAINBOW", color = Color3.fromRGB(255, 0, 0), rainbow = true },
+	{ name = "BLACK", color = Color3.fromRGB(0, 0, 0) },
 }
 
 local UIState = {
@@ -1604,17 +1599,17 @@ local UIState = {
 	contentPages = {},
 	sidebarBtns = {},
 	activeTab = "Home",
-	themeName = "GREEN",
+	themeName = "BLACK",
 	backgroundIndex = 1,
 	backgroundEnabled = true,
 	bgImageRef = nil,
 	bgGrad = nil,
 	mobileButtonSize = 80,
 	lockMobileButtons = false,
-	rainbowCur = Color3.fromRGB(255, 0, 0),
+	rainbowCur = Color3.fromRGB(0, 0, 0),
 }
 
-getgenv().MachoAccent = Color3.fromRGB(0, 255, 120)
+getgenv().MachoAccent = Color3.fromRGB(0, 0, 0)
 
 local function getAccent()
 	if UIState.themeName == "RAINBOW" then
@@ -1906,7 +1901,7 @@ do
 			button.BorderSizePixel = 0
 			button.ZIndex = 12
 			button.Text = btn.Title or "OK"
-			button.TextColor3 = btn.Variant == "Secondary" and Colors.text or Colors.bgDark
+			button.TextColor3 = btn.Variant == "Secondary" and Colors.text or Colors.white
 			button.Font = Enum.Font.GothamBold
 			button.TextSize = 13
 			button.AutoButtonColor = false
@@ -1974,15 +1969,15 @@ do
 		UIState.flags.lockMobileButtons = UIState.lockMobileButtons
 		UIState.flags.mobileButtonStates = collectMobileStates()
 		pcall(function()
-			writefile("NaviHUB.json", HttpService:JSONEncode(UIState.flags))
+			writefile("MachoHUB.json", HttpService:JSONEncode(UIState.flags))
 		end)
 	end
 	loadConfig = function()
-		if not (isfile and isfile("NaviHUB.json")) then
+		if not (isfile and isfile("MachoHUB.json")) then
 			return
 		end
 		local ok, result = pcall(function()
-			return HttpService:JSONDecode(readfile("NaviHUB.json"))
+			return HttpService:JSONDecode(readfile("MachoHUB.json"))
 		end)
 		if not ok or type(result) ~= "table" then
 			return
@@ -1991,7 +1986,7 @@ do
 			UIState.flags[k] = v
 		end
 		if type(result.themeName) == "string" then
-			UIState.themeName = result.themeName
+			UIState.themeName = "BLACK"
 			setAccent(getAccent())
 		end
 		if type(result.backgroundIndex) == "number" then
@@ -2071,7 +2066,7 @@ do
 		end
 		UIState.flags.mobileButtonStates = collectMobileStates()
 		pcall(function()
-			writefile("NaviHUB.json", HttpService:JSONEncode(UIState.flags))
+			writefile("MachoHUB.json", HttpService:JSONEncode(UIState.flags))
 		end)
 	end
 	task.spawn(function()
@@ -2392,7 +2387,7 @@ end
 local outer = Instance.new("Frame", mainGui)
 outer.Name = "Outer"
 outer.AnchorPoint = Vector2.new(0.5, 0.5)
-outer.Size = UDim2.fromOffset(660, 480)
+outer.Size = UDim2.fromOffset(700, 500)
 outer.Position = UDim2.fromScale(0.5, 0.5)
 outer.BackgroundTransparency = 1
 outer.BorderSizePixel = 0
@@ -2410,7 +2405,7 @@ local function computeScale()
 	if size.X <= 0 or size.Y <= 0 then
 		return 1
 	end
-	return math.clamp(math.min(size.X * 0.94 / 660, size.Y * 0.9 / 480), 0.45, 1)
+	return math.clamp(math.min(size.X * 0.94 / 700, size.Y * 0.9 / 500), 0.45, 1)
 end
 local function applyScale(instant)
 	currentScale = computeScale()
@@ -2542,17 +2537,30 @@ do
 	title.Size = UDim2.new(0, 300, 0, 30)
 	title.Position = UDim2.new(0, 62, 0, 14)
 	title.BackgroundTransparency = 1
-	title.Text = "Navi HUB"
-	title.TextColor3 = Color3.fromRGB(20, 20, 20)
+	title.Text = "Macho HUB"
+	title.TextColor3 = getAccent()
 	title.Font = Enum.Font.GothamBlack
 	title.TextSize = 22
 	title.TextXAlignment = Enum.TextXAlignment.Left
+	local titleGrad = Instance.new("UIGradient", title)
+	titleGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(137, 247, 255)),
+		ColorSequenceKeypoint.new(0.5, getAccent()),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(50, 130, 200)),
+	})
+	titleGrad.Rotation = 8
+	PULSE.add(function(t)
+		if not title.Parent then
+			return false
+		end
+		title.TextColor3 = PULSE.mix(getAccent(), Color3.fromRGB(255, 255, 255), 0.25 * t)
+	end)
 	local subtitle = Instance.new("TextLabel", header)
 	subtitle.Size = UDim2.new(0, 300, 0, 14)
 	subtitle.Position = UDim2.new(0, 62, 0, 40)
 	subtitle.BackgroundTransparency = 1
 	subtitle.Text = "by Navi"
-	subtitle.TextColor3 = Color3.fromRGB(30, 30, 30)
+	subtitle.TextColor3 = Colors.textMuted
 	subtitle.Font = Enum.Font.GothamBold
 	subtitle.TextSize = 11
 	subtitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -2631,8 +2639,8 @@ do
 	reopenBtn.Position = UDim2.new(0, 12, 0, 12)
 	reopenBtn.BackgroundColor3 = Colors.bgDark
 	reopenBtn.BorderSizePixel = 0
-	reopenBtn.Text = "  Navi HUB"
-	reopenBtn.TextColor3 = Color3.fromRGB(20, 20, 20)
+	reopenBtn.Text = "  Macho HUB"
+	reopenBtn.TextColor3 = getAccent()
 	reopenBtn.Font = Enum.Font.GothamBold
 	reopenBtn.TextSize = 15
 	reopenBtn.TextXAlignment = Enum.TextXAlignment.Left
@@ -3066,7 +3074,7 @@ do
 		runBtn.BackgroundColor3 = getAccent()
 		runBtn.BorderSizePixel = 0
 		runBtn.Text = "Run"
-		runBtn.TextColor3 = Colors.bgDark
+		runBtn.TextColor3 = Colors.white
 		runBtn.Font = Enum.Font.GothamBold
 		runBtn.TextSize = 12
 		runBtn.AutoButtonColor = false
@@ -3226,7 +3234,7 @@ do
 				button.BackgroundColor3 = getAccent()
 				button.BorderSizePixel = 0
 				button.Text = btn.Title or "Action"
-				button.TextColor3 = Colors.bgDark
+				button.TextColor3 = Colors.white
 				button.Font = Enum.Font.GothamBold
 				button.TextSize = 12
 				button.AutoButtonColor = false
@@ -3756,880 +3764,1004 @@ do
 	homeBtn.ind.Size = UDim2.new(0, 3, 0, 18)
 	addCard(pages.Home, {
 		Order = 1,
-		Title = "Welcome to Navi HUB!",
-		Desc = "Script by Navi. Murder Mystery 2 utility hub with improved Sheriff combat.",
+		Title = "Welcome to Macho HUB!",
+		Desc = "Creado por Navi. Sheriff mejorado: Aimlock, WallCheck, Lead Shot, Triggerbot y Silent Aim incluidos. Todo guarda tu config automaticamente.",
 		Thumbnail = Assets.LOGO,
-		Buttons = {},
 	})
 end
 
-addSection(pages.Home, "Creator", 3)
-addButton(pages.Home, {
-	Order = 4,
-	Title = "Created by Navi",
-	RightText = "Navi",
-	Callback = function()
-		pushNotify({ Title = "Navi HUB", Content = "Created by Navi", Duration = 3, Color = Colors.success })
-	end,
-})
-addSection(pages.Movement, "Movement", 1)
+
+loadConfig()
+
+-- ================= ESP MEJORADO =================
+do
+	local old = CoreGui:FindFirstChild("MachoESP")
+	if old then
+		old:Destroy()
+	end
+	local espFolder = Instance.new("Folder")
+	espFolder.Name = "MachoESP"
+	if not pcall(function()
+		espFolder.Parent = CoreGui
+	end) then
+		espFolder.Parent = playerGui
+	end
+	getgenv().MachoESPFolder = espFolder
+	local ROLE_COLORS = {
+		Murderer = Color3.fromRGB(232, 52, 68),
+		Sheriff = Color3.fromRGB(58, 128, 245),
+		Innocent = Color3.fromRGB(90, 220, 160),
+	}
+	local function getRoleColor(player)
+		local role = WM.RoleCache[player.Name]
+		if role == "Murderer" then
+			return ROLE_COLORS.Murderer
+		end
+		if role == "Sheriff" then
+			return ROLE_COLORS.Sheriff
+		end
+		return ROLE_COLORS.Innocent
+	end
+	local function clearFor(player)
+		for _, name in ipairs({ "H_" .. player.Name, "N_" .. player.Name }) do
+			local obj = espFolder:FindFirstChild(name)
+			if obj then
+				obj:Destroy()
+			end
+		end
+	end
+	local function applyESP()
+		if not Config.EspPlayers and not Config.ShowNames then
+			for _, p in ipairs(Players:GetPlayers()) do
+				clearFor(p)
+			end
+			return
+		end
+		for _, player in ipairs(Players:GetPlayers()) do
+			if player ~= localPlayer then
+				local char = player.Character
+				local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+				local hrp = char and (char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart)
+				if char and humanoid and humanoid.Health > 0 and hrp then
+					if Config.EspPlayers then
+						local hl = espFolder:FindFirstChild("H_" .. player.Name)
+						if not hl then
+							hl = Instance.new("Highlight")
+							hl.Name = "H_" .. player.Name
+							hl.Parent = espFolder
+						end
+						local color = getRoleColor(player)
+						hl.FillColor = color
+						hl.OutlineColor = color
+						hl.FillTransparency = 0.62
+						hl.OutlineTransparency = 0
+						hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+						if hl.Adornee ~= char then
+							hl.Adornee = char
+						end
+					else
+						local hl = espFolder:FindFirstChild("H_" .. player.Name)
+						if hl then
+							hl:Destroy()
+						end
+					end
+					if Config.ShowNames then
+						local bb = espFolder:FindFirstChild("N_" .. player.Name)
+						if not bb then
+							bb = Instance.new("BillboardGui")
+							bb.Name = "N_" .. player.Name
+							bb.Size = UDim2.new(0, 180, 0, 22)
+							bb.StudsOffset = Vector3.new(0, 2.6, 0)
+							bb.AlwaysOnTop = true
+							bb.MaxDistance = 400
+							bb.Parent = espFolder
+							local label = Instance.new("TextLabel", bb)
+							label.Name = "Label"
+							label.Size = UDim2.new(1, 0, 1, 0)
+							label.BackgroundTransparency = 1
+							label.Font = Enum.Font.GothamBold
+							label.TextSize = 13
+							label.TextStrokeTransparency = 0.2
+						end
+						bb.Adornee = char:FindFirstChild("Head") or hrp
+						local label = bb:FindFirstChild("Label")
+						if label then
+							label.Text = player.Name .. " [" .. (WM.RoleCache[player.Name] or "?") .. "]"
+							label.TextColor3 = getRoleColor(player)
+						end
+					else
+						local bb = espFolder:FindFirstChild("N_" .. player.Name)
+						if bb then
+							bb:Destroy()
+						end
+					end
+				else
+					clearFor(player)
+				end
+			end
+		end
+	end
+	trackConnection(WM.On("PlayerRemoved", clearFor))
+	trackConnection(WM.On("RoleChanged", function()
+		if Config.EspPlayers or Config.ShowNames then
+			applyESP()
+		end
+	end))
+	task.spawn(function()
+		while true do
+			if Config.EspPlayers or Config.ShowNames then
+				pcall(applyESP)
+			end
+			task.wait(0.3)
+		end
+	end)
+	local gunObjects = {}
+	local function clearGunESP()
+		for _, obj in ipairs(gunObjects) do
+			pcall(function()
+				obj:Destroy()
+			end)
+		end
+		table.clear(gunObjects)
+	end
+	local function applyGunESP()
+		clearGunESP()
+		if not Config.EspDroppedGun then
+			return
+		end
+		local map = WM.Map or WM.findMap()
+		if not map then
+			return
+		end
+		local gunDrop = map:FindFirstChild("GunDrop")
+		if not (gunDrop and gunDrop:IsA("BasePart")) then
+			return
+		end
+		local hl = Instance.new("Highlight")
+		hl.Name = "MachoGunHighlight"
+		hl.FillColor = Color3.fromRGB(255, 220, 90)
+		hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+		hl.FillTransparency = 0.4
+		hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		hl.Adornee = gunDrop
+		hl.Parent = espFolder
+		table.insert(gunObjects, hl)
+		local bb = Instance.new("BillboardGui")
+		bb.Name = "MachoGunLabel"
+		bb.Size = UDim2.new(0, 120, 0, 20)
+		bb.StudsOffset = Vector3.new(0, 2, 0)
+		bb.AlwaysOnTop = true
+		bb.MaxDistance = 1000
+		bb.Adornee = gunDrop
+		bb.Parent = espFolder
+		local label = Instance.new("TextLabel", bb)
+		label.Size = UDim2.new(1, 0, 1, 0)
+		label.BackgroundTransparency = 1
+		label.Text = "GUN"
+		label.TextColor3 = Color3.fromRGB(255, 220, 90)
+		label.Font = Enum.Font.GothamBlack
+		label.TextSize = 13
+		label.TextStrokeTransparency = 0.2
+		table.insert(gunObjects, bb)
+	end
+	task.spawn(function()
+		while true do
+			pcall(applyGunESP)
+			task.wait(0.5)
+		end
+	end)
+end
+
+-- ================= MOVEMENT =================
+addSection(pages.Movement, "Supervivencia", 1)
 addToggle(pages.Movement, {
 	Order = 2,
-	Title = "Enable WalkSpeed",
-	Desc = "Allow custom WalkSpeed",
-	Flag = "EnableWalkspeedToggle",
-	Callback = MachoHub.EnableWalkSpeed,
-})
-addSlider(pages.Movement, {
-	Order = 3,
-	Title = "WalkSpeed",
-	Flag = "WalkspeedSlider",
-	Value = { Min = 16, Max = 200, Default = 16 },
-	Callback = MachoHub.SetWalkSpeed,
+	Title = "God Mode",
+	Desc = "Regenera vida al instante y evita morir",
+	Flag = "GodMode",
+	Callback = MachoHub.EnableGodMode,
 })
 addToggle(pages.Movement, {
-	Order = 4,
-	Title = "Enable JumpPower",
-	Desc = "Allow custom JumpPower",
-	Flag = "EnableJumppowerToggle",
-	Callback = MachoHub.EnableJumpPower,
+	Order = 3,
+	Title = "Anti Fling",
+	Desc = "Bloquea empujones y flings de otros jugadores",
+	Flag = "AntiFling",
+	Callback = MachoHub.ToggleAntiFling,
+})
+addSection(pages.Movement, "Velocidad y Salto", 4)
+addToggle(pages.Movement, {
+	Order = 5,
+	Title = "Custom Walk Speed",
+	Flag = "EnableWalkSpeed",
+	Callback = function(v)
+		if v and WM.LocalHumanoid then
+			WM.LocalHumanoid.WalkSpeed = UIState.flags.WalkSpeed or 16
+		end
+		MachoHub.EnableWalkSpeed(v)
+	end,
 })
 addSlider(pages.Movement, {
-	Order = 5,
-	Title = "Jump Power",
-	Flag = "JumppowerSlider",
-	Value = { Min = 50, Max = 300, Default = 50 },
-	Callback = MachoHub.SetJumpPower,
-})
-addToggle(pages.Movement, { Order = 6, Title = "Enable Noclip", Flag = "NoclipToggle", Callback = MachoHub.EnableNoclip })
-addToggle(pages.Movement, { Order = 7, Title = "Infinite Jump", Flag = "InfiniteJumpToggle", Callback = MachoHub.InfiniteJump })
-addButton(pages.Movement, {
-	Order = 8,
-	Title = "Reset Character",
-	Callback = function()
-		if WM.LocalCharacter then
-			WM.LocalCharacter:BreakJoints()
+	Order = 6,
+	Title = "Walk Speed",
+	Flag = "WalkSpeed",
+	Value = { Min = 16, Max = 200, Default = 16 },
+	Callback = function(v)
+		MachoHub.SetWalkSpeed(v)
+		if v > 16 and not Config.EnableWalkSpeed then
+			local setter = UIState.setters.EnableWalkSpeed
+			if setter then
+				setter(true)
+			end
 		end
 	end,
 })
-addSection(pages.Combat, "General", 1)
-addKeybindAction(pages.Combat, { Order = 2, Title = "Grab Gun", Key = "G", Flag = "GrabGun", Callback = MachoHub.GrabGun })
-addToggle(pages.Combat, { Order = 3, Title = "Auto Grab Gun", Flag = "AutoGrabGunToggle", Callback = MachoHub.ToggleAutoGrabGun })
-addToggle(pages.Combat, { Order = 4, Title = "God Mode", Flag = "GodModeToggle", Callback = MachoHub.EnableGodMode })
-addToggle(pages.Combat, { Order = 5, Title = "Anti-Fling", Flag = "AntiFlingToggle", Callback = MachoHub.ToggleAntiFling })
-addSection(pages.Combat, "Murderer", 6)
-addKeybindAction(pages.Combat, { Order = 7, Title = "Kill All", Key = "K", Flag = "KillAll", Callback = MachoHub.KillAll })
-addToggle(pages.Combat, { Order = 8, Title = "Auto Kill All", Flag = "AutoKillToggle", Callback = MachoHub.ToggleAutoKillAll })
-addToggle(pages.Combat, { Order = 9, Title = "Knife Aura", Flag = "KillAuraToggle", Callback = MachoHub.KillAura })
-addSlider(pages.Combat, {
+addToggle(pages.Movement, {
+	Order = 7,
+	Title = "Custom Jump Power",
+	Flag = "EnableJumpPower",
+	Callback = function(v)
+		if v and WM.LocalHumanoid then
+			WM.LocalHumanoid.JumpPower = UIState.flags.JumpPower or 50
+		end
+		MachoHub.EnableJumpPower(v)
+	end,
+})
+addSlider(pages.Movement, {
+	Order = 8,
+	Title = "Jump Power",
+	Flag = "JumpPower",
+	Value = { Min = 50, Max = 300, Default = 50 },
+	Callback = function(v)
+		MachoHub.SetJumpPower(v)
+		if v > 50 and not Config.EnableJumpPower then
+			local setter = UIState.setters.EnableJumpPower
+			if setter then
+				setter(true)
+			end
+		end
+	end,
+})
+addToggle(pages.Movement, {
+	Order = 9,
+	Title = "Noclip",
+	Flag = "Noclip",
+	Callback = MachoHub.EnableNoclip,
+})
+addToggle(pages.Movement, {
 	Order = 10,
-	Title = "Knife Aura Radius",
-	Flag = "AuraRadiusSlider",
-	Value = { Min = 5, Max = 100, Default = 10 },
-	Callback = function(r)
-		Config.AuraRadius = r
+	Title = "Infinite Jump",
+	Flag = "InfiniteJump",
+	Callback = MachoHub.InfiniteJump,
+})
+addSection(pages.Movement, "Servidor", 11)
+addButton(pages.Movement, { Order = 12, Title = "Rejoin", RightText = "Reconectar", Callback = MachoHub.Rejoin })
+addButton(pages.Movement, { Order = 13, Title = "Server Hop", RightText = "Cambiar", Callback = MachoHub.ServerHop })
+
+-- ================= COMBAT =================
+addSection(pages.Combat, "General", 1)
+addToggle(pages.Combat, {
+	Order = 2,
+	Title = "Auto Grab Gun",
+	Desc = "Agarra la pistola automaticamente al caer",
+	Flag = "AutoGrabGun",
+	Callback = MachoHub.ToggleAutoGrabGun,
+})
+addSection(pages.Combat, "Murderer", 3)
+addButton(pages.Combat, { Order = 4, Title = "Kill All", RightText = "Matar a todos", Callback = MachoHub.KillAll })
+addToggle(pages.Combat, {
+	Order = 5,
+	Title = "Auto Kill All",
+	Flag = "AutoKill",
+	Callback = MachoHub.ToggleAutoKillAll,
+})
+addToggle(pages.Combat, {
+	Order = 6,
+	Title = "Kill Aura",
+	Desc = "Mata a quien se acerque a tu rango",
+	Flag = "KnifeAura",
+	Callback = MachoHub.KillAura,
+})
+addSlider(pages.Combat, {
+	Order = 7,
+	Title = "Aura Radius",
+	Flag = "AuraRadius",
+	Value = { Min = 5, Max = 40, Default = 10 },
+	Callback = function(v)
+		Config.AuraRadius = v
+	end,
+})
+addToggle(pages.Combat, {
+	Order = 8,
+	Title = "Silent Throw",
+	Flag = "SilentThrow",
+	Callback = MachoHub.ToggleSilentThrow,
+})
+addSection(pages.Combat, "Sheriff", 9)
+addToggle(pages.Combat, {
+	Order = 10,
+	Title = "WallCheck",
+	Desc = "No dispara si hay pared en medio",
+	Flag = "SheriffWallCheck",
+	Value = true,
+	Callback = function(v)
+		Sheriff.WallCheck = v
 	end,
 })
 addToggle(pages.Combat, {
 	Order = 11,
-	Title = "Auto Knife Throw",
-	Flag = "ThrowKnifeFlag",
-	Callback = MachoHub.ToggleSilentThrow,
+	Title = "Lead Shot",
+	Desc = "Predice movimiento + ping + distancia",
+	Flag = "SheriffLeadShot",
+	Value = true,
+	Callback = function(v)
+		Sheriff.LeadShot = v
+	end,
 })
-addKeybindAction(pages.Combat, {
-	Order = 12,
-	Title = "Throw Knife",
-	Key = "Q",
-	Flag = "ThrowKnifeBtn",
-	Callback = MachoHub.ExecuteThrowAtNearest,
-})
-addSection(pages.Combat, "Sheriff", 13)
 addToggle(pages.Combat, {
+	Order = 12,
+	Title = "Aimlock",
+	Desc = "La camara sigue al asesino con suavizado",
+	Flag = "SheriffAimlock",
+	Callback = MachoHub.ToggleAimlock,
+})
+addToggle(pages.Combat, {
+	Order = 13,
+	Title = "Triggerbot",
+	Desc = "Dispara al pasar la mira sobre el objetivo",
+	Flag = "SheriffTriggerbot",
+	Callback = MachoHub.ToggleTriggerbot,
+})
+addSlider(pages.Combat, {
 	Order = 14,
-	Title = "Auto Shoot",
-	Desc = "Dispara al Murderer automaticamente",
-	Flag = "AutoShootMurderer",
-	Callback = MachoHub.ToggleAutoShootMurderer,
+	Title = "Triggerbot FOV",
+	Flag = "SheriffTriggerFOV",
+	Value = { Min = 1, Max = 10, Default = 3 },
+	Callback = function(v)
+		Sheriff.TriggerFOV = v
+	end,
 })
 addToggle(pages.Combat, {
 	Order = 15,
 	Title = "Silent Aim",
-	Desc = "Apunta sin mover la camara (via remote)",
-	Flag = "SilentAimToggle",
+	Desc = "Tus disparos manuales van al objetivo",
+	Flag = "SheriffSilentAim",
 	Callback = MachoHub.ToggleSilentAim,
 })
 addToggle(pages.Combat, {
 	Order = 16,
-	Title = "Aimlock",
-	Desc = "La camara sigue al Murderer",
-	Flag = "AimlockToggle",
-	Callback = MachoHub.ToggleAimlock,
-})
-addToggle(pages.Combat, {
-	Order = 17,
-	Title = "Wallcheck",
-	Desc = "No dispara a traves de paredes",
-	Flag = "WallcheckToggle",
-	Value = true,
-	Callback = MachoHub.ToggleWallcheck,
-})
-addToggle(pages.Combat, {
-	Order = 18,
-	Title = "Lead Shot",
-	Desc = "Predice movimiento del target",
-	Flag = "LeadShotToggle",
-	Value = true,
-	Callback = MachoHub.ToggleLeadShot,
-})
-addToggle(pages.Combat, {
-	Order = 19,
-	Title = "Triggerbot",
-	Desc = "Dispara cuando el target esta en el FOV",
-	Flag = "TriggerbotToggle",
-	Callback = MachoHub.ToggleTriggerbot,
-})
-addSlider(pages.Combat, {
-	Order = 20,
-	Title = "Aim FOV",
-	Flag = "AimFOVSlider",
-	Value = { Min = 40, Max = 400, Default = 180 },
-	Callback = function(v)
-		Config.AimFOV = v
-	end,
-})
-addSlider(pages.Combat, {
-	Order = 21,
-	Title = "Lead Multiplier",
-	Flag = "LeadMulSlider",
-	Value = { Min = 0.5, Max = 3, Default = 1.35 },
-	Callback = function(v)
-		Config.LeadMultiplier = v
-	end,
+	Title = "Auto Shoot Murderer",
+	Desc = "Dispara solo cuando ve al asesino",
+	Flag = "AutoShootMurderer",
+	Callback = MachoHub.ToggleAutoShootMurderer,
 })
 addKeybindAction(pages.Combat, {
-	Order = 22,
+	Order = 17,
 	Title = "Shoot Murderer",
 	Key = "E",
 	Flag = "ShootMurdererBtn",
 	Callback = MachoHub.ShootMurdererOnce,
 })
-
-if not CoreGui:FindFirstChild("MachoESP") then
-	local folder = Instance.new("Folder")
-	folder.Name = "MachoESP"
-	folder.Parent = CoreGui
-end
-
-do
-	local function createNameESP(adornee)
-		local gui = Instance.new("BillboardGui")
-		gui.Name = "NameESP"
-		gui.Adornee = adornee
-		gui.Size = UDim2.new(0, 200, 0, 50)
-		gui.StudsOffset = Vector3.new(0, 3, 0)
-		gui.AlwaysOnTop = true
-		local label = Instance.new("TextLabel", gui)
-		label.BackgroundTransparency = 1
-		label.Size = UDim2.new(1, 0, 1, 0)
-		label.TextSize = 16
-		label.Font = Enum.Font.SourceSansBold
-		label.TextColor3 = Color3.new(1, 1, 1)
-		label.TextStrokeTransparency = 0
-		label.TextStrokeColor3 = Color3.new(0, 0, 0)
-		return gui
-	end
-	local function updateESP()
-		for _, player in ipairs(Players:GetPlayers()) do
-			if player ~= localPlayer and player.Character then
-				local color = Color3.fromRGB(0, 255, 0)
-				local role = "Innocent"
-				if WM.findMurderer() == player then
-					color = Color3.fromRGB(255, 0, 0)
-					role = "Murderer"
-				elseif WM.findSheriff() == player then
-					color = Color3.fromRGB(0, 0, 255)
-					role = "Sheriff"
-				end
-				local character = player.Character
-				if Config.EspPlayers then
-					if not character:FindFirstChild("MachoHighlight") then
-						local hl = Instance.new("Highlight")
-						hl.Name = "MachoHighlight"
-						hl.FillTransparency = 0.85
-						hl.OutlineTransparency = 0
-						hl.Parent = character
-					end
-					local hl = character:FindFirstChild("MachoHighlight")
-					if hl then
-						hl.FillColor = color
-						hl.OutlineColor = color
-						hl.Enabled = true
-					end
-				elseif character:FindFirstChild("MachoHighlight") then
-					character.MachoHighlight:Destroy()
-				end
-				if Config.ShowNames then
-					local head = character:FindFirstChild("Head")
-					if head then
-						if not head:FindFirstChild("NameESP") then
-							createNameESP(head).Parent = head
-						end
-						local nameESP = head:FindFirstChild("NameESP")
-						local label = nameESP and nameESP:FindFirstChild("TextLabel")
-						local localRoot = WM.LocalRootPart
-						local hrp = character:FindFirstChild("HumanoidRootPart") or character.PrimaryPart
-						local dist = localRoot and hrp and math.floor((localRoot.Position - hrp.Position).Magnitude) or "?"
-						if label then
-							label.Text = string.format("%s\n[%s] [%s]", player.Name, role, tostring(dist))
-							label.TextColor3 = color
-						end
-					end
-				elseif character:FindFirstChild("Head") and character.Head:FindFirstChild("NameESP") then
-					character.Head.NameESP:Destroy()
-				end
-			end
-		end
-	end
-	local espConn = nil
-	local function setESP(enabled)
-		if enabled then
-			if not espConn then
-				espConn = trackConnection(RunService.RenderStepped:Connect(updateESP))
-			end
-		elseif not Config.EspPlayers and not Config.ShowNames then
-			if espConn then
-				espConn:Disconnect()
-				espConn = nil
-			end
-			for _, player in ipairs(Players:GetPlayers()) do
-				if player.Character then
-					if player.Character:FindFirstChild("MachoHighlight") then
-						player.Character.MachoHighlight:Destroy()
-					end
-					if player.Character:FindFirstChild("Head") and player.Character.Head:FindFirstChild("NameESP") then
-						player.Character.Head.NameESP:Destroy()
-					end
-				end
-			end
-		end
-	end
-	local gunESPConn = nil
-	local function clearGunESP()
-		for _, d in ipairs(Workspace:GetDescendants()) do
-			if d.Name == "GunDrop" then
-				if d:FindFirstChild("MachoGunHighlight") then
-					d.MachoGunHighlight:Destroy()
-				end
-				if d:FindFirstChild("MachoGunLabel") then
-					d.MachoGunLabel:Destroy()
-				end
-			end
-		end
-	end
-	local function applyGunESP(part)
-		if not part or not part:IsA("BasePart") then
-			return
-		end
-		if part:FindFirstChild("MachoGunHighlight") then
-			part.MachoGunHighlight:Destroy()
-		end
-		if part:FindFirstChild("MachoGunLabel") then
-			part.MachoGunLabel:Destroy()
-		end
-		local hl = Instance.new("Highlight")
-		hl.Name = "MachoGunHighlight"
-		hl.Adornee = part
-		hl.FillColor = Color3.fromRGB(0, 255, 255)
-		hl.OutlineColor = Color3.fromRGB(255, 255, 255)
-		hl.FillTransparency = 0.5
-		hl.OutlineTransparency = 0
-		hl.Parent = part
-		local gui = Instance.new("BillboardGui", part)
-		gui.Name = "MachoGunLabel"
-		gui.Adornee = part
-		gui.Size = UDim2.new(0, 150, 0, 50)
-		gui.StudsOffset = Vector3.new(0, 2, 0)
-		gui.AlwaysOnTop = true
-		local label = Instance.new("TextLabel", gui)
-		label.BackgroundTransparency = 1
-		label.Size = UDim2.new(1, 0, 1, 0)
-		label.TextSize = 14
-		label.Font = Enum.Font.GothamBold
-		label.Text = "DROPPED GUN"
-		label.TextColor3 = Color3.fromRGB(0, 255, 255)
-		label.TextStrokeTransparency = 0
-		label.TextStrokeColor3 = Color3.new(0, 0, 0)
-	end
-	MachoHub.ToggleGunESP = function(enabled)
-		Config.EspDroppedGun = enabled
-		if gunESPConn then
-			gunESPConn:Disconnect()
-			gunESPConn = nil
-		end
-		if enabled then
-			for _, d in ipairs(Workspace:GetDescendants()) do
-				if d.Name == "GunDrop" then
-					applyGunESP(d)
-				end
-			end
-			gunESPConn = trackConnection(Workspace.DescendantAdded:Connect(function(d)
-				if d.Name == "GunDrop" then
-					task.wait()
-					applyGunESP(d)
-				end
-			end))
-		else
-			clearGunESP()
-		end
-	end
-	-- Theme colors removed (fixed black text style)
-	addSection(pages.Visuals, "ESP", 1)
-	addToggle(pages.Visuals, {
-		Order = 4,
-		Title = "ESP Players",
-		Flag = "EspToggle",
-		Callback = function(v)
-			Config.EspPlayers = v
-			setESP(v or Config.ShowNames)
-		end,
-	})
-	addToggle(pages.Visuals, {
-		Order = 5,
-		Title = "Show Informations",
-		Flag = "ShowNamesToggle",
-		Callback = function(v)
-			Config.ShowNames = v
-			setESP(v or Config.EspPlayers)
-		end,
-	})
-end
-
-addToggle(pages.Visuals, { Order = 6, Title = "ESP Dropped Gun", Flag = "EspGunToggle", Callback = MachoHub.ToggleGunESP })
-addToggle(pages.Visuals, { Order = 7, Title = "Round Timer", Flag = "RoundTimerToggle", Callback = MachoHub.ToggleRoundTimer })
-addSection(pages.Visuals, "Notify", 8)
-addToggle(pages.Visuals, {
-	Order = 9,
-	Title = "Notify Gun Dropped",
-	Flag = "NotifyGunDroppedToggle",
-	Callback = MachoHub.ToggleNotifyGunDropped,
-})
-addToggle(pages.Visuals, {
-	Order = 10,
+addSection(pages.Combat, "Alertas", 18)
+addToggle(pages.Combat, {
+	Order = 19,
 	Title = "Notify Murderer",
-	Flag = "NotifyMurdererToggle",
+	Flag = "NotifyMurderer",
 	Callback = function(v)
 		Config.NotifyMurderer = v
 		MachoHub.UpdateRoleNotify()
 	end,
 })
-addToggle(pages.Visuals, {
-	Order = 11,
+addToggle(pages.Combat, {
+	Order = 20,
 	Title = "Notify Sheriff",
-	Flag = "NotifySheriffToggle",
+	Flag = "NotifySheriff",
 	Callback = function(v)
 		Config.NotifySheriff = v
 		MachoHub.UpdateRoleNotify()
 	end,
 })
-addSection(pages.Buttons, "Mobile Buttons", 1)
-addToggle(pages.Buttons, {
+addToggle(pages.Combat, {
+	Order = 21,
+	Title = "Notify Gun Dropped",
+	Flag = "NotifyGunDropped",
+	Callback = MachoHub.ToggleNotifyGunDropped,
+})
+
+-- ================= VISUALS (sin selector de colores: solo negro) =================
+addSection(pages.Visuals, "Player ESP", 1)
+addToggle(pages.Visuals, {
 	Order = 2,
-	Title = "Lock Buttons",
-	Desc = "Disable dragging (clicking still works)",
-	Flag = "lock_buttons",
+	Title = "Highlight ESP",
+	Desc = "Resalta jugadores por rol (rojo/azul/verde)",
+	Flag = "EspPlayers",
 	Callback = function(v)
-		Config.ButtonsLocked = v
-		UIState.lockMobileButtons = v
-		saveConfig()
+		Config.EspPlayers = v
 	end,
 })
-addSlider(pages.Buttons, {
+addToggle(pages.Visuals, {
 	Order = 3,
-	Title = "Button Size",
-	Flag = "MobileBtnSizeSlider",
-	Value = { Min = 50, Max = 140, Default = 80 },
+	Title = "Name ESP",
+	Desc = "Muestra nombre y rol sobre la cabeza",
+	Flag = "ShowNames",
 	Callback = function(v)
-		UIState.mobileButtonSize = math.floor(v)
-		applyMobileButtons()
-		saveConfig()
+		Config.ShowNames = v
 	end,
 })
-addButton(pages.Buttons, {
+addToggle(pages.Visuals, {
 	Order = 4,
-	Title = "Reset All Button Positions",
-	Callback = function()
-		UIState.flags.mobileButtonStates = {}
-		if writefile then
+	Title = "Gun ESP",
+	Flag = "EspDroppedGun",
+	Callback = function(v)
+		Config.EspDroppedGun = v
+	end,
+})
+addSection(pages.Visuals, "Mundo", 5)
+local lightingBackup = nil
+addToggle(pages.Visuals, {
+	Order = 6,
+	Title = "Full Bright",
+	Flag = "FullBright",
+	Callback = function(v)
+		local lighting = Lighting
+		if v then
+			if not lightingBackup then
+				lightingBackup = {
+					Brightness = lighting.Brightness,
+					ClockTime = lighting.ClockTime,
+					FogEnd = lighting.FogEnd,
+					FogStart = lighting.FogStart,
+					GlobalShadows = lighting.GlobalShadows,
+					Ambient = lighting.Ambient,
+					OutdoorAmbient = lighting.OutdoorAmbient,
+				}
+			end
 			pcall(function()
-				writefile("NaviHUB.json", HttpService:JSONEncode(UIState.flags))
+				lighting.Brightness = 2
+				lighting.ClockTime = 14
+				lighting.FogEnd = 1e6
+				lighting.FogStart = 0
+				lighting.GlobalShadows = false
+				lighting.Ambient = Color3.fromRGB(200, 200, 200)
+				lighting.OutdoorAmbient = Color3.fromRGB(200, 200, 200)
 			end)
-		end
-		applyMobileButtons()
-		pushNotify({ Title = "Reset", Content = "Button positions cleared", Duration = 3 })
-	end,
-})
-
-do
-	local mobileDefs = {
-		{
-			flag = "show_shoot_button",
-			id = "Shoot",
-			settings = { Type = "Image", Icon = Assets.SHOOT, Text = "Shoot" },
-			cb = MachoHub.ShootMurdererOnce,
-			order = 5,
-			title = "Show Shoot Button",
-		},
-		{
-			flag = "show_fmurderer_button",
-			id = "FlingMurderer",
-			settings = { Type = "Text", Text = "Fling Murderer" },
-			cb = function()
-				local p = WM.findMurderer()
-				if p and p.Character then
-					flingPlayer(p)
+		elseif lightingBackup then
+			pcall(function()
+				for prop, val in pairs(lightingBackup) do
+					lighting[prop] = val
 				end
-			end,
-			order = 6,
-			title = "Fling Murderer Button",
-		},
-		{
-			flag = "show_fsheriff_button",
-			id = "FlingSheriff",
-			settings = { Type = "Text", Text = "Fling Sheriff" },
-			cb = function()
-				local p = WM.findSheriff()
-				if p and p.Character then
-					flingPlayer(p)
-				end
-			end,
-			order = 7,
-			title = "Fling Sheriff Button",
-		},
-		{
-			flag = "show_kill_button",
-			id = "Kill",
-			settings = { Type = "Text", Text = "Kill All" },
-			cb = MachoHub.KillAll,
-			order = 9,
-			title = "Show Kill Button",
-		},
-		{
-			flag = "show_throw_knife_button",
-			id = "ThrowKnife",
-			settings = { Type = "Text", Text = "Throw Knife" },
-			cb = MachoHub.ExecuteThrowAtNearest,
-			order = 10,
-			title = "Show Throw Knife Button",
-		},
-		{
-			flag = "show_grab_gun_button",
-			id = "GrabGun",
-			settings = { Type = "Text", Text = "Grab Gun" },
-			cb = MachoHub.GrabGun,
-			order = 11,
-			title = "Show Grab Gun Button",
-		},
-		{
-			flag = "show_teleport_button",
-			id = "Teleport",
-			settings = { Type = "Text", Text = "TP Map" },
-			cb = MachoHub.TeleportToMap,
-			order = 12,
-			title = "Show Teleport Map Button",
-		},
-		{
-			flag = "show_teleport_lobby_button",
-			id = "TeleportLobby",
-			settings = { Type = "Text", Text = "TP Lobby" },
-			cb = MachoHub.TeleportToLobby,
-			order = 13,
-			title = "Show Teleport Lobby Button",
-		},
-	}
-	for _, def in ipairs(mobileDefs) do
-		addToggle(pages.Buttons, {
-			Order = def.order,
-			Title = def.title,
-			Flag = def.flag,
-			Callback = function(v)
-				MachoHub.CreateGuiButton(def.id, {
-					Enabled = v,
-					Type = def.settings.Type,
-					Icon = def.settings.Icon,
-					Text = def.settings.Text,
-				}, def.cb)
-			end,
-		})
-	end
-end
-
-addSection(pages.Teleports, "Players", 1)
-do
-	local selectedPlayer = nil
-	local dropdown = addDropdown(pages.Teleports, {
-		Order = 2,
-		Title = "Select Player",
-		Flag = "TPPlayerSelect",
-		Values = {},
-		GetValues = function()
-			local list = {}
-			for _, p in ipairs(Players:GetPlayers()) do
-				if p ~= localPlayer then
-					table.insert(list, p.Name)
-				end
-			end
-			table.sort(list)
-			return list
-		end,
-		Callback = function(name)
-			selectedPlayer = MachoHub.GetPlayerByName(name)
-		end,
-	})
-	local function refreshPlayers()
-		local list = {}
-		for _, p in ipairs(Players:GetPlayers()) do
-			if p ~= localPlayer then
-				table.insert(list, p.Name)
-			end
-		end
-		table.sort(list)
-		dropdown.refresh(list)
-		if (not selectedPlayer or not selectedPlayer.Parent) and list[1] then
-			selectedPlayer = MachoHub.GetPlayerByName(list[1])
-		end
-	end
-	refreshPlayers()
-	Players.PlayerAdded:Connect(refreshPlayers)
-	Players.PlayerRemoving:Connect(refreshPlayers)
-	task.spawn(function()
-		while true do
-			task.wait(4)
-			refreshPlayers()
-		end
-	end)
-	addButton(pages.Teleports, {
-		Order = 3,
-		Title = "Teleport to Player",
-		Callback = function()
-			if selectedPlayer then
-				MachoHub.TeleportToPlayer(selectedPlayer)
-			end
-		end,
-	})
-end
-addSection(pages.Teleports, "Roles", 4)
-addButton(pages.Teleports, {
-	Order = 5,
-	Title = "Teleport to Murderer",
-	Callback = function()
-		local p = WM.findMurderer()
-		if p then
-			MachoHub.TeleportToPlayer(p)
+			end)
+			lightingBackup = nil
 		end
 	end,
 })
-addButton(pages.Teleports, {
-	Order = 6,
-	Title = "Teleport to Sheriff",
-	Callback = function()
-		local p = WM.findSheriff()
-		if p then
-			MachoHub.TeleportToPlayer(p)
-		end
+addToggle(pages.Visuals, {
+	Order = 7,
+	Title = "No Fog",
+	Flag = "NoFog",
+	Callback = function(v)
+		pcall(function()
+			if v then
+				Lighting.FogEnd = 1e6
+				Lighting.FogStart = 0
+			else
+				Lighting.FogEnd = 100000
+				Lighting.FogStart = 0
+			end
+		end)
 	end,
 })
-addSection(pages.Teleports, "Locations", 7)
-addButton(pages.Teleports, { Order = 8, Title = "Lobby", Callback = MachoHub.TeleportToLobby })
-addButton(pages.Teleports, { Order = 9, Title = "Teleport to Map", Callback = MachoHub.TeleportToMap })
-addSection(pages.Misc, "Fling", 1)
-do
-	local selectedPlayer = nil
-	local dropdown = addDropdown(pages.Misc, {
-		Order = 2,
-		Title = "Select Player",
-		Flag = "FlingPlayerSelect",
-		Values = {},
-		GetValues = function()
-			local list = {}
-			for _, p in ipairs(Players:GetPlayers()) do
-				if p ~= localPlayer then
-					table.insert(list, p.Name)
-				end
-			end
-			table.sort(list)
-			return list
-		end,
-		Callback = function(name)
-			selectedPlayer = Players:FindFirstChild(name)
-		end,
-	})
-	local function refreshPlayers()
-		local list = {}
-		for _, p in ipairs(Players:GetPlayers()) do
-			if p ~= localPlayer then
-				table.insert(list, p.Name)
-			end
-		end
-		table.sort(list)
-		dropdown.refresh(list)
-	end
-	refreshPlayers()
-	Players.PlayerAdded:Connect(refreshPlayers)
-	Players.PlayerRemoving:Connect(refreshPlayers)
-	task.spawn(function()
-		while true do
-			task.wait(4)
-			refreshPlayers()
-		end
-	end)
-	addButton(pages.Misc, {
-		Order = 3,
-		Title = "Fling Player",
-		Callback = function()
-			if selectedPlayer and selectedPlayer.Character then
-				flingPlayer(selectedPlayer)
-			end
-		end,
-	})
-end
-addButton(pages.Misc, {
-	Order = 4,
-	Title = "Fling All Players",
-	Callback = function()
-		for _, p in ipairs(Players:GetPlayers()) do
-			if p ~= localPlayer and p.Character then
-				flingPlayer(p)
-			end
-		end
-	end,
-})
-addButton(pages.Misc, {
-	Order = 5,
-	Title = "Fling Murderer",
-	Callback = function()
-		local p = WM.findMurderer()
-		if p and p.Character then
-			flingPlayer(p)
-		end
-	end,
-})
-addButton(pages.Misc, {
-	Order = 6,
-	Title = "Fling Sheriff",
-	Callback = function()
-		local p = WM.findSheriff()
-		if p and p.Character then
-			flingPlayer(p)
-		end
-	end,
-})
-addSection(pages.Misc, "Emotes", 7)
-local selectedEmote = "sit"
-addDropdown(pages.Misc, {
+local boostedEffects = {}
+addToggle(pages.Visuals, {
 	Order = 8,
-	Title = "Select Emote",
-	Flag = "EmoteSelectDropdown",
-	Values = { "sit", "zombie", "ninja", "zen", "floss", "dab" },
+	Title = "FPS Boost",
+	Desc = "Desactiva particulas y efectos del mapa",
+	Flag = "FPSBoost",
 	Callback = function(v)
-		selectedEmote = v
-	end,
-})
-addButton(pages.Misc, {
-	Order = 9,
-	Title = "Play Emote",
-	Callback = function()
-		if selectedEmote then
-			MachoHub.PlayEmote(selectedEmote)
-		end
-	end,
-})
-addSection(pages.Misc, "Chat", 10)
-addButton(pages.Misc, { Order = 11, Title = "Expose Roles in Chat", Callback = MachoHub.ChatRoles })
-addSection(pages.Background, "Menu & Button Background", 1)
-local bgHint = Instance.new("TextLabel", pages.Background)
-bgHint.Size = UDim2.new(1, -8, 0, 18)
-bgHint.BackgroundTransparency = 1
-bgHint.Text = "Tap a preview to set it as menu + button background"
-bgHint.TextColor3 = Colors.textMuted
-bgHint.Font = Enum.Font.GothamBold
-bgHint.TextSize = 11
-bgHint.TextXAlignment = Enum.TextXAlignment.Left
-bgHint.LayoutOrder = 2
-
-do
-	local previews = {}
-	local function refreshPreviewUI(active)
-		for i, entry in ipairs(previews) do
-			if entry.stroke then
-				entry.stroke.Color = i == active and getAccent() or Color3.fromRGB(60, 60, 70)
-				entry.stroke.Thickness = i == active and 2 or 1
-			end
-			if entry.badge then
-				entry.badge.Visible = i == active
-			end
-		end
-	end
-	for i, entry in ipairs(Backgrounds) do
-		local imgBtn = Instance.new("ImageButton", pages.Background)
-		imgBtn.Size = UDim2.new(1, -8, 0, 130)
-		imgBtn.BackgroundColor3 = Color3.fromRGB(12, 12, 16)
-		imgBtn.BackgroundTransparency = 0.05
-		imgBtn.Image = entry.url or Assets.TIGER
-		imgBtn.ImageColor3 = Color3.fromRGB(255, 255, 255)
-		imgBtn.ScaleType = Enum.ScaleType.Crop
-		imgBtn.BorderSizePixel = 0
-		imgBtn.AutoButtonColor = false
-		imgBtn.LayoutOrder = 3 + i
-		imgBtn.ZIndex = 5
-		createUICorner(imgBtn, 12)
-		local stroke = createUIStroke(imgBtn, getAccent(), 1.4)
-		local footer = Instance.new("Frame", imgBtn)
-		footer.Size = UDim2.new(1, 0, 0, 32)
-		footer.Position = UDim2.new(0, 0, 1, -32)
-		footer.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-		footer.BackgroundTransparency = 0.35
-		footer.BorderSizePixel = 0
-		footer.ZIndex = 7
-		createUICorner(footer, 12)
-		local nameLabel = Instance.new("TextLabel", imgBtn)
-		nameLabel.Size = UDim2.new(1, -90, 0, 22)
-		nameLabel.Position = UDim2.new(0, 12, 1, -28)
-		nameLabel.BackgroundTransparency = 1
-		nameLabel.Text = entry.name or ("Background " .. i)
-		nameLabel.TextColor3 = Color3.fromRGB(240, 240, 245)
-		nameLabel.Font = Enum.Font.GothamBold
-		nameLabel.TextSize = 12
-		nameLabel.TextXAlignment = Enum.TextXAlignment.Left
-		nameLabel.ZIndex = 8
-		local badge = Instance.new("TextLabel", imgBtn)
-		badge.Size = UDim2.new(0, 64, 0, 20)
-		badge.Position = UDim2.new(1, -74, 1, -26)
-		badge.BackgroundColor3 = getAccent()
-		badge.Text = "ACTIVE"
-		badge.TextColor3 = Color3.fromRGB(0, 0, 0)
-		badge.TextSize = 9
-		badge.Font = Enum.Font.GothamBold
-		badge.ZIndex = 8
-		badge.Visible = UIState.backgroundIndex == i
-		createUICorner(badge, 6)
-		previews[i] = { stroke = stroke, badge = badge, img = imgBtn }
-		task.spawn(function()
-			for attempt = 1, 25 do
-				local asset = BackgroundCache[i]
-				if asset and asset ~= "" then
-					imgBtn.Image = asset
-					break
-				elseif attempt == 3 then
-					local resolved = resolveAsset(entry)
-					if resolved ~= "" then
-						BackgroundCache[i] = resolved
-						imgBtn.Image = resolved
-						break
-					else
-						task.wait(0.12)
+		if v then
+			table.clear(boostedEffects)
+			for _, d in ipairs(Workspace:GetDescendants()) do
+				if d:IsA("ParticleEmitter") or d:IsA("Fire") or d:IsA("Smoke") or d:IsA("Sparkles") then
+					if d.Enabled then
+						d.Enabled = false
+						table.insert(boostedEffects, d)
 					end
-				else
-					task.wait(0.12)
 				end
 			end
-			if imgBtn.Image == "" then
-				imgBtn.Image = entry.url
+			for _, d in ipairs(Lighting:GetChildren()) do
+				if d:IsA("PostEffect") and d.Enabled then
+					d.Enabled = false
+					table.insert(boostedEffects, d)
+				end
 			end
-		end)
-		imgBtn.MouseButton1Click:Connect(function()
-			UIState.applyBackground(i)
-			refreshPreviewUI(i)
-			pushNotify({ Title = "Background", Content = entry.name, Duration = 3, Color = getAccent() })
-		end)
-	end
-	task.defer(function()
-		refreshPreviewUI(UIState.backgroundIndex or 1)
-		if UIState.backgroundIndex then
-			UIState.applyBackground(UIState.backgroundIndex)
+		else
+			for _, d in ipairs(boostedEffects) do
+				pcall(function()
+					d.Enabled = true
+				end)
+			end
+			table.clear(boostedEffects)
 		end
-	end)
-end
-
-addSection(pages.Background, "Options", 15)
-addToggle(pages.Background, {
-	Order = 16,
-	Title = "Background Enabled",
-	Flag = "BgEnabledToggle",
-	Value = true,
+	end,
+})
+addSection(pages.Visuals, "HUD", 9)
+addToggle(pages.Visuals, {
+	Order = 10,
+	Title = "Round Timer",
+	Flag = "RoundTimer",
+	Callback = MachoHub.ToggleRoundTimer,
+})
+addToggle(pages.Visuals, {
+	Order = 11,
+	Title = "Custom FOV",
+	Flag = "CustomFOV",
 	Callback = function(v)
-		UIState.backgroundEnabled = v
-		if UIState.bgImageRef then
-			UIState.bgImageRef.Visible = v
+		local cam = workspace.CurrentCamera
+		if not cam then
+			return
 		end
 		if v then
-			UIState.applyBackground(UIState.backgroundIndex)
+			pcall(function()
+				cam.FieldOfView = UIState.flags.CameraFOV or 90
+			end)
 		else
-			inner.BackgroundTransparency = 0
-			if UIState.bgGrad then
-				UIState.bgGrad.BackgroundTransparency = 0
-			end
+			pcall(function()
+				cam.FieldOfView = 70
+			end)
 		end
 	end,
 })
-addButton(pages.Background, {
-	Order = 17,
-	Title = "Refresh Mobile Button BG",
-	Callback = function()
-		refreshMobileBackgrounds()
-		pushNotify({ Title = "Refreshed", Content = "Mobile buttons updated", Duration = 3 })
+addSlider(pages.Visuals, {
+	Order = 12,
+	Title = "Camera FOV",
+	Flag = "CameraFOV",
+	Value = { Min = 70, Max = 120, Default = 90 },
+	Callback = function(v)
+		if UIState.flags.CustomFOV and workspace.CurrentCamera then
+			pcall(function()
+				workspace.CurrentCamera.FieldOfView = v
+			end)
+		end
 	end,
 })
-addSection(pages.Settings, "Config", 1)
-addButton(pages.Settings, {
-	Order = 2,
-	Title = "Save Config (auto)",
-	Callback = function()
-		saveConfig()
-		pushNotify({ Title = "Success", Content = "Saved to NaviHUB.json", Duration = 4, Color = Colors.success })
-	end,
-})
-addButton(pages.Settings, {
-	Order = 3,
-	Title = "Load Config",
-	Callback = function()
-		loadConfig()
-		for k, setter in pairs(UIState.setters) do
-			if UIState.flags[k] ~= nil then
-				pcall(setter, UIState.flags[k], true)
+addToggle(pages.Visuals, {
+	Order = 13,
+	Title = "Crosshair",
+	Flag = "Crosshair",
+	Callback = function(v)
+		local gui = CoreGui:FindFirstChild("MachoCrosshair") or playerGui:FindFirstChild("MachoCrosshair")
+		if not gui then
+			gui = Instance.new("ScreenGui")
+			gui.Name = "MachoCrosshair"
+			gui.ResetOnSpawn = false
+			gui.IgnoreGuiInset = true
+			gui.DisplayOrder = 9997
+			local dot = Instance.new("Frame", gui)
+			dot.Size = UDim2.new(0, 3, 0, 3)
+			dot.AnchorPoint = Vector2.new(0.5, 0.5)
+			dot.Position = UDim2.fromScale(0.5, 0.5)
+			dot.BackgroundColor3 = getAccent()
+			dot.BorderSizePixel = 0
+			createUICorner(dot, 2)
+			for _, data in ipairs({
+				{ UDim2.new(0, 1, 0, 8), UDim2.new(0.5, -0.5, 0.5, -14) },
+				{ UDim2.new(0, 1, 0, 8), UDim2.new(0.5, -0.5, 0.5, 6) },
+				{ UDim2.new(0, 8, 0, 1), UDim2.new(0.5, -14, 0.5, -0.5) },
+				{ UDim2.new(0, 8, 0, 1), UDim2.new(0.5, 6, 0.5, -0.5) },
+			}) do
+				local line = Instance.new("Frame", gui)
+				line.Size = data[1]
+				line.Position = data[2]
+				line.BackgroundColor3 = getAccent()
+				line.BorderSizePixel = 0
+			end
+			if not pcall(function()
+				gui.Parent = CoreGui
+			end) then
+				gui.Parent = playerGui
 			end
 		end
-		pushNotify({ Title = "Success", Content = "Configuration loaded!", Duration = 4, Color = Colors.success })
+		gui.Enabled = v
 	end,
 })
-addSection(pages.Settings, "Appearance", 4)
-addKeybind(pages.Settings, { Order = 5, Title = "Hide GUI Keybind", Value = "RightControl", Flag = "HideGuiKeybind" })
-addSection(pages.Settings, "Server", 6)
-addButton(pages.Settings, {
+addButton(pages.Visuals, {
+	Order = 14,
+	Title = "Say Roles in Chat",
+	RightText = "Ejecutar",
+	Callback = MachoHub.ChatRoles,
+})
+
+-- ================= BUTTONS =================
+addSection(pages.Buttons, "Botones en pantalla", 1)
+local function mobileToggle(id, order, title, desc, callback)
+	addToggle(pages.Buttons, {
+		Order = order,
+		Title = title,
+		Desc = desc,
+		Flag = "show_" .. id,
+		Callback = function(v)
+			local entry = nil
+			for bid, e in pairs(getgenv().MachoButtonRegistry or {}) do
+				if bid == id then
+					entry = e
+					break
+				end
+			end
+			if entry then
+				entry.settings.Enabled = v
+				MachoHub.CreateGuiButton(id, entry.settings, entry.callback)
+			elseif v and callback then
+				callback()
+			end
+			if UIState.setters then
+				applyMobileButtons()
+			end
+			saveConfig()
+		end,
+	})
+end
+mobileToggle("GodMode", 2, "God Mode", "Activa God Mode rapido")
+mobileToggle("AutoGrab", 3, "Grab Gun", "Agarra la pistola rapido")
+mobileToggle("Shoot", 4, "Shoot", "Dispara al asesino", function()
+	task.spawn(MachoHub.ShootMurdererOnce)
+end)
+mobileToggle("KillAll", 5, "Kill All", "Mata a todos rapido")
+mobileToggle("Rejoin", 6, "Rejoin", "Reconecta rapido", MachoHub.Rejoin)
+addSlider(pages.Buttons, {
 	Order = 7,
-	Title = "Rejoin Server",
-	Callback = function()
-		showDialog({
-			Title = "Confirm Rejoin",
-			Content = "Are you sure you want to rejoin the server?",
-			Buttons = { { Title = "Cancel", Variant = "Secondary" }, { Title = "Rejoin", Callback = MachoHub.Rejoin } },
-		})
+	Title = "Button Size",
+	Flag = "MobileButtonSize",
+	Value = { Min = 56, Max = 140, Default = 80 },
+	Callback = function(v)
+		UIState.mobileButtonSize = v
+		applyMobileButtons()
+		saveConfig()
 	end,
 })
-addButton(pages.Settings, {
+addToggle(pages.Buttons, {
 	Order = 8,
-	Title = "Server Hop",
+	Title = "Lock Buttons",
+	Desc = "No se pueden mover los botones",
+	Flag = "LockButtons",
+	Callback = function(v)
+		UIState.lockMobileButtons = v
+		Config.ButtonsLocked = v
+		saveConfig()
+	end,
+})
+addButton(pages.Buttons, { Order = 9, Title = "Reload Buttons", Callback = function()
+	applyMobileButtons()
+end })
+
+-- ================= TELEPORTS =================
+addSection(pages.Teleports, "Lugares", 1)
+addButton(pages.Teleports, { Order = 2, Title = "Teleport to Map", RightText = "Ir", Callback = MachoHub.TeleportToMap })
+addButton(pages.Teleports, { Order = 3, Title = "Teleport to Lobby", RightText = "Ir", Callback = MachoHub.TeleportToLobby })
+addSection(pages.Teleports, "Jugadores", 4)
+addDropdown(pages.Teleports, {
+	Order = 5,
+	Title = "Player",
+	Flag = "TeleportTarget",
+	GetValues = function()
+		local list = {}
+		for _, p in ipairs(Players:GetPlayers()) do
+			if p ~= localPlayer then
+				table.insert(list, p.Name)
+			end
+		end
+		return list
+	end,
+	Callback = function() end,
+})
+addButton(pages.Teleports, {
+	Order = 6,
+	Title = "Teleport To Player",
+	RightText = "Ir",
 	Callback = function()
-		showDialog({
-			Title = "Confirm Server Hop",
-			Content = "Are you sure you want to server hop?",
-			Buttons = {
-				{ Title = "Cancel", Variant = "Secondary" },
-				{ Title = "Server Hop", Callback = MachoHub.ServerHop },
-			},
-		})
+		local name = UIState.flags.TeleportTarget
+		local target = MachoHub.GetPlayerByName(name)
+		if target then
+			MachoHub.TeleportToPlayer(target)
+			pushNotify({ Title = "Teleport", Content = "Fuiste a " .. name, Duration = 3, Color = Colors.success })
+		else
+			pushNotify({ Title = "Teleport", Content = "Selecciona un jugador primero", Duration = 3, Color = Colors.danger })
+		end
 	end,
 })
 
+-- ================= MISC =================
+addSection(pages.Misc, "Utilidades", 1)
+addToggle(pages.Misc, {
+	Order = 2,
+	Title = "Coin Farm",
+	Desc = "Recoge monedas automaticamente (usa el toggle de la barra tambien)",
+	Flag = "CoinFarmToggle2",
+	Callback = function(v)
+		local setter = UIState.setters.CoinFarmToggle
+		if setter then
+			setter(v)
+		end
+	end,
+})
+addDropdown(pages.Misc, {
+	Order = 3,
+	Title = "Emote",
+	Flag = "SelectedEmote",
+	Values = { "wave", "point", "dance", "dance2", "dance3", "laugh", "cheer", "sit" },
+	Callback = function() end,
+})
+addKeybindAction(pages.Misc, {
+	Order = 4,
+	Title = "Play Emote",
+	Key = "None",
+	Flag = "PlayEmoteBtn",
+	Callback = function()
+		MachoHub.PlayEmote(UIState.flags.SelectedEmote or "wave")
+	end,
+})
+
+-- ================= BACKGROUND (grid con previews) =================
+addSection(pages.Background, "Fondos del panel", 1)
+local bgGrid = Instance.new("Frame", pages.Background)
+bgGrid.Size = UDim2.new(1, 0, 0, 0)
+bgGrid.AutomaticSize = Enum.AutomaticSize.Y
+bgGrid.BackgroundTransparency = 1
+bgGrid.LayoutOrder = 2
+local gridLayout = Instance.new("UIGridLayout", bgGrid)
+gridLayout.CellSize = UDim2.new(0.5, -4, 0, 112)
+gridLayout.CellPadding = UDim2.new(0, 8, 0, 8)
+gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+local bgCells = {}
+local function refreshBgCells()
+	for i, cell in pairs(bgCells) do
+		local sel = UIState.backgroundEnabled and UIState.backgroundIndex == i
+		tween(cell.stroke, { Color = sel and getAccent() or Colors.divider, Thickness = sel and 2 or 1, Transparency = sel and 0.1 or 0.4 })
+	end
+end
+local function makeBgCell(i, entry)
+	local cell = Instance.new("TextButton", bgGrid)
+	cell.BackgroundColor3 = Colors.row
+	cell.BackgroundTransparency = 0.15
+	cell.BorderSizePixel = 0
+	cell.Text = ""
+	cell.AutoButtonColor = false
+	cell.LayoutOrder = i
+	createUICorner(cell, 10)
+	local stroke = createUIStroke(cell, Colors.divider, 1)
+	stroke.Transparency = 0.4
+	local img = Instance.new("ImageLabel", cell)
+	img.Size = UDim2.new(1, -8, 1, -30)
+	img.Position = UDim2.new(0, 4, 0, 4)
+	img.BackgroundColor3 = Colors.bgDark
+	img.Image = BackgroundCache[i] or entry.url
+	img.ScaleType = Enum.ScaleType.Crop
+	img.BorderSizePixel = 0
+	createUICorner(img, 8)
+	local name = Instance.new("TextLabel", cell)
+	name.Size = UDim2.new(1, -8, 0, 20)
+	name.Position = UDim2.new(0, 4, 1, -24)
+	name.BackgroundTransparency = 1
+	name.Text = entry.name
+	name.TextColor3 = Colors.text
+	name.Font = Enum.Font.GothamBold
+	name.TextSize = 12
+	cell.MouseButton1Click:Connect(function()
+		UIState.backgroundEnabled = true
+		UIState.applyBackground(i)
+		refreshBgCells()
+		pushNotify({ Title = "Background", Content = entry.name .. " aplicado", Duration = 2, Color = Colors.success })
+	end)
+	cell.MouseEnter:Connect(function()
+		tween(cell, { BackgroundTransparency = 0.05 })
+	end)
+	cell.MouseLeave:Connect(function()
+		tween(cell, { BackgroundTransparency = 0.15 })
+	end)
+	bgCells[i] = { cell = cell, stroke = stroke, img = img, entry = entry }
+end
+for i, entry in ipairs(Backgrounds) do
+	makeBgCell(i, entry)
+end
+task.spawn(function()
+	while true do
+		task.wait(2)
+		for i, cell in pairs(bgCells) do
+			local asset = BackgroundCache[i]
+			if asset and asset ~= "" and cell.img.Image ~= asset then
+				cell.img.Image = asset
+			end
+		end
+	end
+end)
+addButton(pages.Background, {
+	Order = 3,
+	Title = "Disable Background",
+	RightText = "Quitar",
+	Callback = function()
+		UIState.backgroundEnabled = false
+		if UIState.bgImageRef then
+			UIState.bgImageRef.Visible = false
+		end
+		if UIState.bgGrad then
+			UIState.bgGrad.BackgroundTransparency = 0
+		end
+		inner.BackgroundTransparency = 0
+		for _, gui in pairs(MachoHub.MobileButtons) do
+			if gui and gui.Parent then
+				local btn = gui:FindFirstChild("ActionBtn")
+				local imgBg = btn and btn:FindFirstChild("ImgBg")
+				if imgBg then
+					imgBg.Image = Assets.TIGER
+				end
+			end
+		end
+		refreshBgCells()
+		saveConfig()
+	end,
+})
+
+-- ================= SETTINGS =================
+addSection(pages.Settings, "Estadisticas", 1)
+do
+	local stats = Instance.new("Frame", pages.Settings)
+	stats.Size = UDim2.new(1, 0, 0, 118)
+	stats.BackgroundColor3 = Colors.row
+	stats.BackgroundTransparency = 0.15
+	stats.BorderSizePixel = 0
+	stats.LayoutOrder = 2
+	createUICorner(stats, 10)
+	createUIStroke(stats, Colors.divider, 1).Transparency = 0.4
+	local rows = {}
+	local labels = { "Player", "FPS", "Ping", "Roles" }
+	for i, text in ipairs(labels) do
+		local left = Instance.new("TextLabel", stats)
+		left.Size = UDim2.new(0.5, -16, 0, 20)
+		left.Position = UDim2.new(0, 14, 0, 10 + (i - 1) * 26)
+		left.BackgroundTransparency = 1
+		left.Text = text
+		left.TextColor3 = Colors.textMuted
+		left.Font = Enum.Font.GothamBold
+		left.TextSize = 12
+		left.TextXAlignment = Enum.TextXAlignment.Left
+		local right = Instance.new("TextLabel", stats)
+		right.Size = UDim2.new(0.5, -16, 0, 20)
+		right.Position = UDim2.new(0.5, 0, 0, 10 + (i - 1) * 26)
+		right.BackgroundTransparency = 1
+		right.Text = "..."
+		right.TextColor3 = getAccent()
+		right.Font = Enum.Font.GothamBold
+		right.TextSize = 12
+		right.TextXAlignment = Enum.TextXAlignment.Right
+		rows[text] = right
+	end
+	local frames = 0
+	trackConnection(RunService.RenderStepped:Connect(function()
+		frames = frames + 1
+	end))
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			pcall(function()
+				rows.Player.Text = localPlayer.Name .. " (" .. #Players:GetPlayers() .. " en linea)"
+				rows.FPS.Text = tostring(frames) .. " FPS"
+			end)
+			frames = 0
+			pcall(function()
+				local ping = localPlayer.GetNetworkPing and localPlayer:GetNetworkPing() or 0
+				rows.Ping.Text = tostring(math.floor(ping * 1000)) .. " ms"
+			end)
+			pcall(function()
+				local m = WM.findMurderer()
+				local s = WM.findSheriff()
+				rows.Roles.Text = "M: " .. (m and m.Name or "?") .. " | S: " .. (s and s.Name or "?")
+			end)
+		end
+	end)
+end
+addSection(pages.Settings, "Configuracion", 5)
+addKeybind(pages.Settings, {
+	Order = 6,
+	Title = "Toggle Menu Key",
+	Flag = "ToggleKey",
+	Value = "RightControl",
+})
+addButton(pages.Settings, { Order = 7, Title = "Save Config", Callback = function()
+	saveConfig()
+	pushNotify({ Title = "Config", Content = "Configuracion guardada", Duration = 3, Color = Colors.success })
+end })
+addButton(pages.Settings, { Order = 8, Title = "Reset Config", Callback = function()
+	showDialog({
+		Title = "Reset Config",
+		Content = "Se reiniciara toda la configuracion. Continuar?",
+		Buttons = {
+			{ Title = "Cancel", Variant = "Secondary" },
+			{ Title = "Reset", Callback = function()
+				if writefile then
+					pcall(function()
+						writefile("MachoHUB.json", HttpService:JSONEncode({}))
+					end)
+				end
+				pcall(function()
+					TeleportService:Teleport(placeId, localPlayer)
+				end)
+			end },
+		},
+	})
+end })
+addButton(pages.Settings, { Order = 9, Title = "Unload Macho HUB", Callback = function()
+	showDialog({
+		Title = "Unload",
+		Content = "Se cerrara el script completo. Continuar?",
+		Buttons = {
+			{ Title = "Cancel", Variant = "Secondary" },
+			{ Title = "Unload", Callback = function()
+				for _, conn in pairs(getgenv().MachoHub_Connections or {}) do
+					pcall(function()
+						conn:Disconnect()
+					end)
+				end
+				getgenv().MachoHub_Connections = {}
+				table.clear(Config)
+				if lightingBackup then
+					pcall(function()
+						for prop, val in pairs(lightingBackup) do
+							Lighting[prop] = val
+						end
+					end)
+				end
+				pcall(function()
+					workspace.CurrentCamera.FieldOfView = 70
+				end)
+				for _, name in ipairs({ "MachoMainUI", "MachoNotify", "MachoDialog", "MachoDropdown", "MachoCrosshair", "MachoTimerGUI", "MachoESP" }) do
+					local gui = CoreGui:FindFirstChild(name) or playerGui:FindFirstChild(name)
+					if gui then
+						pcall(function()
+							gui:Destroy()
+						end)
+					end
+				end
+				for _, gui in pairs(MachoHub.MobileButtons) do
+					pcall(function()
+						gui:Destroy()
+					end)
+				end
+				table.clear(MachoHub.MobileButtons)
+				getgenv().MachoHub_Unloaded = true
+			end },
+		},
+	})
+end })
+
+-- ================= INIT =================
+if writefile and isfile and isfile("MachoHUB.json") then
+	pcall(function()
+		local data = HttpService:JSONDecode(readfile("MachoHUB.json"))
+		if type(data) == "table" and type(data.mobileButtonStates) == "table" then
+			UIState.flags.mobileButtonStates = data.mobileButtonStates
+		end
+	end)
+end
+applyMobileButtons()
+if UIState.backgroundEnabled ~= false then
+	UIState.applyBackground(UIState.backgroundIndex or 1)
+end
+refreshBgCells()
+if UIState.flags.CoinFarmToggle == true then
+	local setter = UIState.setters.CoinFarmToggle
+	if setter then
+		task.defer(setter, true)
+	end
+end
+if UIState.flags.MobileButtonSize then
+	UIState.mobileButtonSize = UIState.flags.MobileButtonSize
+	applyMobileButtons()
+end
+if UIState.flags.LockButtons == true then
+	UIState.lockMobileButtons = true
+	Config.ButtonsLocked = true
+end
+MachoHub.UpdateRoleNotify()
+configReady = true
+saveConfig()
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if gameProcessed then
 		return
@@ -4637,7 +4769,10 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if input.UserInputType ~= Enum.UserInputType.Keyboard then
 		return
 	end
-	if input.KeyCode.Name == (UIState.flags.HideGuiKeybind or "RightControl") then
+	if getgenv().MachoHub_Unloaded then
+		return
+	end
+	if input.KeyCode.Name == UIState.flags.ToggleKey then
 		if outer.Visible then
 			hideMain()
 		else
@@ -4645,22 +4780,8 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		end
 	end
 end)
-
-WM.start()
-loadConfig()
-configReady = true
-task.defer(function()
-	for k, setter in pairs(UIState.setters) do
-		if UIState.flags[k] ~= nil and type(UIState.flags[k]) == "boolean" and UIState.flags[k] then
-			pcall(setter, true, true)
-		end
-	end
-	if UIState.backgroundIndex then
-		UIState.applyBackground(UIState.backgroundIndex)
-	end
-	refreshMobileBackgrounds()
-	saveConfig()
+task.spawn(function()
+	task.wait(1)
+	pushNotify({ Title = "Macho HUB", Content = "Bienvenido, Navi te saluda. Presiona " .. tostring(UIState.flags.ToggleKey or "RightControl") .. " para ocultar.", Duration = 6, Color = getAccent() })
 end)
-
-print("[Navi HUB] Loaded — by Navi")
-return MachoHub
+showMain()
